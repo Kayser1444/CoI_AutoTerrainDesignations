@@ -1,4 +1,4 @@
-v0.11.0 [packaged]
+v0.11.0 [released]
 
 - Add the Farmland designations tool after Terrain Leveling. Painted plots track height and readiness, can be edited directly, and use covering Mine Towers for excavation, accessways, edge support and farmable fill. Overlapping towers coordinate preparation and filling. Preserve the vanilla work and normal dump rules on save, with mod-managed intent and work ownership in ATD's config cache.
 - Let Farm Placement Assist register the pending footprint for farm placement. The new assist handles farm-only batches and reloads pending placement state. Existing tower automation sessions remain available to finish or turn off.
