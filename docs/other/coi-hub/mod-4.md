@@ -2,23 +2,13 @@
 
 # ⛏️ Automatic Terrain Designations
 
-> **ATD 0.10.2 requires Captain of Industry Update 4.3 (0.8.8), Build 625 or newer.** Earlier ATD versions are available under Versions.
-
-*One Mine, One Click — Once You Plop, You Can’t Stop.*
-
-[🛡️ **Code analysis explained**](#code-analysis-explained)
+***One Mine, One Click; Once You Plop, You Can’t Stop***
 
 ## 📋 Overview
 
 ***Kayser’s Automatic Terrain Designations (ATD)*** is a quality-of-life mod for Captain of Industry that generates tailored mining designations for Mine Towers. Instead of manually maintaining designations across complex deposits, ATD analyzes the terrain and creates a mining plan that follows the ore body.
 
 Beyond its core one-click mining workflow, ATD provides routed accessways, live ore composition, tower-level mining and dumping priorities, controlled Ore Sorting Plant exports, vehicle ordering and idle policies, debris clearing, manual corner designations, and automated farmland preparation.
-
-Version 0.9.3 adds a vehicle-order panel control for showing unlocked vehicle types the tower does not own, so you can queue them from that tower.
-
-Version 0.10.1 lets trucks look for other work when an active dumping destination has no usable designations.
-
-Version 0.10.2 keeps trucks assigned to an Ore Sorting Plant from taking new logistics jobs unrelated to that plant.
 
 For forestry automation, see [*Automatic Forestry Designations (AFD)*](https://coigame.com/Mod/5/Kaysers-Automatic-Forestry-Designations). Blueprint authors may also like [*Blueprint Designer's Toolkit (BDT)*](https://coigame.com/Mod/1081/Kaysers-Blueprint-Designers-Toolkit).
 
@@ -187,18 +177,6 @@ Accessway search uses A\* by default. Advanced users can temporarily switch to D
 For mining connoisseurs who enjoy tuning the last grain of ore, ATD also exposes expert ore-quality thresholds and accessway pathfinder controls. Most players can safely leave these at their defaults.
 
 ---
-
-## 🛡️ Code analysis explained
-
-CoI Hub's code analysis flags capabilities that can be legitimate parts of a mod but deserve context. ATD is open source, and these warnings mostly reflect its game integration and access-search development tools:
-
-- **Loads other code at runtime** — ATD's access-search replay tools can load the exact built ATD assembly so recorded searches can be replayed against the same code. The in-game mod does not download or execute arbitrary third-party code.
-- **Spawns processes** — ATD does not launch child processes. The warning is triggered by diagnostic code that reads the current game's process information to measure replay CPU and memory use; it is not used to start external programs.
-- **Accesses filesystem** — ATD reads bundled translation files and its settings, and its replay tools read and write diagnostic cases under Captain of Industry's user-data folder. It does not need broad arbitrary file access for normal mining or accessway gameplay.
-- **Uses Harmony** — Harmony is the patching library ATD uses to integrate with Captain of Industry. It patches specific game and UI methods to add controls, behaviors, and compatibility hooks.
-- **Uses reflection by name** — Some game APIs and UI fields are private or vary between versions. ATD uses named reflection to find optional vanilla types, methods, and fields, then skips that integration or uses a fallback when the expected member is unavailable.
-
-The worker thread itself receives a sealed snapshot of primitive world data and returns a mining or accessway plan. Snapshot capture, live validation, and designation changes remain on the game thread; the worker does not access live Unity or Mafi world objects.
 
 Mine away!
 
