@@ -133,10 +133,6 @@ namespace AutoTerrainDesignations
                 allEntityIds.Add(pair.Key);
             foreach (var pair in s_excavatorPriorityByTowerEntityId)
                 allEntityIds.Add(pair.Key);
-            foreach (var pair in s_farmingPreparationSessions)
-                if (pair.Value.Enabled) allEntityIds.Add(pair.Key);
-            foreach (EntityId farmingDisabledId in s_farmingAutomationDisabledTowerIds)
-                allEntityIds.Add(farmingDisabledId);
             foreach (var pair in s_terrainPanelCollapsedByEntityId)
                 allEntityIds.Add(pair.Key);
             foreach (var pair in s_orePanelCollapsedByEntityId)
@@ -158,9 +154,6 @@ namespace AutoTerrainDesignations
                 bool hasSettings = s_towerSettingsByEntityId.TryGetValue(entityId, out ATDTowerSettings settings);
                 bool hasOre = s_selectedOrePerTower.TryGetValue(entityId, out ProductProto? ore);
                 bool hasPriority = s_excavatorPriorityByTowerEntityId.TryGetValue(entityId, out LooseProductProto priority);
-                bool farmingEnabled = s_farmingPreparationSessions.TryGetValue(entityId, out FarmingPreparationSession farmingSession) && farmingSession.Enabled;
-                bool farmingDisabled = s_farmingAutomationDisabledTowerIds.Contains(entityId);
-                bool hasFarmingState = farmingEnabled || farmingDisabled;
                 bool hasTerrainCollapsed = s_terrainPanelCollapsedByEntityId.TryGetValue(entityId, out bool terrainCollapsed);
                 bool hasOreCollapsed = s_orePanelCollapsedByEntityId.TryGetValue(entityId, out bool oreCollapsed);
                 bool hasFarmingCollapsed = s_farmingPanelCollapsedByEntityId.TryGetValue(entityId, out bool farmingCollapsed);
@@ -170,7 +163,7 @@ namespace AutoTerrainDesignations
                     && generatedHarvestTrees.Count > 0;
 
                 // Skip towers with no non-default state to persist.
-                if ((!hasSettings || settings.MatchesGlobalDefaults()) && !hasOre && (!hasPriority || priority == null) && !hasFarmingState && !hasTerrainCollapsed && !hasOreCollapsed && !hasFarmingCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees)
+                if ((!hasSettings || settings.MatchesGlobalDefaults()) && !hasOre && (!hasPriority || priority == null) && !hasTerrainCollapsed && !hasOreCollapsed && !hasFarmingCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees)
                 {
                     continue;
                 }
@@ -217,12 +210,6 @@ namespace AutoTerrainDesignations
                     sb.Append(",\"miningPriority\":\"");
                     sb.Append(priority.Id.Value);
                     sb.Append('"');
-                }
-
-                if (hasFarmingState)
-                {
-                    sb.Append(",\"farmingAutomation\":");
-                    AppendJsonBool(sb, farmingEnabled);
                 }
 
                 if (hasTerrainCollapsed)
@@ -341,7 +328,6 @@ namespace AutoTerrainDesignations
             s_towerSettingsByEntityId.Clear();
             s_selectedOrePerTower.Clear();
             s_excavatorPriorityByTowerEntityId.Clear();
-            s_farmingAutomationDisabledTowerIds.Clear();
             s_terrainPanelCollapsedByEntityId.Clear();
             s_orePanelCollapsedByEntityId.Clear();
             s_farmingPanelCollapsedByEntityId.Clear();
@@ -419,19 +405,8 @@ namespace AutoTerrainDesignations
                     }
                 }
 
-                if (TryGetBool(entry, "farmingAutomation", out bool farmingAutomation))
-                {
-                    if (farmingAutomation)
-                    {
-                        FarmingPreparationSession session = GetOrCreateFarmingPreparationSession(entityId);
-                        session.Enabled = true;
-                    }
-                    else
-                    {
-                        s_farmingAutomationDisabledTowerIds.Add(entityId);
-                    }
-                }
-
+                // Legacy saves restored their ordinary leveling and dump rules before serialization.
+                // Ignore the old automation flag so those level designations stay ordinary.
                 if (TryGetBool(entry, "terrainPanelCollapsed", out bool terrainPanelCollapsed))
                     s_terrainPanelCollapsedByEntityId[entityId] = terrainPanelCollapsed;
                 if (TryGetBool(entry, "orePanelCollapsed", out bool orePanelCollapsed))

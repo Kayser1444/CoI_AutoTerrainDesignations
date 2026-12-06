@@ -719,8 +719,8 @@ public static string Tt(string text) => text;
     [CoI.AutoHelpers.InputControl.ModKeybind("Atd_CornerDesignationMode", "Corner designations mode", "Enters and toggles corner designation mode", false)]
     public static KeyBindings CornerDesignationMode { get; set; } = FromPrimaryKeys(KeyCode.K);
 
-    [ModKeybind("Atd_FarmlandDesignationTool", "Farmland designations", "Opens or closes the farmland designation tool")]
-    public static KeyBindings FarmlandDesignationTool { get; set; } = FromPrimaryKeys(KeyCode.F8);
+    [ModKeybind("Atd_FarmlandDesignationTool", "Farmland designations", "Opens or closes the farmland designation tool", ignoreConflicts: true)]
+    public static KeyBindings FarmlandDesignationTool { get; set; } = FromPrimaryKeys(KeyCode.J);
 
     public static void SetCornerDesignationMode(KeyBindings value)
     {

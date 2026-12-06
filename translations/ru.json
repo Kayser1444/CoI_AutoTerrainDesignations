@@ -804,14 +804,6 @@
     "Размещение фермы отменено"
   ],
   [
-    "AutoTerrainDesignations.FarmingToggleLabel",
-    "Автоматическая подготовка полей для посевов"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingToggleTip",
-    "Подготавливает плоские разметки выравнивания под поля, удаляя неподходящий верхний материал, а затем восстанавливая финальный слой засыпки."
-  ],
-  [
     "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
     "Поведение экскаваторов при простое"
   ],

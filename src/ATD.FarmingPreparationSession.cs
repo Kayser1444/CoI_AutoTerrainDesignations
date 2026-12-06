@@ -136,8 +136,6 @@ namespace AutoTerrainDesignations
 
         private static readonly Dictionary<EntityId, FarmingPreparationSession> s_farmingPreparationSessions =
             new Dictionary<EntityId, FarmingPreparationSession>();
-        private static readonly HashSet<EntityId> s_farmingAutomationDisabledTowerIds =
-            new HashSet<EntityId>();
         private static int s_farmingAutomationTickIndex;
         private static bool s_farmingTowerBootstrapCompleted;
         private static bool s_farmingSaveRestorePending;
@@ -161,7 +159,6 @@ namespace AutoTerrainDesignations
             s_farmingDebugStoredDesignations.Clear();
             s_farmingPreparationSessions.Clear();
             s_farmPlacementReplayPositions.Clear();
-            s_farmingAutomationDisabledTowerIds.Clear();
             s_farmingAutomationTickIndex = 0;
             s_farmingTowerBootstrapCompleted = false;
             s_farmingSaveRestorePending = false;
@@ -220,54 +217,6 @@ namespace AutoTerrainDesignations
             LogRuntimeDebug($"[ATD Farming Perf] {operation}: {elapsedMs} ms, tower={towerText}, origins={session.Origins.Count}, {detail}");
         }
 
-        internal static string StartFarmingPreparationForTower(IAreaManagingTower? tower)
-        {
-            return SetFarmingAutomationEnabledForTower(tower, enabled: true);
-        }
-
-        internal static string StartFarmingFullCycleForTower(IAreaManagingTower? tower)
-        {
-            return SetFarmingAutomationEnabledForTower(tower, enabled: true);
-        }
-
-        internal static string SetFarmingAutomationEnabledForTower(IAreaManagingTower? tower, bool enabled)
-        {
-            if (enabled && TowerUsesFarmlandIntentControls(tower))
-                return "[ATD Farming] This tower handles painted farmland automatically.";
-            if (tower != null
-                && TryGetTowerEntityId(tower, out EntityId towerId)
-                && towerId.IsValid)
-            {
-                if (enabled)
-                    s_farmingAutomationDisabledTowerIds.Remove(towerId);
-                else
-                    s_farmingAutomationDisabledTowerIds.Add(towerId);
-            }
-
-            if (!enabled)
-                return RestoreFarmingPreparationForTower(tower);
-
-            return StartFarmingPreparationForTower(tower, autoStartFilling: true);
-        }
-
-        internal static void EnsureFarmingAutomationDefaultEnabledForTower(IAreaManagingTower? tower)
-        {
-            if (tower == null)
-                return;
-
-            if (!TryGetTowerEntityId(tower, out EntityId towerId) || !towerId.IsValid)
-                return;
-
-            if (s_farmingAutomationDisabledTowerIds.Contains(towerId))
-                return;
-
-            if (s_farmingPreparationSessions.TryGetValue(towerId, out FarmingPreparationSession session)
-                && session.Enabled)
-            {
-                session.Tower = tower;
-            }
-        }
-
         internal static bool IsFarmingAutomationEnabledForTower(IAreaManagingTower? tower)
         {
             if (tower == null)
@@ -276,62 +225,9 @@ namespace AutoTerrainDesignations
             if (!TryGetTowerEntityId(tower, out EntityId towerId) || !towerId.IsValid)
                 return false;
 
-            if (s_farmingAutomationDisabledTowerIds.Contains(towerId))
-                return false;
-
             return s_farmingPreparationSessions.TryGetValue(towerId, out FarmingPreparationSession session)
                 ? session.Enabled
                 : false;
-        }
-
-        private static string StartFarmingPreparationForTower(IAreaManagingTower? tower, bool autoStartFilling)
-        {
-            if (tower == null)
-                return FarmingTr("no_tower", "[ATD Farming] No tower selected.");
-
-            if (s_desigManager == null)
-                return FarmingTr("designation_manager_unavailable", "[ATD Farming] Terrain designation manager is unavailable.");
-
-            if (s_levelingProto == null)
-                return FarmingTr("leveling_proto_unavailable", "[ATD Farming] Leveling prototype is unavailable.");
-
-            if (!TryGetTowerEntityId(tower, out EntityId towerId) || !towerId.IsValid)
-                return FarmingTr("no_stable_entity_id", "[ATD Farming] Selected tower has no stable entity id.");
-
-            FarmingPreparationSession session = GetOrCreateFarmingPreparationSession(towerId);
-            session.Tower = tower;
-            session.Enabled = true;
-            session.AutoStartFilling = autoStartFilling;
-            session.PreparationAccessSuppressedByUser = false;
-            session.FillingAccessSuppressedByUser = false;
-            if (session.Active)
-            {
-                return session.LastReport;
-            }
-
-            if (autoStartFilling
-                && session.Origins.Values.Any(origin => origin.Phase == FarmingOriginPhase.ReadyForFilling))
-            {
-                session.AutoStartFilling = true;
-                if (RunFarmingPreparationPass(tower, session))
-                {
-                    session.Active = true;
-                    return session.LastReport;
-                }
-
-                if (CanStartTowerLevelFilling(session))
-                    return BeginFarmingFillingForSession(tower, towerId, session);
-
-                return FarmingTr(
-                    "filling_waiting_all_tracked_ready",
-                    "[ATD Farming] Filling is waiting: all tracked tower designations must be ReadyForFilling or Done before tower dump rules can change.");
-            }
-
-            session.Active = true;
-            session.LastReport = autoStartFilling
-                ? FarmingTr("automation_enabled", "[ATD Farming] Farming automation enabled.")
-                : FarmingTr("stage3_started", "[ATD Farming] Stage 3 preparation session started.");
-            return session.LastReport;
         }
 
         internal static string RestoreFarmingPreparationForTower(IAreaManagingTower? tower)
@@ -544,7 +440,6 @@ namespace AutoTerrainDesignations
 
         internal static void OnFarmingTowerRemoved(EntityId towerId)
         {
-            s_farmingAutomationDisabledTowerIds.Remove(towerId);
             TryCleanupRemovedFarmingTower(towerId);
         }
 

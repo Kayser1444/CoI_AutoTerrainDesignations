@@ -804,14 +804,6 @@
     "Platzierung des Bauernhofs abgebrochen"
   ],
   [
-    "AutoTerrainDesignations.FarmingToggleLabel",
-    "Automatische Feldvorbereitung"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingToggleTip",
-    "Bereitet flache Planierungsgebiete für Felder vor, indem ungeeignetes Oberflächenmaterial entfernt und anschließend die endgültigen Auffüllgebiete wiederhergestellt werden."
-  ],
-  [
     "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
     "Verhalten unbeschäftigter Bagger"
   ],

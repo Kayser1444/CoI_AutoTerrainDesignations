@@ -7,6 +7,7 @@ using CoI.AutoHelpers.InputControl;
 using Mafi;
 using Mafi.Collections;
 using Mafi.Core;
+using Mafi.Core.Factory.Lifts;
 using Mafi.Core.Prototypes;
 using Mafi.Core.Terrain;
 using Mafi.Core.Terrain.Designation;
@@ -18,10 +19,15 @@ using Mafi.Unity.Mine;
 using Mafi.Unity.Terrain;
 using Mafi.Unity.Ui;
 using Mafi.Unity.Ui.Controllers.Designations;
+using Mafi.Unity.Ui.Controllers.LayoutEntityPlacing;
+using Mafi.Unity.Ui.Controllers.Trains;
 using Mafi.Unity.Ui.Hud;
+using Mafi.Unity.Ui.Library;
 using Mafi.Unity.UiStatic.Controllers;
 using Mafi.Unity.UiStatic.Toolbar;
 using Mafi.Unity.UiToolkit.Component;
+using Mafi.Unity.UiToolkit.Library;
+using Mafi.Unity.UiToolkit.Library.FloatingPanel;
 using Mafi.Unity.Utils;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -35,6 +41,21 @@ public static partial class AutoDepthDesignation
     internal static bool IsFarmlandToolAvailable => s_farmlandTool?.IsVisible == true;
 
     internal static void ToggleFarmlandTool() => s_farmlandTool?.Toggle();
+
+    internal static Func<Option<UiComponent>> CreateFarmlandToolTooltip()
+    {
+        var shortcut = CustomKeybindsInjector.GetHandle(nameof(AutoTerrainDesignationsMod.FarmlandDesignationTool));
+        var key = new KeyUi(string.Empty);
+        var row = new Row().Gap(2.pt()).AlignItemsCenter();
+        row.Add(new Label(AtdLocalization.FarmlandToolTitle.AsFormatted), key);
+        return () =>
+        {
+            string binding = shortcut.Current.ToNiceString();
+            key.Value(binding.AsLoc());
+            key.Visible(binding.Length > 0);
+            return row;
+        };
+    }
 
     internal static void RegisterFarmlandTool(DependencyResolver resolver)
     {
@@ -67,6 +88,7 @@ public static partial class AutoDepthDesignation
         private readonly DesignationControllerCursors m_cursors;
         private readonly Proto m_technology;
         private readonly Toolbox m_toolbox;
+        private readonly Func<bool> m_toggleShortcut;
         private readonly Set<TerrainDesignation> m_selectedForRemoval = new();
         private bool m_active;
         private int m_heightBias;
@@ -89,8 +111,12 @@ public static partial class AutoDepthDesignation
 
             RefreshVisibility();
             context.UnlockedProtosDbForUi.OnUnlockedSetChangedForUi += RefreshVisibility;
-            toolbar.AddMainMenuButton(AtdLocalization.FarmlandToolTitle.AsFormatted, this, FarmlandToolIcon, 311f,
-                CustomKeybindsInjector.GetHandle(nameof(AutoTerrainDesignationsMod.FarmlandDesignationTool)));
+            toolbar.AddMainMenuButton(AtdLocalization.FarmlandToolTitle.AsFormatted, this, FarmlandToolIcon, 311f)
+                .Floater(CreateFarmlandToolTooltip());
+            m_toggleShortcut = TryToggleFromShortcut;
+            context.InputMgr.RegisterGlobalShortcut(
+                CustomKeybindsInjector.GetHandle(nameof(AutoTerrainDesignationsMod.FarmlandDesignationTool)),
+                m_toggleShortcut);
         }
 
         public ControllerConfig Config => ControllerConfig.Tool;
@@ -103,6 +129,20 @@ public static partial class AutoDepthDesignation
         {
             if (IsVisible)
                 m_context.InputMgr.ToggleController(this);
+        }
+
+        private bool TryToggleFromShortcut()
+        {
+            if (!IsVisible || m_context.InputMgr.ActiveControllers.Any(controller =>
+                controller.Config.BlockShortcuts
+                || controller is TrainTrackBuildController
+                || (controller is StaticEntityMassPlacer placer
+                    && placer.m_entityPreviews.Count == 1
+                    && placer.m_entityPreviews[0].Key.EntityProto is LiftProto)))
+                return false;
+
+            Toggle();
+            return true;
         }
 
         public void RefreshVisibility()
@@ -146,7 +186,7 @@ public static partial class AutoDepthDesignation
                 m_context.InputMgr.DeactivateController(this);
             RefreshVisibility();
             m_context.UnlockedProtosDbForUi.OnUnlockedSetChangedForUi -= RefreshVisibility;
-            m_context.InputMgr.RemoveGlobalShortcut(this);
+            m_context.InputMgr.RemoveGlobalShortcut(m_toggleShortcut);
             m_toolbox.RemoveFromHierarchy();
         }
 

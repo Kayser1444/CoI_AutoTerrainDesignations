@@ -161,7 +161,6 @@ namespace AutoTerrainDesignations
             try
             {
                 var initialTower = getTower();
-                AutoDepthDesignation.EnsureFarmingAutomationDefaultEnabledForTower(initialTower);
                 var inspectorContext = GetInspectorContext(inspector);
                 var idleReleaseExcavatorsTooltip = new IdleVehicleReleaseTooltip(
                     getTower,
@@ -186,28 +185,7 @@ namespace AutoTerrainDesignations
                     idleReleaseExcavatorsTooltip.Refresh();
                     idleTruckPolicyTooltip.Refresh();
                 };
-                var automationToggle = new Toggle(standalone: true)
-                    .Label(AtdLocalization.FarmingToggleLabel)
-                    .ObserveValue(() => AutoDepthDesignation.IsFarmingAutomationEnabledForTower(getTower()))
-                    .OnValueChanged((Action<bool>)delegate(bool isOn)
-                    {
-                        AutoDepthDesignation.SetFarmingAutomationEnabledForTower(getTower(), isOn);
-                    })
-                    .Tooltip(AtdLocalization.FarmingToggleTip);
-
-                panel.BodyAdd(automationToggle);
-                void RefreshFarmlandControls()
-                {
-                    // Existing legacy sessions remain accessible so the player can turn them off.
-                    automationToggle.Visible(!AutoDepthDesignation.FarmlandIntentEnabled
-                        || AutoDepthDesignation.IsFarmingAutomationEnabledForTower(getTower()));
-                }
-                RefreshFarmlandControls();
-                s_idleVehicleTooltipRefreshCallbacks[inspector] = () =>
-                {
-                    RefreshFarmlandControls();
-                    refreshIdleVehicleTooltips();
-                };
+                s_idleVehicleTooltipRefreshCallbacks[inspector] = refreshIdleVehicleTooltips;
 
                 var idleExcavatorPolicyLabel = new Label(AtdLocalization.ExcavatorIdlePolicyLabel.AsFormatted)
                     .InfoIconPosition(Label.InfoIconPos.Right)
@@ -259,9 +237,6 @@ namespace AutoTerrainDesignations
                 s_resetContentCallbacks[inspector] = (Action)delegate
                 {
                     var tower = getTower();
-                    AutoDepthDesignation.EnsureFarmingAutomationDefaultEnabledForTower(tower);
-                    automationToggle.Value(AutoDepthDesignation.IsFarmingAutomationEnabledForTower(tower));
-                    RefreshFarmlandControls();
                     idleExcavatorPolicyDropdown.SetValue(tower == null
                         ? AutoTerrainDesignationsMod.ExcavatorIdlePolicy
                         : AutoDepthDesignation.GetTowerExcavatorIdlePolicy(tower));

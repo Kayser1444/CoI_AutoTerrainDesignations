@@ -804,14 +804,6 @@
     "Colocación de la granja cancelada"
   ],
   [
-    "AutoTerrainDesignations.FarmingToggleLabel",
-    "Automatización de preparación de tierra de cultivo"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingToggleTip",
-    "Prepara designaciones planas para tierra de cultivo retirando el material superior no apto y restaurando después las órdenes finales de rellenado."
-  ],
-  [
     "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
     "Comportamiento de excavadoras inactivas"
   ],

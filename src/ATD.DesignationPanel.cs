@@ -19,6 +19,7 @@ using Mafi.Core.Terrain;
 using Mafi.Localization;
 using Mafi.Unity.UiToolkit.Component;
 using Mafi.Unity.UiToolkit.Library;
+using Mafi.Unity.UiToolkit.Library.FloatingPanel;
 using Mafi.Unity.Ui.Library;
 using Mafi.Unity.Ui.Library.Inspectors;
 using Row = Mafi.Unity.UiToolkit.Library.Row;
@@ -308,7 +309,7 @@ namespace AutoTerrainDesignations
                 && AutoDepthDesignation.IsFarmlandToolAvailable;
             var farmlandBtn = new ButtonIcon(Button.Primary, AutoDepthDesignation.FarmlandToolIcon)
                 .OnClick(AutoDepthDesignation.ToggleFarmlandTool)
-                .Tooltip(AtdLocalization.FarmlandToolTitle.AsFormatted)
+                .Floater(AutoDepthDesignation.CreateFarmlandToolTooltip())
                 .MarginTopBottom(1.pt()).AlignSelfEnd()
                 .Visible(ShowFarmlandShortcut());
             contentRow.Add(farmlandBtn);

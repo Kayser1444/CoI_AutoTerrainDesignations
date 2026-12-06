@@ -804,14 +804,6 @@
     "农场放置已取消"
   ],
   [
-    "AutoTerrainDesignations.FarmingToggleLabel",
-    "农地自动处理"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingToggleTip",
-    "针对水平的[平整]指令，清除不可种植的顶层材料并自动请求回填以创建农地。"
-  ],
-  [
     "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
     "挖掘机空闲行为"
   ],

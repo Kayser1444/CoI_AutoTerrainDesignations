@@ -804,14 +804,6 @@
     "Posicionamento da fazenda cancelado"
   ],
   [
-    "AutoTerrainDesignations.FarmingToggleLabel",
-    "Automação de Preparação de Terra Agrícola"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingToggleTip",
-    "Preparar designações de nível plano para terra agrícola limpando material superficial inadequado e restaurando as ordens finais de preenchimento."
-  ],
-  [
     "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
     "Comportamento de escavadeiras ociosas"
   ],

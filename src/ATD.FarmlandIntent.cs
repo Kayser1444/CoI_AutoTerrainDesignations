@@ -68,7 +68,6 @@ public static partial class AutoDepthDesignation
     private static volatile MineTower[] s_farmlandFillTowers = Array.Empty<MineTower>();
     private static bool s_farmlandSaveSuspended;
     private static volatile bool s_farmlandEnabled;
-    internal static bool FarmlandIntentEnabled => s_farmlandEnabled;
     private static volatile string s_farmlandStatus = "Farmland intent is disabled.";
 
     internal static void LoadFarmlandIntent(IModStateJsonStore store, TerrainOccupancyManager occupancy)
@@ -185,7 +184,7 @@ public static partial class AutoDepthDesignation
     {
         s_farmlandEnabled = true;
         s_farmlandTool?.RefreshVisibility();
-        return "Farmland intent enabled. After researching Terrain Leveling, use the Farmland button on the main toolbar or press F8.";
+        return "Farmland intent enabled. After researching Terrain Leveling, use Farmland designations on the main toolbar.";
     }
 
     internal static string QueueFarmlandIntent(int x, int y, int endX, int endY, int? height)
@@ -389,13 +388,6 @@ public static partial class AutoDepthDesignation
         TryGetTowerEntityId(tower, out var id)
         && s_farmingPreparationSessions.TryGetValue(id, out var session)
         && (session.Enabled || session.Active);
-
-    private static bool TowerHasExperimentalFarmland(IAreaManagingTower tower) =>
-        s_farmlandEnabled && Volatile.Read(ref s_farmlandSnapshot)
-            .Any(cell => tower.Area.ContainsTile(cell.Origin.AddXy(2)));
-
-    internal static bool TowerUsesFarmlandIntentControls(IAreaManagingTower? tower) =>
-        tower is MineTower && TowerHasExperimentalFarmland(tower) && !IsUsingLegacyFarmland(tower);
 
     internal static void TickFarmlandIntent()
     {

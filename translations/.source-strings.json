@@ -45,8 +45,6 @@
   "AutoTerrainDesignations.DesigScanningFilterLabel": "Scanning filter:",
   "AutoTerrainDesignations.DesigScanningFilterTip": "Mixed mined material scans for useful products even when designations already exist. None only plans accessways to existing work or a planned Mine Tower. Select an individual product to scan for it.",
   "AutoTerrainDesignations.DesigTitle": "Mining designations",
-  "AutoTerrainDesignations.FarmingToggleLabel": "Farmland preparation automation",
-  "AutoTerrainDesignations.FarmingToggleTip": "Prepare flat level designations for farmland by clearing unsuitable top material, then restoring the final fill orders.",
   "AutoTerrainDesignations.FarmingDescription": "Automates the preparation and final filling of flat level designations so their top layer becomes farmable.",
   "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsLabel": "Auto-release excavators when idle",
   "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsTip": "Automatically unassign excavators from this tower when no designation has pending excavation work, or while the tower is paused.\nExcavators are tracked and re-assigned when excavation work returns.",

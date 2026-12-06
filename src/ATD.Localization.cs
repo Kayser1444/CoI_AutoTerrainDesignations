@@ -477,10 +477,6 @@ namespace AutoTerrainDesignations
             "AutoTerrainDesignations.FarmlandPlacementFailed", "Farm placement cancelled",
             "Title of a toast when a deferred farm can no longer be placed.");
 
-        public static LocStr FarmingToggleLabel =
-            Loc.Str("AutoTerrainDesignations.FarmingToggleLabel", "Farmland preparation automation", "Label on the farming automation toggle.");
-        public static LocStr FarmingToggleTip =
-            Loc.Str("AutoTerrainDesignations.FarmingToggleTip", "Prepare flat level designations for farmland by clearing unsuitable top material, then restoring the final fill orders.", "Tooltip on the farming automation toggle.");
         public static readonly LocStr ExcavatorIdlePolicyLabel =
             Loc.Str("AutoTerrainDesignations.ExcavatorIdlePolicyLabel", "Idle excavator behavior", "Label on the mine-tower excavator idle behavior dropdown.");
         public static readonly LocStr ExcavatorIdlePolicyTip =

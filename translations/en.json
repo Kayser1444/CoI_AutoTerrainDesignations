@@ -804,14 +804,6 @@
     "Farm placement cancelled"
   ],
   [
-    "AutoTerrainDesignations.FarmingToggleLabel",
-    "Farmland preparation automation"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingToggleTip",
-    "Prepare flat level designations for farmland by clearing unsuitable top material, then restoring the final fill orders."
-  ],
-  [
     "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
     "Idle excavator behavior"
   ],

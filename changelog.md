@@ -1,3 +1,8 @@
+v0.11.1 [unreleased]
+
+- Retire the Mine Tower farmland preparation toggle and stop applying legacy automation to ordinary leveling work when upgrading a save. Farmland designations and Farm Placement Assist handle new farmland requests.
+- Use J as the default Farmland designations shortcut. Track and lift placement retain their controls. The toolbar and Mine Tower button tooltips show the current binding.
+
 v0.11.0 [released]
 
 - Add the Farmland designations tool after Terrain Leveling. Painted plots track height and readiness, can be edited directly, and use covering Mine Towers for excavation, accessways, edge support and farmable fill. Overlapping towers coordinate preparation and filling. Preserve the vanilla work and normal dump rules on save, with mod-managed intent and work ownership in ATD's config cache.

@@ -804,14 +804,6 @@
     "농장 배치가 취소되었습니다"
   ],
   [
-    "AutoTerrainDesignations.FarmingToggleLabel",
-    "농경지 준비 자동화"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingToggleTip",
-    "부적합한 최상층 물질을 걷어낸 뒤 최종 채우기 지시를 복원하여, 평탄화 지정을 농경지용으로 준비합니다."
-  ],
-  [
     "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
     "유휴 굴착기 동작"
   ],

@@ -804,14 +804,6 @@
     "Posizionamento della fattoria annullato"
   ],
   [
-    "AutoTerrainDesignations.FarmingToggleLabel",
-    "Automazione della preparazione dei terreni agricoli"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingToggleTip",
-    "Preparare le piane di livellamento dei terreni agricoli rimuovendo il materiale di copertura non idoneo, quindi ripristinare gli strati di riempimento finali."
-  ],
-  [
     "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
     "Comportamento degli escavatori inattivi"
   ],

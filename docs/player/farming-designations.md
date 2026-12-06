@@ -2,7 +2,7 @@
 
 ## Paint farmland
 
-1. Research **Terrain Leveling** and open **Farmland designations** from the main toolbar or Mine Tower inspector.
+1. Research **Terrain Leveling** and open **Farmland designations** from the main toolbar or Mine Tower inspector. The default shortcut is **J**, except during track and lift placement.
 2. Drag to paint a flat plot. Use **+1** or **−1** to change the target height. The plot uses the first cell as the height reference while dragging.
 3. Make sure a Mine Tower covers the plot and has vehicles and access to farmable material. ATD coordinates excavation, vehicle access, edge work, and filling. By default, pending cells are clay-colored and ready cells are brown.
 4. Right-click or right-drag to clear farmland and terrain designations. **Shift-click Clear designations** in a tower clears farmland across its area.
@@ -11,61 +11,9 @@ Farmland supports up to 256 painted designation cells (4×4 terrain tiles per ce
 
 Farm Placement Assist can paint a farm's footprint when you confirm placement on ground that needs work. It holds the farm until the site is ready. This also applies to batches containing only farms.
 
-If a tower already uses **Farmland preparation automation**, finish that work or disable it before handing the same area over to painted farmland.
+When upgrading an older save, previous flat Leveling designations remain ordinary leveling work. Paint a Farmland designation wherever you want that terrain prepared for farming. Previously queued farm placements can still complete once their ground is ready.
 
-## Existing tower automation sessions
-
-### What it does
-
-Flat level designations normally tell mine towers to move terrain to a target height, but the resulting top layer may contain rock, gravel, or other non-farmable material. Farmland preparation automates the full workflow so the final surface is ready for farming crops.
-
-The mod works in two steps:
-
-1. **Preparation** — Temporarily lowers the dig target one layer below the farm height where needed, so excavators remove non-farmable material from the future topsoil band. The original designation is restored once the band is clear.
-
-2. **Filling** — Once preparation is complete, ATD restricts the tower's dump rules to farmable products such as dirt and compost. Active import can pull those materials from neutral storage. Rim dumping designations repair depressions where the edge of the excavation meets ground at the target height. The tower uses the selected dumping priority from **1** to **15**. With **Passive** selected, the dropdown shows a yellow **15** with an info icon during filling. When filling ends, ATD restores the tower's usual dump rules and any tower set to **Passive** returns to vanilla dumping.
-
-Vehicle access ramps are added automatically when excavators or trucks cannot reach a work area.
-
-While farming access is being prepared, ATD shows a progress toast with the current phase, visited and queued work, and processing time. Use **Stop automatic farming access** to cancel the active request, or **Hide** to suppress the toast for that request without cancelling it.
-
-### Manage an existing session
-
-Open the tower inspector to see the **Farmland preparation automation** toggle for a tower already using it. Turn it off to restore the normal level designations and dumping rules.
-
-### Farm Placement Assist in an existing session
-
-When **Farmland preparation automation** is enabled for a mine tower, farms placed fully inside that tower's area can be placed on uneven or non-farmable ground. ATD intercepts the placement, prepares the covered terrain cells, then places the farm automatically once the site is ready.
-
-If the placement came from a blueprint, ATD holds the whole placement batch until the farm cells are ready, so related blueprint pieces are placed together instead of appearing early and blocking vehicle access.
-
-### Status phases
-
-| Phase | Meaning |
-|---|---|
-| `NeedsPreparation` | Non-farmable material is in the future topsoil band. Temporary dig being placed. |
-| `NeedsLeveling` | Surface is at or above target but farmable. Normal leveling will finish it. |
-| `Preparing` | Temporary dig designation is active; waiting for excavators to clear the band. |
-| `ReadyForFilling` | Preparation is complete; waiting for tower-level filling to begin. |
-| `Filling` | Farmable fill designation is active; waiting for trucks to complete the fill. |
-| `Done` | Top layer is already farmable at the target height. No work needed. |
-| `Blocked` | Something prevented normal progress (e.g. a designation was externally removed). |
-
-### Things to know
-
-- Only **flat** level designations participate. Designations with different corner heights are ignored.
-- The tower's dump rules are modified only during filling, and only for that tower.
-- The mod never changes global (cross-tower) dump rules.
-- Active dumping uses available trucks, including trucks temporarily soft-released by ATD. Towers set to **Help dumping** can also use their own trucks once excavation work is clear.
-- Active dumping follows the tower's live dumping priority for all its dumping and leveling designations that the game marks ready to accept fill. This includes farmland accessways and ordinary leveling work.
-- If the tower has explicit storage-to-tower routes, only those storages can supply active dumping. Otherwise normal vanilla storage route and truck-filter rules still apply. A neutral storage with export disabled can therefore supply the farm only through the tower's active request, not ordinary global dumping.
-- The initial filling product set is all farmable products. If you do not want a product such as compost dumped into this farm, disable that product on the tower before the relevant import is dispatched.
-- If no eligible soil source or reachable truck exists, filling remains pending silently and retries on later farming ticks.
-- Automation state is saved per tower. After reloading a save, towers restore their own farmland preparation automation setting.
-- Pending Farm Placement Assist batches have limited save/load recovery. Pending farms restore crop schedules, fertility targets, rotation, and reflection; full blueprint configuration persistence is still planned.
-- If you manually remove or replace a tracked designation, the mod drops that tile from the session. Place a new flat level designation and the next scan will pick it up.
-- When extending a farming area adjacent to a previously completed area, the completed tiles are temporarily hidden to prevent dirt-spill conflicts with the new preparation work. They are restored together with the new tiles during the filling phase.
-- When extending a farming area, make sure new designations use the correct target height. If they do not match the adjacent area's height, new tiles may be treated as a separate session at the wrong elevation.
+During filling, the covering tower temporarily uses farmable materials and restores its usual dump rules when the work finishes. A tower set to **Passive** shows temporary dumping priority **15** during filling. Explicit storage routes, truck filters, and reachability still affect which sources can supply soil.
 
 ## Settings
 

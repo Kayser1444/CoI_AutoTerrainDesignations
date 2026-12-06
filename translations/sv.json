@@ -804,14 +804,6 @@
     "Placeringen av gården avbröts"
   ],
   [
-    "AutoTerrainDesignations.FarmingToggleLabel",
-    "Automatisk förberedelse av odlingsmark"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingToggleTip",
-    "Förbered plana utjämningsanvisningar för odlingsmark genom att rensa olämpligt ytmaterial och sedan återställa de slutliga fyllningsanvisningarna."
-  ],
-  [
     "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
     "Beteende för lediga grävmaskiner"
   ],
