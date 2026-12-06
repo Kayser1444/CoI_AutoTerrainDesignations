@@ -54,7 +54,7 @@ All tower settings are persisted in the vanilla save file. The mod can be added 
 4. If needed, clear the result, adjust the settings, and create it again.
 5. Watch your mining crews work through the deposit.
 
-For excavation without a tower, enable **Unassigned excavators excavate** in ATD's **World Settings**, then place Mining designations outside all Mine Tower areas.
+For excavation without a tower, place Mining designations outside all Mine Tower areas and leave **Free excavation** enabled under **World settings > Additional features**.
 
 ### ⛏️ Create designations
 
@@ -74,7 +74,7 @@ Choose a product or use **AUTO**, then scan the tower area and create a tailored
 
 ### 🚜 Free excavators
 
-Enable **Unassigned excavators excavate** in ATD's **World Settings** to let unassigned excavators work existing Mining designations outside every Mine Tower area. The option is **off by default** and saved per world. Excavators remain visibly unassigned and can be assigned to a tower at any time; paused towers still exclude their areas.
+With **Free excavation** enabled under **World settings > Additional features**, unassigned excavators can work eligible designations outside Mine Tower areas. The option is on by default for new worlds. It is saved per world, and paused towers still exclude their areas.
 
 Each excavator requests an available global truck to collect its scoops and deliver the material. The truck follows the excavator until it becomes full or no eligible Mining designations remain for the excavator. Without an available truck, the excavator holds one scoop and waits.
 
@@ -96,13 +96,15 @@ Across captured spike-affected mines, the filter reduced planned bedrock excavat
 
 ATD automatically enables routed turning accessways for eligible modes, sized for T1, T2, or T3/Mega Excavators. **AUTO** selects a suitable clearance from assigned or available excavators, while explicit T1-T3 modes give you direct control. Legacy straight ramps remain available in the Legacy modes and as an explicit fallback when preferred.
 
-Large accessway searches now perform more work asynchronously and in short slices, keeping the game responsive during complex plans.
+Large accessway searches run in short slices and can use a dedicated worker thread.
+
+Enable **Hybrid access search (experimental)** in the ATD **Accessways** tab and keep **Use worker thread** enabled in **World settings**. The option is off by default. **Create Designations** can preview routed access for T1, T2, T3/Mega, and **AUTO** while ATD looks for a lower-cost route. The cyan line shows the route, and yellow squares show proposed terrain work and cleanup. Select **Accept route** to use the current route early, or **Cancel search** to stop while keeping designations already placed. If you wait, ATD automatically submits the best route it found for the usual placement and access checks.
 
 ### 🧹 Clear designations
 
 *The Clear control removes this tower's ATD-generated work, with Shift available for a wider area cleanup.*
 
-Use **Clear designations** to remove the selected tower's ATD-generated terrain and tree-harvest designations. Shift-click clears all terrain designations in the tower area while still limiting generated tree-harvest cleanup to that tower.
+Use **Clear designations** to remove the selected tower's ATD-generated terrain and tree-harvest designations. Shift-click clears terrain and farmland designations in the tower area. Generated tree-harvest cleanup remains limited to that tower.
 
 ### 📊 Ore composition
 
@@ -114,7 +116,7 @@ The **Ore composition** panel estimates the products contained in the tower's cu
 
 ![image.png](/content-images/0de84c857f6e8394b66368e049bbb1640af6cb414c2cc8681013b9aea507e1fe/image.png)*Tower-level product and dumping priorities keep excavation and material delivery focused where you want them.*
 
-Set a preferred mining product once at the tower level and ATD applies it to assigned excavators. Dumping can remain **Passive** or use vanilla-style active priorities from 1 to 15; farmland topsoil filling is activated automatically when required.
+Set a preferred mining product once at the tower level and ATD applies it to assigned excavators. Dumping can remain **Passive** or actively request material for eligible dumping and leveling work at priorities **1–15**. A tower set to **Passive** temporarily uses priority **15** during farmland filling. The dropdown shows this temporary priority in yellow, and the tower returns to **Passive** afterward.
 
 ### 🚛 Ore Sorting Plant exports
 
@@ -132,7 +134,12 @@ Order vehicle construction from the tower's vehicle assignment UI. ATD selects t
 
 ![image.png](/content-images/250d2f34115bee61432e5ed3579594e03212fe239b6b4ea548ad4af99ddc89ae/image.png)*Per-tower idle policies keep vehicles nearby, park them normally, or release them for work elsewhere.*
 
-Idle Excavators can be released and automatically recalled when excavation resumes. Trucks offer three policies: **Park at tower** (the vanilla behavior), **Stay put**, and **Soft release**, allowing each Mine Tower to balance responsiveness against fleet sharing.
+Choose **Idle excavator behavior** and **Idle truck behavior** separately in the Mine Tower inspector.
+
+- **Park at tower** returns idle vehicles to the tower.
+- **Stay put** keeps them assigned where they are. This is the default for excavators.
+- **Soft release** temporarily unassigns vehicles and recalls them when excavation returns. Released trucks can take general hauling jobs. With **Free excavation** enabled, released excavators can work outside Mine Tower areas.
+- **Help dumping** is the default for trucks. Once excavation work clears, assigned trucks take eligible dumping and leveling jobs in their tower area. They finish their current trip if excavation resumes.
 
 ### 🪨 Clear debris
 
@@ -154,7 +161,11 @@ Place outer, inner, and planar corner profiles with four rotations using mining,
 
 *Farmland preparation automatically excavates, fills, and reconnects a level area with fertile material.*
 
-Turn flat leveling work into farmable ground with per-tower automation. ATD manages excavation, farmable-material filling, vehicle access, and completion; Farm Placement Assist can hold farm construction until the required terrain cells are ready.
+Research **Terrain Leveling**, then open **Farmland designations** from the main toolbar or Mine Tower inspector. Drag to paint a flat plot and use the **+1** and **−1** controls to adjust its target height. Right-click or right-drag to clear work.
+
+A Mine Tower covering the plot prepares the ground, clears unsuitable material, and brings in farmable soil. ATD can arrange vehicle access and repair ground along the plot edges. Pending tiles appear light clay and turn brown when ready with the default colors.
+
+**Farm Placement Assist** can mark the footprint of a farm and hold construction until the ground is ready. If a tower is already using the previous **Farmland preparation automation** toggle, turn it off before using painted farmland in that area.
 
 ### ⚙️ Additional settings
 
