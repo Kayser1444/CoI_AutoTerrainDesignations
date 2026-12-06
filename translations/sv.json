@@ -120,10 +120,6 @@
     "Rensa mark- och trädavverkningsanvisningar som ATD har skapat för tornet. Skiftklicka för att rensa alla mark- och odlingsanvisningar inom tornets område samt tornets skapade trädavverkningsanvisningar."
   ],
   [
-    "AutoTerrainDesignations.DesigOreFilterAuto",
-    "AUTOMATISK"
-  ],
-  [
     "AutoTerrainDesignations.DesigAccesswayModeLabel",
     "Accessway-läge"
   ],
@@ -253,7 +249,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Välj en produkt att skapa grävanvisningar för. AUTO söker efter användbara produkter när området saknar terränganvisningar; annars blir befintliga terränganvisningar mål för vägletningen. Skräp och jord väljs endast manuellt."
+    "Blandat brutet material söker efter användbara produkter även om det redan finns anvisningar. Ingen planerar bara tillfartsvägar till befintligt arbete eller ett planerat gruvtorn. Välj en enskild produkt för att söka efter den."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",

@@ -170,7 +170,7 @@ namespace AutoTerrainDesignations
                     && generatedHarvestTrees.Count > 0;
 
                 // Skip towers with no non-default state to persist.
-                if ((!hasSettings || settings.MatchesGlobalDefaults()) && (!hasOre || ore == null) && (!hasPriority || priority == null) && !hasFarmingState && !hasTerrainCollapsed && !hasOreCollapsed && !hasFarmingCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees)
+                if ((!hasSettings || settings.MatchesGlobalDefaults()) && !hasOre && (!hasPriority || priority == null) && !hasFarmingState && !hasTerrainCollapsed && !hasOreCollapsed && !hasFarmingCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees)
                 {
                     continue;
                 }
@@ -205,10 +205,10 @@ namespace AutoTerrainDesignations
                     }
                 }
 
-                if (hasOre && ore != null)
+                if (hasOre)
                 {
                     sb.Append(",\"oreFilter\":\"");
-                    sb.Append(ore.Id.Value);
+                    sb.Append(ore?.Id.Value);
                     sb.Append('"');
                 }
 
@@ -390,9 +390,14 @@ namespace AutoTerrainDesignations
 
                 s_towerSettingsByEntityId[entityId] = settings;
 
-                if (entry.TryGetValue("oreFilter", out object rawOre) && rawOre is string oreIdStr && !string.IsNullOrEmpty(oreIdStr))
+                if (entry.TryGetValue("oreFilter", out object rawOre) && rawOre is string oreIdStr)
                 {
-                    if (s_protosDb != null && s_protosDb.TryGetProto(new Proto.ID(oreIdStr), out ProductProto oreProto))
+                    // Legacy AUTO omitted this field. An empty value is the new explicit None selection.
+                    if (oreIdStr.Length == 0)
+                    {
+                        s_selectedOrePerTower[entityId] = null;
+                    }
+                    else if (s_protosDb != null && s_protosDb.TryGetProto(new Proto.ID(oreIdStr), out ProductProto oreProto))
                     {
                         s_selectedOrePerTower[entityId] = oreProto;
                     }

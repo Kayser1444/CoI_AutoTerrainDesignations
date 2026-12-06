@@ -518,21 +518,30 @@ namespace AutoTerrainDesignations
                 s_log.Info(message);
         }
 
+        internal static LooseProductProto? GetMixedMinedMaterial()
+        {
+            return s_protosDb != null && s_protosDb.TryGetProto(IdsCore.Products.MixedMinedMaterial, out LooseProductProto product)
+                ? product
+                : null;
+        }
+
         internal static ProductProto? GetSelectedOre(IAreaManagingTower tower)
         {
             if (tower == null) return null;
             if (!TryGetTowerEntityId(tower, out EntityId entityId)) return null;
-            return s_selectedOrePerTower.TryGetValue(entityId, out var ore) ? ore : null;
+            return s_selectedOrePerTower.TryGetValue(entityId, out var ore) ? ore : GetMixedMinedMaterial();
         }
 
         internal static void SetSelectedOre(IAreaManagingTower tower, ProductProto? ore)
         {
             if (tower == null) return;
             if (!TryGetTowerEntityId(tower, out EntityId entityId)) return;
-            ProductProto? previous = s_selectedOrePerTower.TryGetValue(entityId, out var existing) ? existing : null;
+            LooseProductProto? defaultOre = GetMixedMinedMaterial();
+            ProductProto? previous = s_selectedOrePerTower.TryGetValue(entityId, out var existing) ? existing : defaultOre;
             if (!ReferenceEquals(previous, ore))
                 GetOrCreateTowerSettings(tower).MarkMiningPlanDirty();
-            if (ore == null)
+            // An absent entry uses the default. A stored null is an explicit accessway-only selection.
+            if (ore != null && ReferenceEquals(ore, defaultOre))
                 s_selectedOrePerTower.Remove(entityId);
             else
                 s_selectedOrePerTower[entityId] = ore;

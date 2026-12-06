@@ -120,10 +120,6 @@
     "Rimuove le designazioni di terreno e di taglio degli alberi generate da ATD per questa torre. Fai clic tenendo premuto Maiusc per rimuovere tutte le designazioni di terreno e agricole nell'area della torre, oltre alle designazioni di taglio generate per la torre."
   ],
   [
-    "AutoTerrainDesignations.DesigOreFilterAuto",
-    "AUTOMATICO"
-  ],
-  [
     "AutoTerrainDesignations.DesigAccesswayModeLabel",
     "Modalità di accesso"
   ],
@@ -253,7 +249,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Seleziona un prodotto per generare designazioni minerarie. AUTO cerca prodotti utili se non ci sono designazioni del terreno; altrimenti usa quelle esistenti come obiettivi del percorso. Detriti e terra sono solo manuali."
+    "Materiale misto estratto cerca prodotti utili anche se esistono già designazioni. Nessuno pianifica solo accessi ai lavori esistenti o a una torre mineraria pianificata. Seleziona un singolo prodotto per cercarlo."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",

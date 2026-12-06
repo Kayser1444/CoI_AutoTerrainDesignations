@@ -120,10 +120,6 @@
     "Entfernt Gelände- und Baumfällgebiete, die ATD für diesen Turm erstellt hat. Mit Umschalt-Klick werden alle Gelände- und Ackerbaugebiete im Turmbereich sowie die für diesen Turm erstellten Baumfällgebiete entfernt."
   ],
   [
-    "AutoTerrainDesignations.DesigOreFilterAuto",
-    "AUTOMATISCH"
-  ],
-  [
     "AutoTerrainDesignations.DesigAccesswayModeLabel",
     "Accessway-Modus"
   ],
@@ -253,7 +249,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Wählt ein Produkt für Abbau-Markierungen. AUTO sucht nach nützlichen Produkten, wenn keine Gelände-Markierungen vorhanden sind; andernfalls werden vorhandene Gelände-Markierungen zu Wegfindungszielen. Schutt und Erde sind nur manuell wählbar."
+    "Gemischtes Abbaumaterial sucht nach nutzbaren Produkten, auch wenn bereits Gebiete ausgewiesen sind. Keine plant nur Zufahrten zu bestehenden Arbeiten oder zu einem geplanten Bergbauturm. Wähle ein einzelnes Produkt, um gezielt danach zu suchen."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",

@@ -19,7 +19,7 @@ The core workflow has five parts:
 1. Select a mine tower.
 2. Open the **Mining designations** panel in the inspector.
 3. Adjust the per-tower settings if needed.
-4. Choose a **Scanning filter** if you want to force one product, or leave it on Auto.
+4. Leave **Scanning filter** on **Mixed mined material**, choose a specific product, or select **None** to plan accessways only.
 5. Click **Create Designations**.
 6. If needed, click **Clear** to remove the ATD mining designations and try again with different settings.
 
@@ -89,9 +89,9 @@ Controls whether ATD connects separated ore regions with passable corridors.
 
 ### `Scanning filter`
 
-Forces the scan to target one specific product.
-
-When left on AUTO, ATD scans for useful products only if the tower area has no terrain designations. If terrain designations already exist, ATD creates no new mining field and instead treats the existing work as pathfinding goals. Debris cleanup and dirt scanning are manual-only selections.
+- **Mixed mined material** is the default for new towers. It scans for useful products, excluding Dirt and Rock as targets, even when the tower area already has terrain designations.
+- **None** plans accessways to existing terrain work or a planned Mine Tower. An empty area without a planned tower produces no designations.
+- **An individual product** limits the scan to that product. Select **Dirt** directly to scan for it. Debris cleanup uses the separate **Remove Debris** action.
 
 ### `Dumping priority`
 

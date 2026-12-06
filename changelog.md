@@ -1,7 +1,8 @@
-v0.11.0 [packaged]
+v0.11.0 [unreleased]
 
 - Add the Farmland designations tool after Terrain Leveling. Painted plots track height and readiness, can be edited directly, and use covering Mine Towers for excavation, accessways, edge support and farmable fill. Overlapping towers coordinate preparation and filling. Preserve the vanilla work and normal dump rules on save, with mod-managed intent and work ownership in ATD's config cache.
 - Let Farm Placement Assist register the pending footprint for farm placement. The new assist handles farm-only batches and reloads pending placement state. Existing tower automation sessions remain available to finish or turn off.
+- Split the old AUTO scanning behavior into Mixed mined material and None. Mixed mined material is the default and scans for useful products even when designations exist. None plans accessways only. Existing specific filters are retained, and explicit None survives save/load and tower cloning. The API now uses null for None.
 - Add a default-off Hybrid access search option for worker-thread mining plans. Preview narrow and wide routes, see travel and landscaping cost, accept the current route, or cancel the remaining search. Refine within the shared time budget and submit the best route for normal placement validation at completion.
 - Give excavators Park at tower, Stay put and Soft release policies. Add Help dumping as the new default for trucks. Assigned trucks can take eligible fill jobs once excavation clears and finish in-progress trips when excavation resumes.
 - Rename the unassigned excavation setting to Free excavation and enable it by default for new worlds. Preserve explicit saved choices.

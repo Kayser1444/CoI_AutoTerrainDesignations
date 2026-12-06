@@ -38,12 +38,12 @@ Clears mining designations inside the tower's area.
 ```csharp
 void SetOreFilter(IAreaManagingTower tower, LooseProductProto? ore)
 ```
-Sets the tower's scan filter. Pass `null` for Auto mode.
+Sets the tower's scan filter. Pass `null` for accessway-only mode or the `IdsCore.Products.MixedMinedMaterial` product for the default useful-product scan.
 
 ```csharp
 LooseProductProto? GetOreFilter(IAreaManagingTower tower)
 ```
-Returns the active ore filter, or `null` for Auto mode.
+Returns the active product filter, or `null` for accessway-only mode.
 
 ## Per-tower settings
 

@@ -120,10 +120,6 @@
     "Elimina las designaciones de terreno y de tala que ATD generó para esta torre. Haz clic con Mayús para eliminar todas las designaciones de terreno y de cultivo del área de la torre, además de las designaciones de tala que generó para ella."
   ],
   [
-    "AutoTerrainDesignations.DesigOreFilterAuto",
-    "AUTOMÁTICO"
-  ],
-  [
     "AutoTerrainDesignations.DesigAccesswayModeLabel",
     "Modo de acceso"
   ],
@@ -253,7 +249,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Selecciona un producto para generar designaciones de minería. AUTO busca productos útiles si no hay designaciones de terreno; de lo contrario, usa las designaciones existentes como objetivos de ruta. Los escombros y la tierra son solo manuales."
+    "Material minado mezclado busca productos útiles aunque ya haya designaciones. Ninguno solo planifica accesos a trabajos existentes o a una torre minera planificada. Selecciona un producto para buscarlo específicamente."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",

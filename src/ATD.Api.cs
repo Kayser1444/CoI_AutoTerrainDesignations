@@ -76,10 +76,10 @@ namespace AutoTerrainDesignations
 
         /// <summary>
         /// Sets the ore filter for the given tower.
-        /// Pass null to use "Auto" mode, which scans for all non-rock ores.
+        /// Pass null for accessway-only mode or the Mixed mined material product to scan for useful ores.
         /// </summary>
         /// <param name="tower">The tower to set the ore filter for.</param>
-        /// <param name="ore">The ore to filter for, or null for Auto mode.</param>
+        /// <param name="ore">The product filter, or null for accessway-only mode.</param>
         public static void SetOreFilter(IAreaManagingTower tower, LooseProductProto? ore)
         {
             if (tower == null)
@@ -92,7 +92,7 @@ namespace AutoTerrainDesignations
 
         /// <summary>
         /// Gets the currently selected ore filter for the given tower.
-        /// Returns null if the tower is in "Auto" mode (all non-rock ores).
+        /// Returns null if the tower is in accessway-only mode.
         /// </summary>
         /// <param name="tower">The tower to get the ore filter for.</param>
         public static LooseProductProto? GetOreFilter(IAreaManagingTower tower)

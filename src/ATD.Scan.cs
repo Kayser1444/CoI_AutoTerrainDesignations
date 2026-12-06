@@ -15,6 +15,7 @@ using System.Linq;
 using Mafi;
 using Mafi.Collections;
 using Mafi.Collections.ImmutableCollections;
+using Mafi.Core;
 using AutoTerrainDesignations.Mining;
 using Mafi.Core.Buildings.Mine;
 using Mafi.Core.Buildings.Towers;
@@ -459,7 +460,7 @@ namespace AutoTerrainDesignations
             var towerSettings = GetOrCreateTowerSettings(tower);
             BuildBuildingOccupiedTiles(tower, forceRefresh: true);
             string miningPlanFingerprint = BuildMiningPlanFingerprint(tower, towerSettings);
-            bool autoScan = GetSelectedOre(tower) == null;
+            bool accessOnly = GetSelectedOre(tower) == null;
 
             if (IsTowerMiningPlanCurrent(tower, miningPlanFingerprint))
             {
@@ -467,9 +468,9 @@ namespace AutoTerrainDesignations
                 yield break;
             }
 
-            if (autoScan && HasTerrainDesignationsInTowerArea(tower))
+            if (accessOnly && HasTerrainDesignationsInTowerArea(tower))
             {
-                LogDebug("AUTO scanning found existing terrain designations; treating them as access-pathfinding goals.");
+                LogDebug("Accessway-only request found existing terrain designations; treating them as access-pathfinding goals.");
                 var repairResult = new ExistingTerrainWorkAccessResult();
                 IEnumerator repairRoutine =
                     RepairExistingTerrainWorkAccessCoroutine(
@@ -513,7 +514,7 @@ namespace AutoTerrainDesignations
                 yield break;
             }
 
-            if (autoScan)
+            if (accessOnly)
             {
                 var plannedTowerAccess = new PlannedTowerAccessResult();
                 IEnumerator plannedTowerRoutine =
@@ -532,8 +533,8 @@ namespace AutoTerrainDesignations
                         OreCompositionPanel.ResetContent(inspectorInstance);
                         DesignationPanel.RefreshDisplays(inspectorInstance);
                     }
-                    yield break;
                 }
+                yield break;
             }
 
             var bbMin = TerrainDesignation.GetOrigin(area.BoundingBoxMin);
@@ -1886,31 +1887,29 @@ namespace AutoTerrainDesignations
 
         private static List<LooseProductProto> GetCandidateScanProducts(IAreaManagingTower tower)
         {
-            if (s_protosDb == null)
+            if (s_protosDb == null || GetSelectedOre(tower) is not LooseProductProto selectedOre)
             {
                 return new List<LooseProductProto>();
             }
 
-            var selectedOre = GetSelectedOre(tower);
-
             // Get all available ores first
             var allOres = s_protosDb.All<LooseProductProto>()
                 .Where(product => product != LooseProductProto.Phantom)
+                .Where(product => product.Id != IdsCore.Products.MixedMinedMaterial)
                 .Where(product => product.CanBeOnTerrain || product.TerrainMaterial != null)
                 .Where(product => !IsRockProduct(product))
                 .Distinct()
                 .ToList();
 
-            if (selectedOre is LooseProductProto selectedLoose)
+            if (selectedOre.Id != IdsCore.Products.MixedMinedMaterial)
             {
-                // Explicit selections may target dirt; AUTO never falls through to dirt.
-                return allOres.Contains(selectedLoose)
-                    ? new List<LooseProductProto> { selectedLoose }
+                // Individual selections can target Dirt.
+                return allOres.Contains(selectedOre)
+                    ? new List<LooseProductProto> { selectedOre }
                     : new List<LooseProductProto>();
             }
 
-            // AUTO on an area without terrain designations restores only the old
-            // useful-product stage. Debris and dirt remain manual selections.
+            // The mixed product is a picker entry for the same useful products the automatic scan used.
             return allOres.Where(product => !IsDirtProduct(product)).ToList();
         }
 

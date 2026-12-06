@@ -197,6 +197,8 @@ namespace AutoTerrainDesignations
                         .OrderBy(product => AutoDepthDesignation.GetProductPickerSortRank(product))
                         .ThenBy(product => product.Id.ToString(), StringComparer.OrdinalIgnoreCase)
                         .ToList();
+                    if (AutoDepthDesignation.GetMixedMinedMaterial() is { } mixedProduct && !minableProducts.Contains(mixedProduct))
+                        minableProducts.Insert(0, mixedProduct);
 
                     orePicker = new SingleProductPickerUi(
                         () => minableProducts,
@@ -222,7 +224,7 @@ namespace AutoTerrainDesignations
                             if (tower == null) return;
                             AutoDepthDesignation.SetSelectedOre(tower, null);
                         },
-                        AtdLocalization.DesigOreFilterAuto,
+                        Mafi.Core.Tr.None,
                         compact: true,
                         primaryButtonIfNoProtoSet: false
                     );

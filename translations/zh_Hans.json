@@ -120,10 +120,6 @@
     "清除此塔由 ATD 生成的地形指定和树木砍伐指定。按住 Shift 点击可清除塔范围内的所有地形和农田指定，以及为此塔生成的树木砍伐指定。"
   ],
   [
-    "AutoTerrainDesignations.DesigOreFilterAuto",
-    "自动"
-  ],
-  [
     "AutoTerrainDesignations.DesigAccesswayModeLabel",
     "通道方式"
   ],
@@ -253,7 +249,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "选择要生成采矿规划的产品。区域内没有地形规划时，自动模式扫描有用产品；否则将现有地形规划作为寻路目标。碎片和泥土仅支持手动选择。"
+    "混合开采材料会搜索有用的产品，即使区域内已有指定。无仅为现有作业或规划中的矿区控制塔规划通道。选择单个产品可只搜索该产品。"
   ],
   [
     "AutoTerrainDesignations.SettingsModName",

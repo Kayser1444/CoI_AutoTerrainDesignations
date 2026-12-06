@@ -49,7 +49,7 @@ All tower settings are persisted in the vanilla save file. The mod can be added 
 ## ⚡ Quick Start Guide
 
 1. Select a Mine Tower whose area covers a resource deposit.
-2. Choose the scanning filter and adjust the tower's designation settings if desired.
+2. Leave **Scanning filter** on **Mixed mined material** or choose a specific product.
 3. Click **Create Designations**.
 4. If needed, clear the result, adjust the settings, and create it again.
 5. Watch your mining crews work through the deposit.
@@ -62,7 +62,13 @@ For excavation without a tower, place Mining designations outside all Mine Tower
 
 *ATD's integrated Mine Tower controls, with detailed explanations available in tooltips.*
 
-Choose a product or use **AUTO**, then scan the tower area and create a tailored mining plan with one click. Per-tower controls cover ore quality, excavation depth, elevation limits, corridor clearance, dumping priority, and accessway mode. Snapshot capture is sliced to keep frames responsive, pure planning runs on a dedicated worker thread, and the final plan is placed through one native batch.
+Use the **Scanning filter** to decide what **Create Designations** does:
+
+- **Mixed mined material** is the default. It scans for useful products even when the tower area already has terrain designations. Dirt and Rock are excluded as targets.
+- **An individual product** scans for that product. Select **Dirt** directly when you want to mine it.
+- **None** plans accessways to existing terrain work or a planned Mine Tower. An empty area without a planned tower produces no designations.
+
+Per-tower controls cover ore quality, excavation depth, elevation limits, corridor clearance, dumping priority, and accessway mode. Snapshot capture is sliced to keep frames responsive, pure planning runs on a dedicated worker thread, and the final plan is placed through one native batch.
 
 ![image.png](/content-images/3f41494ce10ad35a656b8e2e7dd123a3103a6776d2b321a750669581b003b044/image.png)
 
@@ -98,7 +104,7 @@ ATD automatically enables routed turning accessways for eligible modes, sized fo
 
 Large accessway searches run in short slices and can use a dedicated worker thread.
 
-Enable **Hybrid access search (experimental)** in the ATD **Accessways** tab and keep **Use worker thread** enabled in **World settings**. The option is off by default. **Create Designations** can preview routed access for T1, T2, T3/Mega, and **AUTO** while ATD looks for a lower-cost route. The cyan line shows the route, and yellow squares show proposed terrain work and cleanup. Select **Accept route** to use the current route early, or **Cancel search** to stop while keeping designations already placed. If you wait, ATD automatically submits the best route it found for the usual placement and access checks.
+Enable **Hybrid access search (experimental)** in the ATD **Accessways** tab and keep **Use worker thread** enabled in **World settings**. The option is off by default. **Create Designations** can preview routes in the T1, T2, T3/Mega, and **AUTO** accessway modes while ATD looks for a lower-cost route. The cyan line shows the route, and yellow squares show proposed terrain work and cleanup. Select **Accept route** to use the current route early, or **Cancel search** to stop while keeping designations already placed. If you wait, ATD automatically submits the best route it found for the usual placement and access checks.
 
 ### 🧹 Clear designations
 

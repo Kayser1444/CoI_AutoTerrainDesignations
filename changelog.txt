@@ -2,6 +2,7 @@ v0.11.0 | 2026-12-06
 
 * Added Farmland designations after researching Terrain Leveling. Paint a plot at your chosen height and let covering Mine Towers prepare and fill it with farmable soil
 * Farm Placement Assist can prepare the footprint of a farm and place it when the ground is ready
+* Mixed mined material replaces AUTO as the default scanning filter and scans for useful products even where designations already exist. Choose None to plan accessways only, or select a specific product to scan for it
 * Added an opt-in experimental Hybrid access search with an on-map preview, route costs, and controls to accept a route early or stop the search
 * Added separate idle excavator and truck settings. Excavators can park, stay put, or use Soft release. Trucks also get Help dumping, the default for new towers
 * Renamed Unassigned excavators excavate to Free excavation and enabled it by default in new worlds. Existing saved choices are preserved

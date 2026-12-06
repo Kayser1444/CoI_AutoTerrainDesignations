@@ -49,6 +49,7 @@ internal static class MineTowerCloneConfigPatches
     private const string DumpingPriorityKey = KeyPrefix + "DumpingPriority";
     private const string SelectedOrePresentKey = KeyPrefix + "SelectedOrePresent";
     private const string SelectedOreKey = KeyPrefix + "SelectedOre";
+    private const string SelectedOreNoneKey = KeyPrefix + "SelectedOreNone";
     private const string ExcavatorPriorityPresentKey = KeyPrefix + "ExcavatorPriorityPresent";
     private const string ExcavatorPriorityKey = KeyPrefix + "ExcavatorPriority";
 
@@ -69,6 +70,7 @@ internal static class MineTowerCloneConfigPatches
         DumpingPriorityKey,
         SelectedOrePresentKey,
         SelectedOreKey,
+        SelectedOreNoneKey,
         ExcavatorPriorityPresentKey,
         ExcavatorPriorityKey,
     };
@@ -178,6 +180,7 @@ internal static class MineTowerCloneConfigPatches
 
             ProductProto? selectedOre = AutoDepthDesignation.GetSelectedOre(__instance);
             data.SetBool(SelectedOrePresentKey, true);
+            data.SetBool(SelectedOreNoneKey, selectedOre == null);
             data.SetProto(
                 SelectedOreKey,
                 selectedOre == null
@@ -260,9 +263,10 @@ internal static class MineTowerCloneConfigPatches
 
             if (data.GetBool(SelectedOrePresentKey) == true)
             {
+                ProductProto? selectedOre = data.GetProto<ProductProto>(SelectedOreKey, unlockedOnly: false).ValueOrNull;
                 AutoDepthDesignation.SetSelectedOre(
                     __instance,
-                    data.GetProto<ProductProto>(SelectedOreKey, unlockedOnly: false).ValueOrNull);
+                    data.GetBool(SelectedOreNoneKey) == true ? null : selectedOre ?? AutoDepthDesignation.GetMixedMinedMaterial());
             }
 
             if (data.GetBool(ExcavatorPriorityPresentKey) == true)

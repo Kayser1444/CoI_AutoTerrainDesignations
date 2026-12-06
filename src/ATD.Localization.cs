@@ -93,8 +93,6 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.DesigClearTip", "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations.", "Tooltip on the Clear button.");
         public static LocStr DesigClearTipWithShiftClick =
             Loc.Str("AutoTerrainDesignations.DesigClearTipWithShiftClick", "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations.", "Tooltip on the Clear button when generated designations exist.");
-        public static LocStr DesigOreFilterAuto =
-            Loc.Str("AutoTerrainDesignations.DesigOreFilterAuto", "AUTO", "Label for automatic scanning behavior in the ore picker.");
         public static LocStr DesigAccesswayModeLabel =
             Loc.Str("AutoTerrainDesignations.DesigAccesswayModeLabel", "Accessway mode", "Label for the accessway mode selector.");
         public static LocStr DumpingPriorityLabel =
@@ -172,7 +170,7 @@ namespace AutoTerrainDesignations
         public static LocStr DesigScanningFilterLabel =
             Loc.Str("AutoTerrainDesignations.DesigScanningFilterLabel", "Scanning filter:", "Label for the scanning filter ore picker row.");
         public static LocStr DesigScanningFilterTip =
-            Loc.Str("AutoTerrainDesignations.DesigScanningFilterTip", "Choose what Create Designations scans for.\n\nAUTO:\n• If terrain designations already exist, preserve them and use unfinished terrain-work clusters as pathfinding starts. When an eligible unstarted mine control tower ghost exists, its entrance replaces the active tower as the pathfinding target.\n• Otherwise, use an eligible tower ghost as a natural accessway marker and commit the first valid route. A recognized ghost suppresses the product scan even when no route can be placed.\n• If neither terrain work nor an eligible ghost exists, scan for useful products and generate their mining plan.\n\nAUTO never falls back to debris or dirt. Select Dirt explicitly, or use the debris-clearance button, when that work is wanted.", "Tooltip for the scanning filter ore picker.");
+            Loc.Str("AutoTerrainDesignations.DesigScanningFilterTip", "Mixed mined material scans for useful products even when designations already exist. None only plans accessways to existing work or a planned Mine Tower. Select an individual product to scan for it.", "Tooltip for the scanning filter ore picker.");
 
         // ------------------------------------------------------------------ //
         // Mod settings window
