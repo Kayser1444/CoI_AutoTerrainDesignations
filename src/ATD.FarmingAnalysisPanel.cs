@@ -156,26 +156,24 @@ namespace AutoTerrainDesignations
             }
         }
 
-        internal static void Inject(Column mainBody, PropertyInfo entityProp, object inspector)
+        internal static void AddSettings(PanelWithHeader panel, Func<IAreaManagingTower?> getTower, object inspector)
         {
             try
             {
-                AutoDepthDesignation.EnsureFarmingAutomationDefaultEnabledForTower(
-                    entityProp.GetValue(inspector) as IAreaManagingTower);
-                var contentCol = new Column(2.pt());
-                var initialTower = entityProp.GetValue(inspector) as IAreaManagingTower;
+                var initialTower = getTower();
+                AutoDepthDesignation.EnsureFarmingAutomationDefaultEnabledForTower(initialTower);
                 var inspectorContext = GetInspectorContext(inspector);
                 var idleReleaseExcavatorsTooltip = new IdleVehicleReleaseTooltip(
-                    () => entityProp.GetValue(inspector) as IAreaManagingTower,
+                    getTower,
                     tower => tower == null
                         ? AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle
                         : AutoDepthDesignation.GetTowerAutoReleaseExcavatorsWhenIdle(tower),
                     AutoDepthDesignation.GetSoftReleasedExcavators,
                     inspectorContext,
-                    AtdLocalization.FarmingIdleReleaseExcavatorsTip,
+                    AtdLocalization.ExcavatorIdlePolicyTip,
                     AtdLocalization.FarmingSoftReleasedExcavatorsLabel);
                 var idleTruckPolicyTooltip = new IdleVehicleReleaseTooltip(
-                    () => entityProp.GetValue(inspector) as IAreaManagingTower,
+                    getTower,
                     tower => (tower == null
                         ? AutoTerrainDesignationsMod.TruckIdlePolicy
                         : AutoDepthDesignation.GetTowerTruckIdlePolicy(tower)) == TruckIdleBehavior.SoftRelease,
@@ -188,41 +186,47 @@ namespace AutoTerrainDesignations
                     idleReleaseExcavatorsTooltip.Refresh();
                     idleTruckPolicyTooltip.Refresh();
                 };
-                s_idleVehicleTooltipRefreshCallbacks[inspector] = refreshIdleVehicleTooltips;
                 var automationToggle = new Toggle(standalone: true)
                     .Label(AtdLocalization.FarmingToggleLabel)
-                    .ObserveValue(() =>
-                    {
-                        var tower = entityProp.GetValue(inspector) as IAreaManagingTower;
-                        return AutoDepthDesignation.IsFarmingAutomationEnabledForTower(tower);
-                    })
+                    .ObserveValue(() => AutoDepthDesignation.IsFarmingAutomationEnabledForTower(getTower()))
                     .OnValueChanged((Action<bool>)delegate(bool isOn)
                     {
-                        var tower = entityProp.GetValue(inspector) as IAreaManagingTower;
-                        AutoDepthDesignation.SetFarmingAutomationEnabledForTower(tower, isOn);
+                        AutoDepthDesignation.SetFarmingAutomationEnabledForTower(getTower(), isOn);
                     })
                     .Tooltip(AtdLocalization.FarmingToggleTip);
 
-                contentCol.Add(automationToggle);
+                panel.BodyAdd(automationToggle);
+                void RefreshFarmlandControls()
+                {
+                    // Existing legacy sessions remain accessible so the player can turn them off.
+                    automationToggle.Visible(!AutoDepthDesignation.FarmlandIntentEnabled
+                        || AutoDepthDesignation.IsFarmingAutomationEnabledForTower(getTower()));
+                }
+                RefreshFarmlandControls();
+                s_idleVehicleTooltipRefreshCallbacks[inspector] = () =>
+                {
+                    RefreshFarmlandControls();
+                    refreshIdleVehicleTooltips();
+                };
 
-                var idleReleaseExcavatorsToggle = new Toggle(standalone: true)
-                    .Label(AtdLocalization.FarmingIdleReleaseExcavatorsLabel)
-                    .ObserveValue(() =>
-                    {
-                        var tower = entityProp.GetValue(inspector) as IAreaManagingTower;
-                        if (tower == null) return AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle;
-                        return AutoDepthDesignation.GetTowerAutoReleaseExcavatorsWhenIdle(tower);
-                    })
-                    .OnValueChanged((Action<bool>)delegate(bool isOn)
-                    {
-                        var tower = entityProp.GetValue(inspector) as IAreaManagingTower;
-                        if (tower == null) return;
-                        AutoDepthDesignation.SetTowerAutoReleaseExcavatorsWhenIdle(tower, isOn);
-                        refreshIdleVehicleTooltips();
-                    })
+                var idleExcavatorPolicyLabel = new Label(AtdLocalization.ExcavatorIdlePolicyLabel.AsFormatted)
+                    .InfoIconPosition(Label.InfoIconPos.Right)
                     .FloaterInteractive(idleReleaseExcavatorsTooltip.GetContent);
-
-                contentCol.Add(idleReleaseExcavatorsToggle);
+                var idleExcavatorPolicyDropdown = new Dropdown<ExcavatorIdleBehavior>(ExcavatorIdlePolicyUi.Option)
+                    .SetOptions(ExcavatorIdleBehavior.ParkAtTower, ExcavatorIdleBehavior.StayPut, ExcavatorIdleBehavior.SoftRelease)
+                    .SetValue(initialTower != null ? AutoDepthDesignation.GetTowerExcavatorIdlePolicy(initialTower)
+                        : AutoTerrainDesignationsMod.ExcavatorIdlePolicy)
+                    .OnValueChanged((policy, _) =>
+                    {
+                        var tower = getTower();
+                        if (tower != null)
+                            AutoDepthDesignation.SetTowerExcavatorIdlePolicy(tower, policy);
+                        refreshIdleVehicleTooltips();
+                    });
+                idleExcavatorPolicyDropdown.Width(130.px());
+                var idleExcavatorPolicyRow = new Row().AlignSelfStretch().AlignItemsCenter();
+                idleExcavatorPolicyRow.Add(idleExcavatorPolicyLabel, new UiComponent().FlexGrow(1f), idleExcavatorPolicyDropdown);
+                panel.BodyAdd(idleExcavatorPolicyRow);
 
                 var idleTruckPolicyLabel = new Label(AtdLocalization.FarmingTruckIdlePolicyLabel.AsFormatted)
                     .InfoIconPosition(Label.InfoIconPos.Right)
@@ -231,13 +235,14 @@ namespace AutoTerrainDesignations
                     .SetOptions(
                         TruckIdleBehavior.ParkAtTower,
                         TruckIdleBehavior.StayPut,
+                        TruckIdleBehavior.HelpDumping,
                         TruckIdleBehavior.SoftRelease)
                     .SetValue(initialTower != null
                         ? AutoDepthDesignation.GetTowerTruckIdlePolicy(initialTower)
                         : AutoTerrainDesignationsMod.TruckIdlePolicy)
                     .OnValueChanged((policy, _) =>
                     {
-                        var tower = entityProp.GetValue(inspector) as IAreaManagingTower;
+                        var tower = getTower();
                         if (tower != null)
                             AutoDepthDesignation.SetTowerTruckIdlePolicy(tower, policy);
                         refreshIdleVehicleTooltips();
@@ -249,45 +254,26 @@ namespace AutoTerrainDesignations
                 idleTruckPolicyRow.Add(idleTruckPolicyLabel);
                 idleTruckPolicyRow.Add(new UiComponent().FlexGrow(1f));
                 idleTruckPolicyRow.Add(idleTruckPolicyDropdown);
-                contentCol.Add(idleTruckPolicyRow);
-
-                var farmingInitTower = entityProp.GetValue(inspector) as IAreaManagingTower;
-                var panel = new PanelWithHeader()
-                    .Title(
-                        AtdLocalization.FarmingTitle,
-                        AtdLocalization.PanelTip(AtdLocalization.FarmingDescription));
-                panel.Collapsed(farmingInitTower != null
-                    ? AutoDepthDesignation.GetTowerFarmingPanelCollapsed(farmingInitTower)
-                    : AutoTerrainDesignationsMod.FarmingPanelCollapsed);
-                panel.Header.OnClick((Action)delegate
-                {
-                    panel.Collapsed(!panel.IsCollapsed);
-                    var t = entityProp.GetValue(inspector) as IAreaManagingTower;
-                    if (t != null) AutoDepthDesignation.SetTowerFarmingPanelCollapsed(t, panel.IsCollapsed);
-                });
+                panel.BodyAdd(idleTruckPolicyRow);
 
                 s_resetContentCallbacks[inspector] = (Action)delegate
                 {
-                    var tower = entityProp.GetValue(inspector) as IAreaManagingTower;
+                    var tower = getTower();
                     AutoDepthDesignation.EnsureFarmingAutomationDefaultEnabledForTower(tower);
                     automationToggle.Value(AutoDepthDesignation.IsFarmingAutomationEnabledForTower(tower));
-                    idleReleaseExcavatorsToggle.Value(tower == null
-                        ? AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle
-                        : AutoDepthDesignation.GetTowerAutoReleaseExcavatorsWhenIdle(tower));
+                    RefreshFarmlandControls();
+                    idleExcavatorPolicyDropdown.SetValue(tower == null
+                        ? AutoTerrainDesignationsMod.ExcavatorIdlePolicy
+                        : AutoDepthDesignation.GetTowerExcavatorIdlePolicy(tower));
                     idleTruckPolicyDropdown.SetValue(tower == null
                         ? AutoTerrainDesignationsMod.TruckIdlePolicy
                         : AutoDepthDesignation.GetTowerTruckIdlePolicy(tower));
                     refreshIdleVehicleTooltips();
-                    if (tower != null)
-                        panel.Collapsed(AutoDepthDesignation.GetTowerFarmingPanelCollapsed(tower));
                 };
-
-                panel.BodyAdd(contentCol);
-                mainBody.InsertAt(2, panel);
             }
             catch (Exception ex)
             {
-                Log.Warning($"[ATD] FarmingAnalysisPanel.Inject EXCEPTION: {ex}");
+                Log.Warning($"[ATD] Could not add tower farming and idle vehicle settings: {ex}");
             }
         }
 

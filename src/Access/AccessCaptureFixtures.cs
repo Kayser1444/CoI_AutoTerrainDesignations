@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Mafi;
@@ -8,6 +9,142 @@ namespace AutoTerrainDesignations.Access
 {
     internal static class AccessCaptureFixtures
     {
+        internal static bool ValidateCaptureLifecycleAndProjection(out string failure)
+            => ValidateCaptureCancellation(out failure)
+                && ValidateMiningCutProjection(out failure);
+
+        private static bool ValidateMiningCutProjection(out string failure)
+        {
+            // New Haven, southeast corner of the level -4 mine. A thin dirt
+            // surface sits above rock. The level 17 ramp starts 28 tiles east.
+            const float rock = 1.5333334f;
+            const float dirt = 0.4403646f;
+            var bank = new AccessTerrainColumn(new[]
+            {
+                new AccessTerrainLayer(22.52832f, 22.25f, dirt, "dirt"),
+                new AccessTerrainLayer(22.25f, -22f, rock, "rock")
+            });
+            var cut = new MiningCutProjection((_, __) => bank, 0.34f);
+            Tile2i corner = new Tile2i(856, 1552);
+            if (Math.Abs(cut.Advance(corner, -4f) - (-4f + rock)) > 0.0001f
+                || Math.Abs(cut.Advance(corner, 22.4f) - (22.4f + dirt)) > 0.0001f)
+            {
+                failure = "Mining edge used the wrong material at the cut height.";
+                return false;
+            }
+
+            // A soft layer encountered later must affect that step only,
+            // including when a later tile returns to rock.
+            var loose = new AccessTerrainColumn(new[]
+            {
+                new AccessTerrainLayer(24f, -22f, dirt, "dirt")
+            });
+            var mixed = new MiningCutProjection(
+                (tile, _) => tile.X == 857 ? loose : bank, 0.34f);
+            float first = mixed.Advance(corner, -4f);
+            float second = mixed.Advance(new Tile2i(857, 1552), first);
+            float third = mixed.Advance(new Tile2i(858, 1552), second);
+            if (Math.Abs(second - (-4f + rock + dirt)) > 0.0001f
+                || Math.Abs(third - (second + rock)) > 0.0001f
+                || Math.Abs(cut.Advance(corner, 24f) - 24.34f) > 0.0001f
+                || cut.MaximumReach(-4f, 22.53f) < 79
+                || cut.MaximumReach(-4f, 22.53f) > 80)
+            {
+                failure = "Mining cut lost a material transition or its conservative reach.";
+                return false;
+            }
+
+            var previous = new float[30];
+            var current = new float[30];
+            for (int dy = 1; dy <= 9; dy++)
+            {
+                for (int dx = 1; dx <= 29; dx++)
+                    current[dx] = cut.AdvanceCorner(
+                        corner + new RelTile2i(dx - 1, dy - 1),
+                        dx, dy, -4f, previous, current);
+                if (dy == 1 && Math.Abs(current[2] - (-4f + 2.41421356f * rock)) > 0.0001f
+                    || dy == 2 && Math.Abs(current[1] - (-4f + 2.41421356f * rock)) > 0.0001f
+                    || dy == 2 && Math.Abs(current[2] - (-4f + 2.82842712f * rock)) > 0.0001f)
+                {
+                    failure = "Mining corner lost its cardinal or diagonal step distance.";
+                    return false;
+                }
+                (previous, current) = (current, previous);
+            }
+            if (previous[29] < 16.230469f)
+            {
+                failure = "Thin surface dirt projected the rock cut through the ramp start.";
+                return false;
+            }
+            failure = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateCaptureCancellation(out string failure)
+        {
+            // A parent that manually advances a nested capture can be disposed
+            // while the nested iterator is suspended, before its finally runs.
+            IDisposable? suspended = null;
+            IEnumerator Capture(ExperimentalAccessSliceControl control)
+            {
+                using (suspended = AccessCaptureBackpressure.TryAcquire(control))
+                    yield return null;
+            }
+
+            IEnumerator Parent(ExperimentalAccessSliceControl control)
+            {
+                IEnumerator nested = Capture(control);
+                while (!control.CancellationRequested && nested.MoveNext())
+                    yield return nested.Current;
+            }
+
+            try
+            {
+                foreach (bool drain in new[] { false, true })
+                {
+                    using (var work = new ATDAccesswayCoroutineWork(
+                        Parent, () => throw new InvalidOperationException(), () => 1))
+                    {
+                        if (!work.Advance() || suspended == null)
+                        {
+                            failure = "Unable to suspend a managed terrain capture.";
+                            return false;
+                        }
+                        work.RequestCancellation("Superseded");
+                        if (drain && work.Advance())
+                        {
+                            failure = "Cancelled capture parent kept running.";
+                            return false;
+                        }
+                    }
+
+                    using (IDisposable? next = AccessCaptureBackpressure.TryAcquire())
+                    {
+                        if (next == null)
+                        {
+                            failure = "SnapshotBusy after superseding a suspended capture.";
+                            return false;
+                        }
+                        suspended.Dispose();
+                        using (IDisposable? overlap = AccessCaptureBackpressure.TryAcquire())
+                        {
+                            if (overlap != null)
+                            {
+                                failure = "Late capture disposal released a newer snapshot.";
+                                return false;
+                            }
+                        }
+                    }
+                }
+                failure = string.Empty;
+                return true;
+            }
+            finally
+            {
+                suspended?.Dispose();
+            }
+        }
+
         internal static bool ValidateAll(out string failure)
         {
             var budget = new AccessCaptureMemoryBudget(1024L * 1024L);
@@ -42,6 +179,9 @@ namespace AutoTerrainDesignations.Access
             // The fixture's final lease is intentionally released immediately;
             // production capture uses the iterator finally block for this.
             reacquiredLease.Dispose();
+
+            if (!ValidateCaptureLifecycleAndProjection(out failure))
+                return false;
 
             var start = new AccessCaptureRevision(
                 worldGeneration: 7,

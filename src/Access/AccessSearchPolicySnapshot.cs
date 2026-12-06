@@ -123,6 +123,20 @@ namespace AutoTerrainDesignations.Access
             SemanticFingerprint = ComputeFingerprint(this);
         }
 
+#if ATD_REPLAY_LAB
+        // Pin the offline mining experiment independently of game preferences
+        // and Unity's input bindings, which are unavailable in the runner.
+        internal static AccessSearchPolicySnapshot MiningExperiment(float scale)
+            => new AccessSearchPolicySnapshot(
+                true, true, true, true, true, true, false, false, true, true,
+                QuickRemoveDebrisPolicy.Restrictive, scale, 8f, 1f, 1f, 1f, 1f,
+                0.9f, 2, 16, 500f, 200f, 250000, 60, 30, 1024, 10, 15, 30,
+                AccessUsefulHeightEnvelope.DEFAULT_V1_LOWER_ALLOWANCE32,
+                AccessUsefulHeightEnvelope.DEFAULT_V2_LOWER_ALLOWANCE32,
+                AccessUsefulHeightEnvelope.DEFAULT_V1_UPPER_ALLOWANCE32,
+                AccessUsefulHeightEnvelope.DEFAULT_V2_UPPER_ALLOWANCE32);
+#endif
+
         internal static AccessSearchPolicySnapshot Capture()
             => new AccessSearchPolicySnapshot(
                 true,

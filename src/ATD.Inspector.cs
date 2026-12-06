@@ -86,7 +86,6 @@ namespace AutoTerrainDesignations
         {
             DesignationPanel.RefreshDisplays(__instance);
             OreCompositionPanel.ResetContent(__instance);
-            FarmingAnalysisPanel.ResetContent(__instance);
         }
 
         public static void InspectorDeactivatePostfix(object __instance)
@@ -160,9 +159,8 @@ namespace AutoTerrainDesignations
                     {
                         mainBody.InsertAt(0, atdPanel);
                         OreCompositionPanel.Inject(mainBody, entityProp, inspector);
-                        FarmingAnalysisPanel.Inject(mainBody, entityProp, inspector);
                         mainBody.Show();
-                        LogDebug("ATD, Ore composition, and farming analysis panels inserted");
+                        LogDebug("ATD designation and ore composition panels inserted");
                     }
                     else
                     {

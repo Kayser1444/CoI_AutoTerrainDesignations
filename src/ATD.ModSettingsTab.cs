@@ -99,6 +99,7 @@ namespace AutoTerrainDesignations
             AddScanBehaviorSection(content, refreshers);
             AddPerformanceSection(content, refreshers);
             AddWorldSafetySection(content, refreshers);
+            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingAdditionalFeatures.AsFormatted));
             content.Add(BuildToggleRow(
                 AtdLocalization.SettingsDefaultMineLabel.AsFormatted,
                 AtdLocalization.SettingsDefaultMineTooltip.AsFormatted,
@@ -385,6 +386,12 @@ namespace AutoTerrainDesignations
         {
             content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingExperimentalAccess.AsFormatted));
             content.Add(BuildToggleRow(
+                AtdLocalization.SettingsHybridAccessLabel.AsFormatted,
+                AtdLocalization.SettingsHybridAccessTooltip.AsFormatted,
+                () => AutoDepthDesignation.ExperimentalHybridAccess,
+                AutoDepthDesignation.SetExperimentalHybridAccess,
+                refreshers));
+            content.Add(BuildToggleRow(
                 AtdLocalization.SettingsSuppressLegacyRampsLabel.AsFormatted,
                 AtdLocalization.SettingsSuppressLegacyRampsTooltip.AsFormatted,
                 () => AutoTerrainDesignationsMod.SuppressLegacyAccessRamps,
@@ -603,19 +610,25 @@ namespace AutoTerrainDesignations
                 () => AutoTerrainDesignationsMod.OreCompositionPanelCollapsed,
                 value => AutoTerrainDesignationsMod.SetOreCompositionPanelCollapsed(value),
                 refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsFarmingPanelCollapsedLabel.AsFormatted,
-                AtdLocalization.SettingsFarmingPanelCollapsedTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.FarmingPanelCollapsed,
-                value => AutoTerrainDesignationsMod.SetFarmingPanelCollapsed(value),
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.FarmingIdleReleaseExcavatorsLabel.AsFormatted,
-                AtdLocalization.FarmingIdleReleaseExcavatorsTip.AsFormatted,
-                () => AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle,
-                value => AutoTerrainDesignationsMod.SetAutoReleaseExcavatorsWhenIdle(value),
-                refreshers));
+            content.Add(BuildExcavatorIdlePolicyRow(refreshers));
             content.Add(BuildTruckIdlePolicyRow(refreshers));
+        }
+
+        private static Row BuildExcavatorIdlePolicyRow(List<Action> refreshers)
+        {
+            var dropdown = new Dropdown<ExcavatorIdleBehavior>(ExcavatorIdlePolicyUi.Option)
+                .SetOptions(ExcavatorIdleBehavior.ParkAtTower, ExcavatorIdleBehavior.StayPut, ExcavatorIdleBehavior.SoftRelease)
+                .SetValue(AutoTerrainDesignationsMod.ExcavatorIdlePolicy)
+                .OnValueChanged((policy, _) => AutoTerrainDesignationsMod.SetExcavatorIdlePolicy(policy));
+            dropdown.Width(130.px());
+            refreshers.Add(() => dropdown.SetValue(AutoTerrainDesignationsMod.ExcavatorIdlePolicy));
+
+            var row = new Row().MarginTop(1.pt()).AlignItemsCenter();
+            row.Add(new Label(AtdLocalization.ExcavatorIdlePolicyLabel.AsFormatted)
+                .Tooltip(AtdLocalization.ExcavatorIdlePolicyTip.AsFormatted));
+            row.Add(new UiComponent().FlexGrow(1f));
+            row.Add(dropdown);
+            return row;
         }
 
         private static Row BuildTruckIdlePolicyRow(List<Action> refreshers)
@@ -624,6 +637,7 @@ namespace AutoTerrainDesignations
                 .SetOptions(
                     TruckIdleBehavior.ParkAtTower,
                     TruckIdleBehavior.StayPut,
+                    TruckIdleBehavior.HelpDumping,
                     TruckIdleBehavior.SoftRelease)
                 .SetValue(AutoTerrainDesignationsMod.TruckIdlePolicy)
                 .OnValueChanged((policy, _) =>

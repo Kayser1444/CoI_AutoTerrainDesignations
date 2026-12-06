@@ -9,6 +9,207 @@ namespace AutoTerrainDesignations.Access.Worker
 {
     internal static class AccessSearchWorkerFixtures
     {
+#if ATD_REPLAY_LAB
+        // Standalone runner only. Exercise the actual background thread,
+        // embedded model and review handoff without a Unity UI or live world.
+        internal static string ValidateReview(AccessPathRequest request, string action)
+        {
+            if (request.RequiredWidth is not (1 or 2) || (action != "accept" && action != "refine" && action != "cancel"))
+                throw new ArgumentException("Expected V1 or V2 and accept, refine or cancel.");
+            if (request.RequiredWidth == 1)
+            {
+                ValidateNarrowCorridor();
+                ValidateIntermediateGround();
+            }
+            var worker = AccessSearchWorker.Shared;
+            const int world = 82001;
+            worker.SetCurrentWorld(world);
+            var review = new AccessRouteReview();
+            var job = new AccessSearchWorkerJob(8200101, world, request, review: review);
+            var timer = Stopwatch.StartNew();
+            if (!worker.TrySubmit(job, out string failure))
+                throw new InvalidOperationException(failure);
+            try
+            {
+                AccessSearchExecutionOutcome? first = null, previous = null;
+                double firstMs = 0;
+                int offers = 0;
+                while (timer.Elapsed.TotalSeconds < request.Snapshot.Policy.SearchTimeoutSeconds + 5)
+                {
+                    bool finished = worker.TryConsumeTerminal(job.JobId, world, out var terminal);
+                    if (terminal?.IsFaulted == true)
+                        throw new InvalidOperationException(terminal.Fault + terminal.Stack);
+                    review.Poll(terminal);
+                    var shown = review.Displayed ?? review.Accepted;
+                    if (shown != null && !ReferenceEquals(shown, previous))
+                    {
+                        if (!shown.SearchResult.Success || !shown.Plan.IsValid
+                            || (shown.SearchResult.V2Route == null) != (request.RequiredWidth == 1)
+                            || AccessRouteReview.PreviewPoints(shown.SearchResult).Count() < 2
+                            || (previous != null && (shown.SearchResult.Cost >= previous.SearchResult.Cost
+                                || review.TryAccept(previous))))
+                            throw new InvalidOperationException("Invalid offer or stale button accepted.");
+                        offers++;
+                        previous = shown;
+                        if (first == null)
+                        {
+                            first = shown;
+                            firstMs = timer.Elapsed.TotalMilliseconds;
+                            if (action != "refine")
+                            {
+                                if (finished) throw new InvalidOperationException("No active refinement to interrupt.");
+                                if (action == "accept" && (!review.TryAccept(shown) || review.TryAccept(shown)))
+                                    throw new InvalidOperationException("Expected exactly one acceptance.");
+                                worker.Cancel(job.JobId, "FixtureStopRefinement");
+                            }
+                        }
+                    }
+                    if (finished)
+                    {
+                        if (first == null || terminal?.Outcome == null || review.FirstOffer == null
+                            || review.FirstOffer.Value.ReadyMs > firstMs
+                            || review.FirstOffer.Value.Cost < first.SearchResult.Cost)
+                            throw new InvalidOperationException("Missing or inconsistent first offer or terminal.");
+                        if (action == "refine")
+                        {
+                            if (shown == null || review.Displayed != null
+                                || !ReferenceEquals(review.Accepted, terminal.Outcome) || review.TryAccept(shown))
+                                throw new InvalidOperationException("Final route was not accepted exactly once.");
+                            // Completion can race the first paint, or arrive with a
+                            // cancellation after a previous offer has been painted.
+                            var fast = new AccessRouteReview();
+                            fast.Poll(terminal);
+                            if (!ReferenceEquals(fast.Accepted, shown))
+                                throw new InvalidOperationException("Fast completion lost the valid route.");
+                            var cancelled = new AccessRouteReview();
+                            cancelled.Publish(first, "first", firstMs);
+                            cancelled.Poll(null);
+                            cancelled.Poll(AccessSearchWorkerTerminal.Completed(job,
+                                AccessSearchExecutionCore.CreateCancelled(request, "Test")));
+                            if (cancelled.Accepted != null || cancelled.TryAccept(first))
+                                throw new InvalidOperationException("Cancellation accepted an obsolete route.");
+                            // Simulate a publication between painting and clicking.
+                            var race = new AccessRouteReview();
+                            race.Publish(first, "first", firstMs);
+                            race.Poll(null);
+                            race.Publish(shown, "last", timer.Elapsed.TotalMilliseconds);
+                            if (!race.TryAccept(first))
+                                throw new InvalidOperationException("Displayed route could not be accepted.");
+                            race.Poll(terminal);
+                            if (!ReferenceEquals(race.Accepted, first))
+                                throw new InvalidOperationException("Concurrent improvement changed the selection.");
+                        }
+                        else if (terminal.Outcome.SearchResult.FailureReason != "SearchCancelled"
+                            || !ReferenceEquals(review.Accepted, action == "accept" ? first : null))
+                            throw new InvalidOperationException("Interrupted refinement lost the decision.");
+                        string hash = review.Accepted == null ? "none" : AccessSearchReplayRecorder.Sha256(
+                            AccessSearchReplayCanonical.Serialize(review.Accepted.SearchResult, review.Accepted.Plan));
+                        return FormattableString.Invariant(
+                            $"action={action} width={request.RequiredWidth} offers={offers} firstMs={firstMs:0.000} totalMs={timer.Elapsed.TotalMilliseconds:0.000} firstCost={first.SearchResult.Cost:R} selectedCost={review.Accepted?.SearchResult.Cost:R} hash={hash}");
+                    }
+                    Thread.Sleep(5);
+                }
+                throw new TimeoutException("No hybrid terminal.");
+            }
+            finally { worker.Abandon(job.JobId, "FixtureDisposed"); }
+        }
+
+        private static void ValidateIntermediateGround()
+        {
+            // As in New Haven Cluster 2, the first ramp reaches a stretch of
+            // drivable terrain. A second ramp must leave it to reach the tower.
+            var heights = new Dictionary<Tile2i, int>();
+            for (int y = 0; y <= 28; y++)
+            for (int x = 0; x <= 76; x++)
+                heights[new Tile2i(x, y)] = 8;
+            var start = new Tile2i(8, 12);
+            var goal = new Tile2i(72, 14);
+            var fixedWork = new Dictionary<Tile2i, AccessHeightProfile>
+                { [start] = new AccessHeightProfile(8, 8, 8, 8) };
+            var centers = new Dictionary<Tile2i, int>
+                { [start] = 8, [new Tile2i(12, 12)] = 8, [new Tile2i(60, 12)] = 8 };
+            var ground = new HashSet<Tile2i>();
+            for (int x = 16; x <= 72; x++)
+                if (x <= 60 || x >= 64) ground.Add(new Tile2i(x, 14));
+
+            var network = AccessBandCostNetwork.LoadEmbedded(true);
+            HashSet<Tile2i>? Propose(bool useAStar)
+            {
+                var snapshot = new AccessSearchSnapshot(Tile2i.Zero, new Tile2i(76, 28), goal,
+                    4, 12, true, true, useAStar, 1f, 1f, heights, centers, fixedWork, fixedWork.Keys,
+                    ground, new[] { goal }, Array.Empty<Tile2i>(), Array.Empty<Tile2i>(),
+                    Array.Empty<AccessDurabilityCorner>(), vehicleWidth: 3,
+                    policy: AccessSearchPolicySnapshot.MiningExperiment(1f));
+                var request = new AccessPathRequest("intermediate-ground", snapshot,
+                    new AccessPathEndpoint(AccessPathEndpointKind.FixedProfiles, new[] { start }),
+                    new AccessPathEndpoint(AccessPathEndpointKind.GroundTiles, new[] { goal }),
+                    1, AccessPathIntent.ConstructAccessway);
+                var planner = new AccessNeuralCorridor(Stopwatch.StartNew(), TimeSpan.FromSeconds(5), 1);
+                return planner.Build(request, network);
+            }
+
+            foreach (bool useAStar in new[] { true, false })
+            {
+                var mask = Propose(useAStar);
+                if (mask == null || !mask.Contains(AccessCorridor.Cell(new Tile2i(14, 14)))
+                    || !mask.Contains(AccessCorridor.Cell(new Tile2i(62, 14)))
+                    || mask.Contains(AccessCorridor.Cell(new Tile2i(38, 14))))
+                    throw new InvalidOperationException("Lost a ramp across intermediate V1 ground.");
+            }
+            // Both sides of the cut share a coarse cell. Never join them by proximity.
+            ground.Remove(new Tile2i(36, 14));
+            if (Propose(true) != null)
+                throw new InvalidOperationException("V1 guidance bridged disconnected ground.");
+        }
+
+        private static void ValidateNarrowCorridor()
+        {
+            // Only three collinear origins are available for construction.
+            // A second lane or a ground detour is impossible.
+            var heights = new Dictionary<Tile2i, int>();
+            for (int y = 0; y <= 32; y++)
+            for (int x = 0; x <= 32; x++)
+                heights[new Tile2i(x, y)] = 6;
+            var centers = new Dictionary<Tile2i, int>();
+            for (int x = 8; x <= 24; x += 4)
+                centers[new Tile2i(x, 12)] = 6;
+            Tile2i start = new Tile2i(8, 12), goal = new Tile2i(24, 12);
+            var flat = new AccessHeightProfile(8, 8, 8, 8);
+            var profiles = new Dictionary<Tile2i, AccessHeightProfile>
+                { [start] = flat, [goal] = flat };
+            var snapshot = new AccessSearchSnapshot(Tile2i.Zero, new Tile2i(32, 32), goal,
+                4, 12, true, true, true, 1f, 1f, heights, centers, profiles, profiles.Keys,
+                Array.Empty<Tile2i>(), Array.Empty<Tile2i>(), Array.Empty<Tile2i>(),
+                Array.Empty<Tile2i>(), Array.Empty<AccessDurabilityCorner>(), vehicleWidth: 3,
+                policy: AccessSearchPolicySnapshot.MiningExperiment(1f));
+            var request = new AccessPathRequest("one-lane-gap", snapshot,
+                new AccessPathEndpoint(AccessPathEndpointKind.FixedProfiles, new[] { start }),
+                new AccessPathEndpoint(AccessPathEndpointKind.FixedProfiles, new[] { goal }),
+                1, AccessPathIntent.ConstructAccessway);
+            var blocked = AccessSearchExecutionCore.Execute(request,
+                new AccessCorridor.SearchControl(Stopwatch.StartNew(),
+                    TimeSpan.FromSeconds(5), new HashSet<Tile2i>(), keepGround: true));
+            if (blocked.SearchResult.Success || blocked.SearchResult.FailureReason != "NoInitialSuccessor")
+                throw new InvalidOperationException("V1 escaped the empty construction mask.");
+
+            bool guided = false;
+            var route = AccessHybridSearch.Execute(request, 5, 3,
+                () => AccessBandCostNetwork.LoadEmbedded(true), null,
+                (_, source, __) => guided |= source == "narrow");
+            if (!guided || !route.SearchResult.Success || !route.Plan.IsValid
+                || route.SearchResult.ReachedGoalKind != AccessReachedGoalKind.FixedNetwork
+                || route.SearchResult.Path.Any(n => n.IsGround || n.Position.Y != 12))
+                throw new InvalidOperationException("Single-lane fixed goal failed: "
+                    + route.SearchResult.FailureReason + " " + route.Plan.FailureReason);
+
+            var review = new AccessRouteReview();
+            var job = new AccessSearchWorkerJob(1, 1, request, review: review);
+            review.Poll(AccessSearchWorkerTerminal.Completed(job, blocked));
+            if (review.Accepted != null || review.Displayed != null)
+                throw new InvalidOperationException("An infeasible route was selected.");
+        }
+#endif
+
         internal static bool ValidateAll(out string failure)
         {
             try

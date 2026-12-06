@@ -849,7 +849,7 @@ namespace AutoTerrainDesignations.Access
             => IsGeneratedVOriginEligible(origin)
                 && m_generatedVPrimeOrigins.Contains(origin);
 
-        internal IEnumerable<Tile2i> V2PotentialGeneratedOrigins
+        internal IEnumerable<Tile2i> PotentialGeneratedOrigins
         {
             get
             {
@@ -2754,6 +2754,10 @@ namespace AutoTerrainDesignations.Access
         public long SideRayCostTicks;
         public long PropCleanupTicks;
         public int V2GroundExpansions;
+#if ATD_REPLAY_LAB
+        public int? HighestInitialBand2;
+        public int? FirstSurfaceBandVisit;
+#endif
         public int V2BandExpansions;
         public int V2PotentialGeneratedNodes;
         public int V2PotentialFixedNodes;

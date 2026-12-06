@@ -95,9 +95,17 @@ namespace AutoTerrainDesignations
         private static FieldInfo? s_areaToolboxButtonsField;
         // The designation proto to use when placing corners (switches per active tool).
         private static TerrainDesignationProto? s_activeCornerProto;
-        // Per-toolbox state keyed by ToolType int (0=Ramp/Mining, 1=Flat/Dumping, 2=Leveling).
-        private static readonly Dictionary<int, (AreaToolbox toolbox, ToolboxItem planarBtn, ToolboxItem outerBtn, ToolboxItem innerBtn, FieldInfo? buttonsField)>
-            s_toolboxes = new Dictionary<int, (AreaToolbox, ToolboxItem, ToolboxItem, ToolboxItem, FieldInfo?)>();
+
+        // Constructing this dictionary resolves Unity's FontAsset through the
+        // toolbox types. Keep it out of the standalone planner's initialization.
+        private static class CornerToolboxes
+        {
+            internal static readonly Dictionary<int, (AreaToolbox toolbox, ToolboxItem planarBtn,
+                ToolboxItem outerBtn, ToolboxItem innerBtn, FieldInfo? buttonsField)> ByToolType;
+
+            static CornerToolboxes() => ByToolType = new();
+        }
+
         private static readonly Dictionary<string, int> s_controllerToToolType = new Dictionary<string, int>
         {
             { "MiningDesignationController",       (int)AreaToolbox.ToolType.Mining },
@@ -209,7 +217,7 @@ namespace AutoTerrainDesignations
             };
 
             if (s_controllerToToolType.TryGetValue(typeName, out int toolTypeInt) &&
-                s_toolboxes.TryGetValue(toolTypeInt, out var entry))
+                CornerToolboxes.ByToolType.TryGetValue(toolTypeInt, out var entry))
             {
                 s_activeAreaToolbox       = entry.toolbox;
                 s_cornerModeButtonPlanar = entry.planarBtn;
@@ -945,7 +953,7 @@ namespace AutoTerrainDesignations
                     body.InsertAt(3, divider);
                     planarItem.Update(); outerItem.Update(); innerItem.Update();
 
-                    s_toolboxes[(int)capturedToolType] = (toolbox, planarItem, outerItem, innerItem, buttonsField);
+                    CornerToolboxes.ByToolType[(int)capturedToolType] = (toolbox, planarItem, outerItem, innerItem, buttonsField);
                     LogDebug($"K-mode buttons (outer+inner+planar) injected into {capturedToolType} toolbox.");
                 }
                 else

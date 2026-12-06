@@ -47,10 +47,14 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.ShowUnownedVehicles", "Show unlocked vehicle types you do not own so you can order them from this tower. Owned vehicles and this tower's queued orders are always shown.", "Tooltip for the union symbol button in vehicle panel headers, when unowned types are hidden.");
         public static LocStr HideUnownedVehicles =
             Loc.Str("AutoTerrainDesignations.HideUnownedVehicles", "Hide vehicle types you do not own. Owned vehicles and this tower's queued orders remain visible.", "Tooltip for the intersection symbol button in vehicle panel headers, when unowned types are shown.");
-        public static LocStr SettingsDefaultMineLabel =
-            Loc.Str("AutoTerrainDesignations.SettingsDefaultMineLabel", "Unassigned excavators excavate", "World setting for automatic excavation outside Mine Tower areas.");
-        public static LocStr SettingsDefaultMineTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsDefaultMineTooltip", "Unassigned excavators excavate terrain designations outside Mine Tower areas.", "World setting tooltip for unassigned excavator mining.");
+        public static readonly LocStr SettingsDefaultMineLabel =
+            Loc.Str("AutoTerrainDesignations.FreeExcavationLabel", "Free excavation", "World setting for automatic excavation outside mine tower areas.");
+        public static readonly LocStr SettingsDefaultMineTooltip =
+            Loc.Str("AutoTerrainDesignations.FreeExcavationTooltip",
+                "Unassigned excavators work eligible designations outside mine tower areas. They request the nearest available compatible unassigned truck. Trucks deliver the load through normal storage, sorting, dumping, or surface placement and then return to the general vehicle pool.",
+                "World setting tooltip for free excavation and its truck jobs.");
+        public static readonly LocStr SettingsHeadingAdditionalFeatures =
+            Loc.Str("AutoTerrainDesignations.SettingsHeadingAdditionalFeatures", "ADDITIONAL FEATURES", "Settings section heading for optional gameplay features.");
         /// <summary>
         /// Returns a <see cref="LocStrFormatted"/> for general tooltip text without the mod marker.
         /// </summary>
@@ -86,9 +90,9 @@ namespace AutoTerrainDesignations
         public static LocStr DesigDebrisTip =
             Loc.Str("AutoTerrainDesignations.DesigDebrisTip", "Request excavator removal of reachable debris through ATD's prop-removal manager. Existing designations are temporarily suspended and restored after removal. This button never spends Unity on Quick remove and follows Landscape to remove debris. Ctrl-click includes unreachable debris.", "Tooltip on the Debris button.");
         public static LocStr DesigClearTip =
-            Loc.Str("AutoTerrainDesignations.DesigClearTip", "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain designations in the tower's area plus only this tower's generated tree-harvest designations.", "Tooltip on the Clear button.");
+            Loc.Str("AutoTerrainDesignations.DesigClearTip", "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations.", "Tooltip on the Clear button.");
         public static LocStr DesigClearTipWithShiftClick =
-            Loc.Str("AutoTerrainDesignations.DesigClearTipWithShiftClick", "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain designations in the tower's area plus only this tower's generated tree-harvest designations.", "Tooltip on the Clear button when generated designations exist.");
+            Loc.Str("AutoTerrainDesignations.DesigClearTipWithShiftClick", "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations.", "Tooltip on the Clear button when generated designations exist.");
         public static LocStr DesigOreFilterAuto =
             Loc.Str("AutoTerrainDesignations.DesigOreFilterAuto", "AUTO", "Label for automatic scanning behavior in the ore picker.");
         public static LocStr DesigAccesswayModeLabel =
@@ -101,6 +105,8 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.DumpingPriorityPassiveLabel", "Passive", "Option that disables active dumping demand.");
         public static LocStr DumpingPriorityPassiveTooltip =
             Loc.Str("AutoTerrainDesignations.DumpingPriorityPassiveTooltip", "Only import from active exporters.", "Tooltip for the passive dumping priority option.");
+        public static readonly LocStr DumpingPriorityFarmlandTooltip =
+            Loc.Str("AutoTerrainDesignations.DumpingPriorityFarmlandTooltip", "Priority is temporarily 15 due to farmland dumping in progress.", "Tooltip on the info icon next to a mine tower's temporary dumping priority.");
         public static LocStr AccesswayModeLegacy3 =
             Loc.Str("AutoTerrainDesignations.AccesswayModeLegacy3", "Legacy 3", "Accessway mode option for a legacy straight ramp three designation cells wide.");
         public static LocStr AccesswayModeLegacy4 =
@@ -217,6 +223,20 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.SettingsAvoidBuildingsLabel", "Avoid buildings", "World safety setting label for building avoidance.");
         public static LocStr SettingsAvoidBuildingsTooltip =
             Loc.Str("AutoTerrainDesignations.SettingsAvoidBuildingsTooltip", "Avoid buildings in generated accessways and mining plans in this world. Mining cells that overlap a building or its safety perimeter are excluded. Projected terrain disturbance near buildings is also avoided.", "World safety setting tooltip for building avoidance.");
+        public static readonly LocStr SettingsHybridAccessLabel =
+            Loc.Str("AutoTerrainDesignations.SettingsHybridAccessLabel", "Hybrid access search (experimental)", "Toggle for interactive access route review.");
+        public static readonly LocStr SettingsHybridAccessTooltip =
+            Loc.Str("AutoTerrainDesignations.SettingsHybridAccessTooltip", "Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in World settings. Automatic farming is unchanged.", "Per-world setting for the background corridor search.");
+        public static readonly LocStr HybridAccessRefining =
+            Loc.Str("AutoTerrainDesignations.HybridAccessRefining", "Refining route \u00b7 Auto-accepts when finished", "The current access preview can already be accepted.");
+        public static readonly LocStr HybridAccessStats =
+            Loc.Str("AutoTerrainDesignations.HybridAccessStats", "Cost {0:N0}   Travel {1:N0}   Landscaping {2:N0}", "Preview totals. {0} total route cost, {1} travel cost, {2} weighted work.");
+        public static readonly LocStr HybridAccessLegend =
+            Loc.Str("AutoTerrainDesignations.HybridAccessLegend", "The cyan line follows the route. Yellow squares mark proposed terrain work and cleanup. Total cost also includes fixed charges.", "Legend and cost details for the access preview.");
+        public static readonly LocStr HybridAccessAccept =
+            Loc.Str("AutoTerrainDesignations.HybridAccessAccept", "Accept route", "Stop refinement and place the displayed access plan.");
+        public static readonly LocStr HybridAccessCancel =
+            Loc.Str("AutoTerrainDesignations.HybridAccessCancel", "Cancel search", "Discard the preview and stop this access request.");
         public static LocStr SettingsUseWorkerThreadLabel =
             Loc.Str("AutoTerrainDesignations.SettingsUseWorkerThreadLabel", "Use worker thread", "World performance setting label for dedicated worker-thread execution.");
         public static LocStr SettingsUseWorkerThreadTooltip =
@@ -433,17 +453,46 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.FarmingTitle", "Farmland preparation", "Title of the farmland preparation inspector panel.");
         public static LocStr FarmingDescription =
             Loc.Str("AutoTerrainDesignations.FarmingDescription", "Automates the preparation and final filling of flat level designations so their top layer becomes farmable.", "Tooltip on the farmland preparation panel title.");
+        internal static readonly LocStr FarmlandToolTitle = Loc.Str(
+            "AutoTerrainDesignations.FarmlandTool", "Farmland designations",
+            "Name of the Farmland tool in the toolbar, tower inspector and research unlock list.");
+        internal static readonly LocStr FarmlandResearchDescription = Loc.Str(
+            "AutoTerrainDesignations.FarmlandToolResearchDescription",
+            "Mark a flat area at your chosen height. A mine control tower prepares the ground and fills it with farmable soil.",
+            "Tooltip for the Farmland designations unlock in Terrain Leveling research.");
+        internal static readonly LocStr FarmlandColors = Loc.Str(
+            "AutoTerrainDesignations.FarmlandColors", "Farmland colors", "Label for the live farmland designation color picker.");
+        internal static readonly LocStr PendingFarmlandColor = Loc.Str(
+            "AutoTerrainDesignations.PendingFarmlandColor", "Pending farmland", "Color for farmland intent that still needs work.");
+        internal static readonly LocStr ReadyFarmlandColor = Loc.Str(
+            "AutoTerrainDesignations.ReadyFarmlandColor", "Ready farmland", "Color for farmland intent that is ready to build on.");
+        internal static readonly LocStr FarmlandFootprintConflict = Loc.Str(
+            "AutoTerrainDesignations.FarmlandFootprintConflict", "The farm footprint overlaps a building, conflicts with painted farmland, or exceeds the farmland limit.",
+            "Farm placement error when its footprint is incompatible with the world or current farmland.");
+        internal static readonly LocStr FarmlandSiteOccupied = Loc.Str(
+            "AutoTerrainDesignations.FarmlandSiteOccupied", "A building now occupies the farm site.",
+            "Deferred farm placement failed after a building occupied its site.");
+        internal static readonly LocStr FarmlandPlacementUnconfirmed = Loc.Str(
+            "AutoTerrainDesignations.FarmlandPlacementUnconfirmed", "The game did not confirm placement.",
+            "Deferred farm placement failed because the game did not confirm the command.");
+        internal static readonly LocStr FarmlandPlacementFailed = Loc.Str(
+            "AutoTerrainDesignations.FarmlandPlacementFailed", "Farm placement cancelled",
+            "Title of a toast when a deferred farm can no longer be placed.");
+
         public static LocStr FarmingToggleLabel =
             Loc.Str("AutoTerrainDesignations.FarmingToggleLabel", "Farmland preparation automation", "Label on the farming automation toggle.");
         public static LocStr FarmingToggleTip =
             Loc.Str("AutoTerrainDesignations.FarmingToggleTip", "Prepare flat level designations for farmland by clearing unsuitable top material, then restoring the final fill orders.", "Tooltip on the farming automation toggle.");
-        public static LocStr FarmingIdleReleaseExcavatorsLabel =
-            Loc.Str("AutoTerrainDesignations.FarmingIdleReleaseExcavatorsLabel", "Auto-release excavators when idle", "Label on the auto-release excavators when idle toggle.");
-        public static LocStr FarmingIdleReleaseExcavatorsTip =
-            Loc.Str("AutoTerrainDesignations.FarmingIdleReleaseExcavatorsTip",
-                "Automatically unassign excavators from this tower when no designation has pending excavation work, or while the tower is paused.\n" +
-                "Excavators are tracked and re-assigned when excavation work returns.",
-                "Tooltip on the auto-release excavators when idle toggle.");
+        public static readonly LocStr ExcavatorIdlePolicyLabel =
+            Loc.Str("AutoTerrainDesignations.ExcavatorIdlePolicyLabel", "Idle excavator behavior", "Label on the mine-tower excavator idle behavior dropdown.");
+        public static readonly LocStr ExcavatorIdlePolicyTip =
+            Loc.Str("AutoTerrainDesignations.ExcavatorIdlePolicyTip", "Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in World settings.", "Tooltip on the idle excavator behavior dropdown.");
+        public static readonly LocStr ExcavatorIdleParkTip =
+            Loc.Str("AutoTerrainDesignations.ExcavatorIdleParkTip", "Keep excavators assigned and send them back to the tower to park when idle.", "Tooltip for the Park at tower excavator option.");
+        public static readonly LocStr ExcavatorIdleStayPutTip =
+            Loc.Str("AutoTerrainDesignations.ExcavatorIdleStayPutTip", "Keep assigned excavators at their current location when idle.", "Tooltip for the Stay put excavator option.");
+        public static readonly LocStr ExcavatorIdleSoftReleaseTip =
+            Loc.Str("AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip", "Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in World settings so released excavators can work outside mine tower areas.", "Tooltip for the Soft release excavator option.");
         public static LocStr FarmingTruckIdlePolicyLabel =
             Loc.Str("AutoTerrainDesignations.FarmingTruckIdlePolicyLabel", "Idle truck behavior", "Label on the mine-tower truck idle behavior dropdown.");
         public static LocStr FarmingTruckIdlePolicyTip =
@@ -468,6 +517,15 @@ namespace AutoTerrainDesignations
                 "Tooltip for the Stay put truck idle behavior option.");
         public static LocStr FarmingTruckIdlePolicySoftRelease =
             Loc.Str("AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease", "Soft release", "Option in the mine-tower truck idle behavior dropdown.");
+        public static readonly LocStr FarmingTruckIdlePolicyHelpDumping =
+            Loc.Str("AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping", "Help dumping", "Option in the mine-tower truck idle behavior dropdown.");
+        public static readonly LocStr FarmingTruckIdlePolicyHelpDumpingTip =
+            Loc.Str("AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip",
+                "Helps with any eligible dumping jobs within the tower area.\n" +
+                "If none can take the remaining cargo, trucks look for another eligible destination and wait there after unloading.\n" +
+                "Pros: Dumping completes faster.\n" +
+                "Cons: Trucks may take longer to return to excavation jobs.",
+                "Tooltip for the Help dumping truck idle behavior option.");
         public static LocStr FarmingTruckIdlePolicySoftReleaseTip =
             Loc.Str("AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip",
                 "Temporarily unassign idle trucks so they can assist with general hauling and construction jobs. Trucks are simply re-assigned to this tower when excavation work returns.\n" +

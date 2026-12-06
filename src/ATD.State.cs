@@ -110,8 +110,11 @@ namespace AutoTerrainDesignations
             public int? MaxDepthToDigTo { get; private set; }
             public int OrePurityLevel { get; private set; }
             public int CorridorClearance => CorridorClearanceForMode(VehicleClearance);
-            public bool AutoReleaseExcavatorsWhenIdle { get; private set; }
+            public bool AutoReleaseExcavatorsWhenIdle => ExcavatorIdlePolicy == ExcavatorIdleBehavior.SoftRelease;
+            public ExcavatorIdleBehavior ExcavatorIdlePolicy { get; private set; }
+            public bool HasExplicitExcavatorIdlePolicy { get; private set; }
             public TruckIdleBehavior TruckIdlePolicy { get; private set; }
+            public bool HasExplicitTruckIdlePolicy { get; private set; }
             public int DumpingPriority { get; private set; }
             public bool HasExplicitDumpingPriority { get; private set; }
             public bool AutoReleaseTrucksWhenIdle => TruckIdlePolicy == TruckIdleBehavior.SoftRelease;
@@ -122,15 +125,15 @@ namespace AutoTerrainDesignations
             public RampPlacementOutcome? LastRampOutcome { get; set; }
             public bool SuppressLastRampWarningNotification { get; set; }
 
-            public ATDTowerSettings(int maxHeightDiff, int rampWidth, int maxLayersToExcavate, int? maxDepthToDigTo, int orePurityLevel, int corridorClearance, bool autoReleaseExcavatorsWhenIdle = false, TruckIdleBehavior truckIdlePolicy = TruckIdleBehavior.StayPut, int dumpingPriority = AutoDepthDesignation.DumpingPriorityPassive)
+            public ATDTowerSettings(int maxHeightDiff, int rampWidth, int maxLayersToExcavate, int? maxDepthToDigTo, int orePurityLevel, int corridorClearance, ExcavatorIdleBehavior excavatorIdlePolicy = ExcavatorIdleBehavior.StayPut, TruckIdleBehavior truckIdlePolicy = TruckIdleBehavior.HelpDumping, int dumpingPriority = AutoDepthDesignation.DumpingPriorityPassive)
             {
                 SetMaxHeightDiff(maxHeightDiff);
                 SetRampWidth(rampWidth);
                 SetMaxLayersToExcavate(maxLayersToExcavate);
                 SetMaxDepthToDigTo(maxDepthToDigTo);
                 SetOrePurityLevel(orePurityLevel);
-                SetAutoReleaseExcavatorsWhenIdle(autoReleaseExcavatorsWhenIdle);
-                SetTruckIdlePolicy(truckIdlePolicy);
+                SetExcavatorIdlePolicy(excavatorIdlePolicy, configured: false);
+                SetTruckIdlePolicy(truckIdlePolicy, configured: false);
                 SetDumpingPriority(dumpingPriority, configured: false);
             }
 
@@ -143,7 +146,7 @@ namespace AutoTerrainDesignations
                 AutoTerrainDesignationsMod.MaxDepthToDigTo,
                 AutoTerrainDesignationsMod.OrePurityLevel,
                 AutoTerrainDesignationsMod.MinCorridorClearance,
-                AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle,
+                AutoTerrainDesignationsMod.ExcavatorIdlePolicy,
                 AutoTerrainDesignationsMod.TruckIdlePolicy,
                 s_dumpingPriorityWorldDefault);
                 settings.SetVehicleClearance(AutoTerrainDesignationsMod.VehicleClearance);
@@ -194,13 +197,24 @@ namespace AutoTerrainDesignations
 
             public void SetCorridorClearance(int value) { }
 
-            public void SetAutoReleaseExcavatorsWhenIdle(bool value) => AutoReleaseExcavatorsWhenIdle = value;
+            public void SetAutoReleaseExcavatorsWhenIdle(bool value) =>
+                SetExcavatorIdlePolicy(value ? ExcavatorIdleBehavior.SoftRelease : ExcavatorIdleBehavior.StayPut);
 
-            public void SetTruckIdlePolicy(TruckIdleBehavior value)
+            public void SetExcavatorIdlePolicy(ExcavatorIdleBehavior value, bool configured = true)
             {
-                TruckIdlePolicy = value < TruckIdleBehavior.ParkAtTower || value > TruckIdleBehavior.SoftRelease
-                    ? TruckIdleBehavior.StayPut
+                ExcavatorIdlePolicy = value < ExcavatorIdleBehavior.ParkAtTower || value > ExcavatorIdleBehavior.SoftRelease
+                    ? ExcavatorIdleBehavior.StayPut : value;
+                if (configured)
+                    HasExplicitExcavatorIdlePolicy = true;
+            }
+
+            public void SetTruckIdlePolicy(TruckIdleBehavior value, bool configured = true)
+            {
+                TruckIdlePolicy = value < TruckIdleBehavior.ParkAtTower || value > TruckIdleBehavior.HelpDumping
+                    ? TruckIdleBehavior.HelpDumping
                     : value;
+                if (configured)
+                    HasExplicitTruckIdlePolicy = true;
             }
 
             public void SetDumpingPriority(int value) => SetDumpingPriority(value, configured: true);
@@ -240,7 +254,9 @@ namespace AutoTerrainDesignations
                     && MaxDepthToDigTo == AutoTerrainDesignationsMod.MaxDepthToDigTo
                     && OrePurityLevel == AutoTerrainDesignationsMod.OrePurityLevel
                     && CorridorClearance == AutoTerrainDesignationsMod.MinCorridorClearance
-                    && AutoReleaseExcavatorsWhenIdle == AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle
+                    && !HasExplicitExcavatorIdlePolicy
+                    && ExcavatorIdlePolicy == AutoTerrainDesignationsMod.ExcavatorIdlePolicy
+                    && !HasExplicitTruckIdlePolicy
                     && TruckIdlePolicy == AutoTerrainDesignationsMod.TruckIdlePolicy
                     && !HasExplicitDumpingPriority
                     && DumpingPriority == s_dumpingPriorityWorldDefault;
@@ -280,6 +296,7 @@ namespace AutoTerrainDesignations
         private static bool s_accessAvoidOcean = true;
         private static bool s_accessAvoidBuildings = true;
         private static bool s_useWorkerThread = true;
+        private static bool s_experimentalHybridAccess;
         private static bool s_reduceOversizedAreas = true;
         private static bool s_filterOreSpikes = true;
         private static bool s_allowRampsOutsideTowerAreas = true;
@@ -301,6 +318,7 @@ namespace AutoTerrainDesignations
         internal static bool AccessAvoidOcean => s_accessAvoidOcean;
         internal static bool AccessAvoidBuildings => s_accessAvoidBuildings;
         internal static bool UseWorkerThread => s_useWorkerThread;
+        internal static bool ExperimentalHybridAccess => s_experimentalHybridAccess;
         internal static bool ReduceOversizedAreas => s_reduceOversizedAreas;
         internal static bool FilterOreSpikes => s_filterOreSpikes;
         internal static bool AllowRampsOutsideTowerAreas =>
@@ -338,6 +356,7 @@ namespace AutoTerrainDesignations
         internal static void SetAccessAvoidOcean(bool value) => s_accessAvoidOcean = value;
         internal static void SetAccessAvoidBuildings(bool value) => s_accessAvoidBuildings = value;
         internal static void SetUseWorkerThread(bool value) => s_useWorkerThread = value;
+        internal static void SetExperimentalHybridAccess(bool value) => s_experimentalHybridAccess = value;
         internal static void SetReduceOversizedAreas(bool value) =>
             s_reduceOversizedAreas = value;
         internal static void SetFilterOreSpikes(bool value)
@@ -376,6 +395,7 @@ namespace AutoTerrainDesignations
             s_accessAvoidOcean = AutoTerrainDesignationsMod.AccessAvoidOcean;
             s_accessAvoidBuildings = AutoTerrainDesignationsMod.AccessAvoidBuildings;
             s_useWorkerThread = AutoTerrainDesignationsMod.UseWorkerThread;
+            s_experimentalHybridAccess = AutoTerrainDesignationsMod.ExperimentalHybridAccess;
             s_reduceOversizedAreas =
                 AutoTerrainDesignationsMod.ReduceOversizedAreas;
             s_filterOreSpikes = AutoTerrainDesignationsMod.FilterOreSpikes;
@@ -435,6 +455,7 @@ namespace AutoTerrainDesignations
             AutoTerrainDesignationsMod.SetAccessAvoidOcean(s_accessAvoidOcean);
             AutoTerrainDesignationsMod.SetAccessAvoidBuildings(s_accessAvoidBuildings);
             AutoTerrainDesignationsMod.SetUseWorkerThread(s_useWorkerThread);
+            AutoTerrainDesignationsMod.SetExperimentalHybridAccess(s_experimentalHybridAccess);
             AutoTerrainDesignationsMod.SetReduceOversizedAreas(
                 s_reduceOversizedAreas);
             AutoTerrainDesignationsMod.SetFilterOreSpikes(s_filterOreSpikes);
@@ -962,19 +983,25 @@ namespace AutoTerrainDesignations
                 s_generatedHarvestTreePositionsByTowerEntityId.Remove(entityId);
         }
 
-        internal static bool GetTowerAutoReleaseExcavatorsWhenIdle(IAreaManagingTower tower)
+        internal static bool GetTowerAutoReleaseExcavatorsWhenIdle(IAreaManagingTower tower) =>
+            GetTowerExcavatorIdlePolicy(tower) == ExcavatorIdleBehavior.SoftRelease;
+
+        internal static ExcavatorIdleBehavior GetTowerExcavatorIdlePolicy(IAreaManagingTower tower)
         {
             if (TryGetTowerEntityId(tower, out EntityId entityId) && s_towerSettingsByEntityId.TryGetValue(entityId, out ATDTowerSettings settings))
-                return settings.AutoReleaseExcavatorsWhenIdle;
-            return AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle;
+                return settings.ExcavatorIdlePolicy;
+            return AutoTerrainDesignationsMod.ExcavatorIdlePolicy;
         }
 
-        internal static void SetTowerAutoReleaseExcavatorsWhenIdle(IAreaManagingTower tower, bool value)
+        internal static void SetTowerAutoReleaseExcavatorsWhenIdle(IAreaManagingTower tower, bool value) =>
+            SetTowerExcavatorIdlePolicy(tower, value ? ExcavatorIdleBehavior.SoftRelease : ExcavatorIdleBehavior.StayPut);
+
+        internal static void SetTowerExcavatorIdlePolicy(IAreaManagingTower tower, ExcavatorIdleBehavior value)
         {
             ATDTowerSettings settings = GetOrCreateTowerSettings(tower);
-            settings.SetAutoReleaseExcavatorsWhenIdle(value);
-            if (!value)
-                TryRestoreIdleReleasedVehiclesForTower(tower, settings.AutoReleaseExcavatorsWhenIdle, settings.AutoReleaseTrucksWhenIdle);
+            settings.SetExcavatorIdlePolicy(value);
+            if (!settings.AutoReleaseExcavatorsWhenIdle)
+                TryRestoreIdleReleasedVehiclesForTower(tower, releaseExcavators: false, settings.AutoReleaseTrucksWhenIdle);
         }
 
         internal static TruckIdleBehavior GetTowerTruckIdlePolicy(IAreaManagingTower tower)
@@ -1158,6 +1185,8 @@ namespace AutoTerrainDesignations
 
         internal static void ResetWorldRuntimeState()
         {
+            ResetFarmlandOverlayProbe();
+            ResetFarmlandIntent();
             ResetIdleMineTowerCache();
             ResetDefaultMine();
             StopMiningHazardOverlay();
@@ -1327,7 +1356,7 @@ namespace AutoTerrainDesignations
         private static VehiclePathFindingParams GetExcavatorPathFindingParamsForTower(
             IAreaManagingTower tower,
             out string source,
-            out int miningApproachRadius)
+            out ExcavatorProto? prototype)
         {
             AccessVehicleClearanceMode requestedMode = GetTowerVehicleClearance(tower);
             if (requestedMode == AccessVehicleClearanceMode.T1
@@ -1347,7 +1376,7 @@ namespace AutoTerrainDesignations
                         {
                             int explicitClearance = GetVehicleClearance(proto.PathFindingParams);
                             source = $"explicit{tierToken}:{proto.Id}:clearance={explicitClearance}";
-                            miningApproachRadius = GetPropMiningApproachRadius(proto);
+                            prototype = proto;
                             return proto.PathFindingParams;
                         }
                     }
@@ -1366,7 +1395,7 @@ namespace AutoTerrainDesignations
                                 $"assignedExcavator:{excavator.Prototype.Id}",
                                 GetVehicleClearance(excavator.PathFindingParams),
                                 excavator.Prototype.Id.ToString(),
-                                GetPropMiningApproachRadius(excavator.Prototype)));
+                                excavator.Prototype));
                 }
 
                 if (TryGetTowerEntityId(tower, out EntityId towerId))
@@ -1379,7 +1408,7 @@ namespace AutoTerrainDesignations
                                     $"releasedExcavator:{excavator.Prototype.Id}",
                                     GetVehicleClearance(excavator.PathFindingParams),
                                     excavator.Prototype.Id.ToString(),
-                                    GetPropMiningApproachRadius(excavator.Prototype)));
+                                    excavator.Prototype));
 
                     if (s_protosDb != null)
                         foreach (DynamicEntityProto.ID protoId in PendingVehicleAllocations.GetQueuedProtoIdsForTower(towerId))
@@ -1389,14 +1418,14 @@ namespace AutoTerrainDesignations
                                     $"preAssignedExcavator:{proto.Id}",
                                     GetVehicleClearance(proto.PathFindingParams),
                                     proto.Id.ToString(),
-                                    GetPropMiningApproachRadius(proto)));
+                                    proto));
                 }
             }
 
             if (TrySelectPathabilityCandidate(towerCandidates, int.MaxValue, out VehiclePathabilityCandidate towerSelected))
             {
                 source = $"{towerSelected.Source}:clearance={towerSelected.Clearance}";
-                miningApproachRadius = towerSelected.MiningApproachRadius;
+                prototype = towerSelected.Prototype;
                 return towerSelected.Params;
             }
 
@@ -1410,21 +1439,20 @@ namespace AutoTerrainDesignations
                             $"fleetExcavator:{excavator.Prototype.Id}",
                             GetVehicleClearance(excavator.PathFindingParams),
                             excavator.Prototype.Id.ToString(),
-                            GetPropMiningApproachRadius(excavator.Prototype)));
+                            excavator.Prototype));
 
                 if (TrySelectPathabilityCandidate(fleetCandidates, int.MaxValue, out VehiclePathabilityCandidate selected))
                 {
                     source = $"{selected.Source}:clearance={selected.Clearance}";
-                    miningApproachRadius = selected.MiningApproachRadius;
+                    prototype = selected.Prototype;
                     return selected.Params;
                 }
             }
 
             source = "autoOff:noExcavatorsOnMap";
-            miningApproachRadius = s_protosDb?.All<ExcavatorProto>()
+            prototype = s_protosDb?.All<ExcavatorProto>()
                 .OrderBy(proto => proto.Id.Value, StringComparer.Ordinal)
-                .Select(GetPropMiningApproachRadius)
-                .FirstOrDefault() ?? 1;
+                .FirstOrDefault();
             return s_excavatorPathFindingParams ?? VehiclePathFindingParams.DEFAULT;
         }
 
@@ -1448,21 +1476,21 @@ namespace AutoTerrainDesignations
             public int Clearance { get; }
             public int HeightClearance { get; }
             public string SortKey { get; }
-            public int MiningApproachRadius { get; }
+            public ExcavatorProto Prototype { get; }
 
             public VehiclePathabilityCandidate(
                 VehiclePathFindingParams pathFindingParams,
                 string source,
                 int clearance,
                 string sortKey,
-                int miningApproachRadius)
+                ExcavatorProto prototype)
             {
                 Params = pathFindingParams;
                 Source = source;
                 Clearance = clearance;
                 HeightClearance = pathFindingParams.MinHeightClearance.Value;
                 SortKey = sortKey;
-                MiningApproachRadius = miningApproachRadius;
+                Prototype = prototype;
             }
         }
 

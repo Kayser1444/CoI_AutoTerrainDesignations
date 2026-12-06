@@ -51,6 +51,9 @@ namespace AutoTerrainDesignations.Mining
         public readonly MiningPolicy Policy;
         public readonly Tile2i TerrainSize;
         private readonly Dictionary<Tile2i, CapturedTerrainColumn> m_columns;
+#if ATD_REPLAY_LAB
+        internal IEnumerable<KeyValuePair<Tile2i, CapturedTerrainColumn>> CapturedColumns => m_columns;
+#endif
         private readonly HashSet<Tile2i> m_buildings;
         public MiningRequest(Tile2i[] origins, string[] productIds, MiningPolicy policy,
             Tile2i terrainSize, Dictionary<Tile2i, CapturedTerrainColumn> columns,

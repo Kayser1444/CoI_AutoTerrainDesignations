@@ -108,13 +108,16 @@ surface and uses normal scene depth so terrain and buildings hide it. It must
 not use screen-space GUI projection for the public visualization.
 
 The overlay derives from projected cut tiles produced by the shared
-material-aware mining projection. For mining cut rays, if an outward terrain
-column exposes a material with a shallower (more mobile) cut slope, the ray is
-backtracked and reprojected from its origin with that slope. The slope can only
-become shallower as the ray advances, so a later harder material does not
-steepen it again. This intentionally conservative rule is shared with
-accessway disturbance planning and mining tree-harvest selection; it does not
-change dumping/fill or leveling projections. The overlay includes all live
+material-aware mining projection. Each mining cut step uses the material
+at the incoming projected height in that terrain column. It advances by the
+local slope times the step distance, one tile along an edge or √2 on a
+diagonal. Later layers can steepen or flatten the remaining path. A thin
+surface layer therefore affects the cut only where the cut reaches it.
+Missing layers use the minimum material slope. The highest terrain in the
+projection area, including the clearance halo, bounds how far even that
+shallowest cut can reach. Accessway disturbance planning, the overlay and
+mining tree-harvest selection share this rule. Dumping and leveling keep
+their existing projections. The overlay includes all live
 Mining designations and excludes access-planning safety-only tail tiles. Its
 toggle is saved per world and defaults off; saving world settings as global
 defaults also updates the default for new worlds.
@@ -139,7 +142,7 @@ must remain clearly distinct from the public fence.
 
 1. Build the predicted collapse envelope from all current Mining designations
    using ATD's material slope and safety assumptions, including the
-   conservative mining-cut material transition rule above.
+   layer sampling rule above.
 2. Merge overlapping envelope tiles and split them into edge-connected regions.
 3. Compute a convex hull from the tile corners of each region. This deliberately
    bridges inward bays and tile stair-steps so the preview follows a simplified

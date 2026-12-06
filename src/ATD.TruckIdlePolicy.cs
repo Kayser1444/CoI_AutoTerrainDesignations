@@ -10,11 +10,19 @@
 using System;
 using System.Reflection;
 using HarmonyLib;
+using Mafi;
+using Mafi.Collections;
+using Mafi.Collections.ReadonlyCollections;
+using Mafi.Core;
 using Mafi.Core.Buildings.Mine;
 using Mafi.Core.Entities.Dynamic;
 using Mafi.Core.Entities.Static;
+using Mafi.Core.Products;
+using Mafi.Core.Terrain.Designation;
+using Mafi.Core.Vehicles;
 using Mafi.Core.Vehicles.Jobs;
 using Mafi.Core.Vehicles.Trucks;
+using Mafi.Core.Vehicles.Trucks.JobProviders;
 
 namespace AutoTerrainDesignations;
 
@@ -38,7 +46,28 @@ internal static class TruckIdlePolicyPatches
                 prefix: new HarmonyMethod(
                     typeof(TruckIdlePolicyPatches),
                     nameof(TryEnqueueParkingJobIfNeeded_Prefix)));
-            LogDebug("Patched mine-tower truck parking for the Stay put policy.");
+            LogDebug("Patched mine-tower truck parking for Stay put and Help dumping.");
+
+            var mineProvider = typeof(MineTowerTruckJobProvider);
+            MethodInfo? getJob = AccessTools.Method(mineProvider, nameof(MineTowerTruckJobProvider.TryGetJobFor));
+            MethodInfo? deliverCargo = AccessTools.Method(mineProvider, "tryGetExcavatorDeliveryJob", new[] { typeof(Truck) });
+            MethodInfo? findDump = AccessTools.Method(typeof(TerrainDumpingManager),
+                nameof(TerrainDumpingManager.TryFindClosestReadyToDump), new[]
+                {
+                    typeof(Tile2i), typeof(RegisteredOutputBuffer), typeof(Option<LooseProductProto>),
+                    typeof(Option<IIndexable<ProductQuantity>>), typeof(Truck), typeof(TerrainDesignation).MakeByRefType(),
+                    typeof(Lyst<TerrainDesignation>),
+                });
+            if (getJob == null || deliverCargo == null || findDump == null)
+            {
+                AutoDepthDesignation.s_log.Warning("Mine-tower dumping hooks are unavailable. Help dumping trucks will stay put.");
+                return;
+            }
+            harmony.Patch(deliverCargo,
+                prefix: new HarmonyMethod(typeof(TruckIdlePolicyPatches), nameof(IdleDumpingCargoPrefix)),
+                postfix: new HarmonyMethod(typeof(TruckIdlePolicyPatches), nameof(IdleDumpingCargoPostfix)));
+            harmony.Patch(findDump, prefix: new HarmonyMethod(typeof(TruckIdlePolicyPatches), nameof(IdleDumpingContinuationPrefix)));
+            harmony.Patch(getJob, postfix: new HarmonyMethod(typeof(TruckIdlePolicyPatches), nameof(TryGetMineTowerJobPostfix)));
         }
         catch (Exception ex)
         {
@@ -53,12 +82,47 @@ internal static class TruckIdlePolicyPatches
         if (vehicle is Truck
             && staticEntity is MineTower mineTower
             && AutoDepthDesignation.GetTowerTruckIdlePolicy(mineTower)
-                == TruckIdleBehavior.StayPut)
+                is TruckIdleBehavior.StayPut or TruckIdleBehavior.HelpDumping)
         {
             return false;
         }
 
         return true;
+    }
+
+    private static void TryGetMineTowerJobPostfix(Truck truck, ref bool __result)
+    {
+        if (!__result && truck.IsEmpty && !truck.HasJobs && !truck.CannotWorkDueToLowFuel)
+            __result = AutoDepthDesignation.TryAssignIdleTruckDumpingJob(truck);
+    }
+
+    private static bool IdleDumpingCargoPrefix(Truck truck, ref bool __result)
+    {
+        if (!AutoDepthDesignation.TryContinueIdleTruckDumping(truck))
+            return true;
+        __result = true;
+        return false;
+    }
+
+    private static void IdleDumpingCargoPostfix(MineTowerTruckJobProvider __instance, Truck truck, ref bool __result)
+    {
+        if (!__result)
+            __result = AutoDepthDesignation.TryRouteSurplusDumpingCargo(__instance, truck);
+    }
+
+    private static bool IdleDumpingContinuationPrefix(TerrainDumpingManager __instance, Tile2i position,
+        RegisteredOutputBuffer outputBuffer, Option<LooseProductProto> product, Option<IIndexable<ProductQuantity>> members,
+        Truck servicingVehicle, ref TerrainDesignation bestDesignation, Lyst<TerrainDesignation>? additionalNearbyDesignations,
+        ref bool __result)
+    {
+        MineTower? tower = AutoDepthDesignation.GetIdleTruckDumpingContinuationTower(servicingVehicle, outputBuffer);
+        if (tower == null)
+            return true;
+
+        __result = __instance.TryFindClosestReadyToDump(position, product, members, servicingVehicle,
+            servicingVehicle.ZoneMask & tower.ZoneMask, out bestDesignation, new Lyst<MineTower> { tower },
+            additionalNearbyDesignations: additionalNearbyDesignations);
+        return false;
     }
 
     private static void LogDebug(string message)

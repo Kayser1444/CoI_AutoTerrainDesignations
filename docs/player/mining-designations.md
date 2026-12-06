@@ -95,12 +95,12 @@ When left on AUTO, ATD scans for useful products only if the tower area has no t
 
 ### `Dumping priority`
 
-Controls ATD's active input demand for dumping designations managed by this tower. The request uses ordinary vanilla logistics; tower-assigned trucks remain excavator escorts.
+Controls ATD's active input demand for dumping and leveling designations managed by this tower. Trucks can deliver material to either type when the game marks it ready to accept fill. In **Help dumping** mode, tower-assigned trucks can also fill those designations once excavation work is clear.
 
-- **1–15** — actively request products accepted by the tower for every eligible managed dumping designation. The control uses vanilla import-priority labels (**1 - high** through **15 - low**) and competes with all other vanilla importers and dumping jobs according to the normal priority rules.
-- **Passive** — use vanilla passive dumping. Only active exporters supply the tower's dumping work; neutral/passive storages are not pulled into it. During farmland automation's restricted fill window, ATD temporarily uses active priority 14 so farmable materials can be sourced without enabling tower-wide active dumping.
+- **1–15** — actively request products accepted by the tower for every eligible designation that can take fill. The control uses vanilla import-priority labels (**1 - high** through **15 - low**) and competes with other importers and dumping jobs under the normal priority rules.
+- **Passive** — use vanilla passive dumping outside farmland filling. During farmland filling, the dropdown shows a yellow **15** with an info icon. The saved setting stays **Passive**. Selecting a priority from **1** to **15** applies that priority during filling and afterward.
 
-Neutral storage contents can be used as active sources without changing storage sliders. Explicit storage-to-tower routes, disabled outputs, protected quantities, reachability, truck filters, and vanilla partial-load/continuation rules still apply. A designation outside all tower areas remains governed by global dumping rules. Farm workflow products and accessway ownership determine which designations are eligible; ATD does not apply a separate soil filter.
+Neutral storage contents can be used as active sources without changing storage sliders. Explicit storage-to-tower routes, disabled outputs, protected quantities, reachability, truck filters, and vanilla partial-load and continuation rules still apply. A designation outside all tower areas remains governed by global dumping rules. During farmland filling, the tower's current dumpable products determine which materials can be delivered.
 
 The per-tower priority is in the Mining designations panel. The default is **Passive**. The world default is in Mod Settings → Tower defaults; **Save to config** writes that world default to `ATDsettings.json` for future worlds. Existing towers keep their concrete priority when the world default changes. The console command `atd_set_dumping_priority 1..15|Passive` changes the current world's default (omitting the argument reports it).
 
@@ -183,7 +183,36 @@ and goals. Its purpose is to find some usable route in very large modded tower
 areas; it may choose a different route than a full-area search. A failed
 reduced search is inconclusive and does not prove that the full area has no
 route.
-**Save as config** makes both current world values the defaults for new worlds.
+**Save as config** makes the current world settings the defaults for new worlds.
+
+### Hybrid access search (experimental)
+
+Enable **Hybrid access search (experimental)** in ATD's **Accessways** tab.
+Leave **Use worker thread** enabled under **World settings**. The option
+defaults to off. **Create Designations** uses it for narrow T1/T2 routes
+and wide T3/Mega routes. **AUTO** picks the width from the excavators as
+usual. Without excavators, AUTO stays off. Straight-only modes and automatic
+farming keep their usual behavior.
+
+When a route is ready, use the map pin to jump to its start. The cyan
+line follows the route on the current surface, even above a deep mine.
+Yellow squares mark proposed terrain work and cleanup. The panel shows
+travel, weighted landscaping and total cost, which also includes fixed
+charges. A cheaper route replaces the preview as soon as it is ready.
+
+- **Accept route** stops refinement and sends the displayed route through
+  the usual placement and vehicle access checks. If a check fails, ATD
+  won't substitute an unseen straight ramp.
+- **Cancel search** discards the preview and stops the remaining access
+  search. Mining designations and routes already placed stay in the world.
+- **If you wait**, ATD automatically accepts the cheapest valid route as
+  soon as the search finishes. All three passes share the search timeout,
+  normally 60 seconds. If time runs out during refinement, ATD keeps the
+  best route found so far. Placement still has to pass the usual checks.
+
+Changes to designations in the search area can invalidate the preview.
+Run **Create Designations** again if that happens. Saving the game preserves
+the setting. An unaccepted preview disappears on reload.
 
 Useful console commands:
 

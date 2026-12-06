@@ -60,12 +60,16 @@
     "Скрыть типы машин, которых у вас нет. Имеющиеся машины и заказы этой башни в очереди останутся видны."
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineLabel",
-    "Незакреплённые экскаваторы копают"
+    "AutoTerrainDesignations.FreeExcavationLabel",
+    "Свободная выемка грунта"
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineTooltip",
-    "Незакреплённые экскаваторы выполняют горные задания за пределами зон всех шахтных башен."
+    "AutoTerrainDesignations.FreeExcavationTooltip",
+    "Неназначенные экскаваторы работают на подходящей разметке вне зон горных вышек. Они запрашивают ближайший свободный неназначенный грузовик, который может принять груз. Грузовики выполняют обычные задания по доставке на склады, сортировке, отсыпке или укладке покрытия, затем возвращаются в общий парк."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures",
+    "ДОПОЛНИТЕЛЬНЫЕ ВОЗМОЖНОСТИ"
   ],
   [
     "AutoTerrainDesignations.LevelOff",
@@ -109,11 +113,11 @@
   ],
   [
     "AutoTerrainDesignations.DesigClearTip",
-    "Очистить сгенерированную «ATD» разметку выравнивания рельефа и вырубки деревьев для этой вышки. Удерживая клавишу «Shift», щелкните, чтобы очистить всю разметку рельефа в области вышки, а также только сгенерированные этой вышкой разметку области лесозаготовок."
+    "Удаляет разметку местности и вырубки, которую ATD создал для этой вышки. Щелчок с Shift удаляет всю разметку местности и сельхозугодий в зоне вышки, а также созданную для неё разметку вырубки."
   ],
   [
     "AutoTerrainDesignations.DesigClearTipWithShiftClick",
-    "Очистить сгенерированную «ATD» разметку выравнивания рельефа и вырубки деревьев для этой вышки. Удерживая клавишу «Shift», щелкните, чтобы очистить всю разметку рельефа в области вышки, а также только сгенерированные этой вышкой разметку области лесозаготовок."
+    "Удаляет разметку местности и вырубки, которую ATD создал для этой вышки. Щелчок с Shift удаляет всю разметку местности и сельхозугодий в зоне вышки, а также созданную для неё разметку вырубки."
   ],
   [
     "AutoTerrainDesignations.DesigOreFilterAuto",
@@ -138,6 +142,10 @@
   [
     "AutoTerrainDesignations.DumpingPriorityPassiveTooltip",
     "Импортировать только от активных экспортёров."
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityFarmlandTooltip",
+    "Приоритет временно установлен на 15, пока идёт отсыпка сельхозугодий."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeLegacy3",
@@ -338,6 +346,34 @@
   [
     "AutoTerrainDesignations.SettingsAvoidBuildingsTooltip",
     "Избегать зданий в создаваемых подъездных путях и карьерных работ для добычи полезных ископаемых в этом мире. Исключается разметка карьерных работ, пересекающаяся со зданием или его периметром безопасности. Также исключается предполагаемое нарушение рельефа вблизи зданий."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessLabel",
+    "Гибридный поиск подъездов (экспериментальный)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessTooltip",
+    "При выборе «Создать разметку» показывает узкие и широкие пути, в том числе в режиме AUTO. Подтвердите маршрут досрочно или отмените поиск, пока ATD его уточняет. По окончании поиска лучший маршрут применяется автоматически. Требует включить «Использовать рабочий поток» в настройках мира. Автоматическая подготовка сельхозугодий работает как обычно."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessRefining",
+    "Уточнение маршрута · Автоматическое подтверждение по завершении"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStats",
+    "Стоимость {0:N0}   Проезд {1:N0}   Земляные работы {2:N0}"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessLegend",
+    "Бирюзовая линия показывает маршрут. Жёлтые квадраты обозначают планируемые земляные работы и расчистку. В общую стоимость входят и фиксированные затраты."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessAccept",
+    "Подтвердить маршрут"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessCancel",
+    "Отменить поиск"
   ],
   [
     "AutoTerrainDesignations.SettingsUseWorkerThreadLabel",
@@ -748,6 +784,30 @@
     "Автоматизирует подготовку и финальную засыпку плоских разметок выравнивания, чтобы их верхний слой стал плодородным."
   ],
   [
+    "AutoTerrainDesignations.FarmlandTool",
+    "Разметка сельхозугодий"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandToolResearchDescription",
+    "Отметьте ровный участок на нужной высоте. Горная вышка подготовит участок и засыплет его плодородным грунтом."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandColors",
+    "Цвета сельхозугодий"
+  ],
+  [
+    "AutoTerrainDesignations.PendingFarmlandColor",
+    "Сельхозугодья в подготовке"
+  ],
+  [
+    "AutoTerrainDesignations.ReadyFarmlandColor",
+    "Готовые сельхозугодья"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementFailed",
+    "Размещение фермы отменено"
+  ],
+  [
     "AutoTerrainDesignations.FarmingToggleLabel",
     "Автоматическая подготовка полей для посевов"
   ],
@@ -756,12 +816,24 @@
     "Подготавливает плоские разметки выравнивания под поля, удаляя неподходящий верхний материал, а затем восстанавливая финальный слой засыпки."
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsLabel",
-    "Авто-освобождение экскаваторов при простое"
+    "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
+    "Поведение экскаваторов при простое"
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsTip",
-    "Автоматически снимает назначение экскаваторов с этой вышки, когда ни у одной разметки нет ожидающих задач по карьерным работам или когда вышка приостановлена.<br>Экскаваторы отслеживаются и назначаются заново, когда задачи по карьерным работам возобновляются."
+    "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
+    "Выберите, где будут ждать назначенные экскаваторы во время простоя. Мягкий выпуск лучше всего работает, когда в настройках мира включена «Свободная выемка грунта»."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleParkTip",
+    "Экскаваторы остаются назначенными и при простое возвращаются на стоянку к вышке."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleStayPutTip",
+    "Назначенные экскаваторы ждут там, где находятся."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
+    "Временно снимает назначение экскаваторов, когда у вышки нет работ по выемке или она приостановлена. При возобновлении работы экскаваторы назначаются обратно. Включите «Свободная выемка грунта» в настройках мира, чтобы освободившиеся экскаваторы могли работать вне зон горных вышек."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -790,6 +862,14 @@
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease",
     "Мягкий выпуск"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping",
+    "Помогать с отсыпкой"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip",
+    "Помогает выполнять подходящие задания по отсыпке в зоне вышки.\nЕсли остаток груза некуда выгрузить в этой зоне, грузовики ищут другое подходящее место и после разгрузки ждут там.\nПлюс: Отсыпка завершается быстрее.\nМинус: Грузовики могут позже вернуться к работам по выемке."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip",
@@ -890,5 +970,25 @@
   [
     "AutoTerrainDesignations.OrderConstructionShortcutHint",
     "Щёлкните, удерживая клавиши «Shift+Alt», чтобы заказать новый {0} для {2} в {1}"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "Площадка фермы пересекается со зданием, конфликтует с разметкой сельхозугодий или превышает предел площади сельхозугодий."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "Площадка фермы теперь занята зданием."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "Игра не подтвердила размещение."
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
+    "Открывает или закрывает инструмент разметки сельхозугодий"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
+    "Разметка сельхозугодий"
   ]
 ]

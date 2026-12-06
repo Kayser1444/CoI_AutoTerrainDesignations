@@ -21,6 +21,10 @@ namespace AutoTerrainDesignations.Access.Worker
             return Cancelled(request, phase, timer, 0, 0, 0d);
         }
 
+        internal static AccessSearchExecutionOutcome CreateHybridFailure(
+            AccessPathRequest request, Stopwatch timer, int visited, string reason)
+            => Interrupted(request, reason, "Hybrid search", timer, visited, 0, 0d, null, null);
+
         internal static AccessSearchExecutionOutcome Execute(
             AccessPathRequest request,
             IAccessSearchExecutionControl? control = null)
@@ -30,6 +34,8 @@ namespace AutoTerrainDesignations.Access.Worker
             Stopwatch total = Stopwatch.StartNew();
             control?.Publish("Preparing search workspace", string.Empty, 0, 0);
             var workspace = new AccessSearchWorkspace(request.Snapshot);
+            if (control is AccessCorridor.SearchControl corridorControl)
+                workspace.CorridorContains = corridorControl.Contains;
             AccessPathSearch.AccessPathSearchSessionBuilder builder =
                 AccessPathSearch.CreateSessionBuilder(request, workspace);
             int timeoutSeconds = Math.Max(

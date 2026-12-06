@@ -180,7 +180,7 @@ namespace AutoTerrainDesignations.Access.V2
             : this(
                 boundsMin,
                 boundsMax,
-                snapshot.V2PotentialGeneratedOrigins,
+                snapshot.PotentialGeneratedOrigins,
                 snapshot.V2PotentialVPrimeOrigins,
                 snapshot.V2GroundGraph,
                 snapshot.V2FixedNavigationGraph,

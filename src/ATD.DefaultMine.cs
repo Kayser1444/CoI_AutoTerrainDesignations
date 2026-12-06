@@ -131,6 +131,7 @@ namespace AutoTerrainDesignations
                 m_towers = towers; m_zones = zones; m_filters = filters;
                 m_miningFactory = miningFactory; m_queueFactory = queueFactory;
                 m_truckContext = truckContext;
+                Enabled = DefaultMinePatches.Ready;
             }
 
             internal bool Owns(Excavator excavator)

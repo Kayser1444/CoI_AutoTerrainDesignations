@@ -307,7 +307,7 @@ Each tick while filling:
    designation. Passive leaves the tower on vanilla passive dumping and only
    imports from active exporters outside farm filling; while ATD owns the
    restricted farm-fill dump rules, it is temporarily evaluated as active
-   priority 14.
+   priority 15. An explicit active priority applies throughout the fill window.
 
 ### Completion
 

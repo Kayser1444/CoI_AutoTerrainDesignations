@@ -52,7 +52,8 @@ namespace AutoTerrainDesignations;
 
 internal enum SafetyPolicy { Min = 0, Low = 1, Med = 2, High = 3, Max = 4 }
 internal enum QuickRemoveDebrisPolicy { Always = 0, Restrictive = 1, Never = 2 }
-internal enum TruckIdleBehavior { ParkAtTower = 0, StayPut = 1, SoftRelease = 2 }
+internal enum TruckIdleBehavior { ParkAtTower = 0, StayPut = 1, SoftRelease = 2, HelpDumping = 3 }
+internal enum ExcavatorIdleBehavior { ParkAtTower = 0, StayPut = 1, SoftRelease = 2 }
 
 public sealed class AutoTerrainDesignationsMod : IMod, IDisposable
 {
@@ -64,6 +65,7 @@ public sealed class AutoTerrainDesignationsMod : IMod, IDisposable
     private IModStateJsonStore? m_towerSettingsStateStore;
     private IModStateJsonStore? m_preAllocationsStateStore;
     private IModStateJsonStore? m_oreSorterExportStateStore;
+    private IModStateJsonStore? m_farmlandIntentStore;
     private IEntitiesManager? m_entitiesManager;
 
     public string Name => "Auto Terrain Designations";
@@ -104,7 +106,12 @@ public static string Tt(string text) => text;
         AutoDepthDesignation.ApplyOreSorterExportPatches(m_harmony);
         AutoDepthDesignation.ApplyDefaultMinePatches(m_harmony);
         AutoDepthDesignation.ApplyCornerPatches(m_harmony);
+        AutoDepthDesignation.ApplyFarmlandOverlayProbePatches(m_harmony);
+        AutoDepthDesignation.ApplyFarmlandRemovalPatches(m_harmony);
+        AutoDepthDesignation.ApplyFarmlandResearchUiPatch(m_harmony);
+        AutoDepthDesignation.ApplyFarmlandPlacementPatches(m_harmony);
         TruckIdlePolicyPatches.Apply(m_harmony);
+        ExcavatorIdlePolicyPatches.Apply(m_harmony);
         PreAllocationPatches.Apply(m_harmony);
         ActiveDumpingPatches.Apply(m_harmony);
         AutoDepthDesignation.ApplyVehicleDepotPatches(m_harmony);
@@ -121,6 +128,7 @@ public static string Tt(string text) => text;
 
     public void RegisterDependencies(DependencyResolverBuilder depBuilder, ProtosDb protosDb, bool gameWasLoaded)
     {
+        AutoDepthDesignation.AddFarmlandResearchIcon(protosDb);
     }
 
     public void EarlyInit(DependencyResolver resolver)
@@ -145,7 +153,7 @@ public static string Tt(string text) => text;
         SetExcavatorCompletionNotificationsEnabled(true);
         SetRampNotificationsEnabled(true);
         SetAutoReleaseExcavatorsWhenIdle(false);
-        SetTruckIdlePolicy(TruckIdleBehavior.StayPut);
+        SetTruckIdlePolicy(TruckIdleBehavior.HelpDumping);
         SetDumpingPriority(DumpingPriorityDefault);
         SetSuppressLegacyAccessRamps(false);
         SetExperimentalAccessUseAStar(true);
@@ -157,6 +165,7 @@ public static string Tt(string text) => text;
         SetAccessAvoidOcean(true);
         SetAccessAvoidBuildings(true);
         SetUseWorkerThread(true);
+        SetExperimentalHybridAccess(false);
         SetReduceOversizedAreas(true);
         SetFilterOreSpikes(true);
         SetAllowRampsOutsideTowerAreas(true);
@@ -324,10 +333,12 @@ public static string Tt(string text) => text;
     }
 
     /// <summary>Whether ATD automatically releases excavators from a tower when there are no pending excavation jobs.</summary>
-    public static bool AutoReleaseExcavatorsWhenIdle { get; private set; } = false;
+    public static bool AutoReleaseExcavatorsWhenIdle => ExcavatorIdlePolicy == ExcavatorIdleBehavior.SoftRelease;
+
+    internal static ExcavatorIdleBehavior ExcavatorIdlePolicy { get; private set; } = ExcavatorIdleBehavior.StayPut;
 
     /// <summary>What assigned trucks do when their mine tower has no pending excavation jobs.</summary>
-    internal static TruckIdleBehavior TruckIdlePolicy { get; private set; } = TruckIdleBehavior.StayPut;
+    internal static TruckIdleBehavior TruckIdlePolicy { get; private set; } = TruckIdleBehavior.HelpDumping;
 
     /// <summary>Legacy view retained for old console output and config migration.</summary>
     public static bool AutoReleaseTrucksWhenIdle => TruckIdlePolicy == TruckIdleBehavior.SoftRelease;
@@ -336,14 +347,18 @@ public static string Tt(string text) => text;
     public static bool AutoReleaseVehiclesWhenIdle => AutoReleaseExcavatorsWhenIdle || AutoReleaseTrucksWhenIdle;
 
     public static void SetAutoReleaseExcavatorsWhenIdle(bool value)
+        => SetExcavatorIdlePolicy(value ? ExcavatorIdleBehavior.SoftRelease : ExcavatorIdleBehavior.StayPut);
+
+    internal static void SetExcavatorIdlePolicy(ExcavatorIdleBehavior value)
     {
-        AutoReleaseExcavatorsWhenIdle = value;
+        ExcavatorIdlePolicy = value < ExcavatorIdleBehavior.ParkAtTower || value > ExcavatorIdleBehavior.SoftRelease
+            ? ExcavatorIdleBehavior.StayPut : value;
     }
 
     internal static void SetTruckIdlePolicy(TruckIdleBehavior value)
     {
-        TruckIdlePolicy = value < TruckIdleBehavior.ParkAtTower || value > TruckIdleBehavior.SoftRelease
-            ? TruckIdleBehavior.StayPut
+        TruckIdlePolicy = value < TruckIdleBehavior.ParkAtTower || value > TruckIdleBehavior.HelpDumping
+            ? TruckIdleBehavior.HelpDumping
             : value;
     }
 
@@ -502,6 +517,10 @@ public static string Tt(string text) => text;
     {
         UseWorkerThread = value;
     }
+
+    public static bool ExperimentalHybridAccess { get; private set; }
+    public static void SetExperimentalHybridAccess(bool value)
+        => ExperimentalHybridAccess = value;
 
     /// <summary>
     /// When a full access snapshot exceeds its memory ceiling, allow one
@@ -700,6 +719,9 @@ public static string Tt(string text) => text;
     [CoI.AutoHelpers.InputControl.ModKeybind("Atd_CornerDesignationMode", "Corner designations mode", "Enters and toggles corner designation mode", false)]
     public static KeyBindings CornerDesignationMode { get; set; } = FromPrimaryKeys(KeyCode.K);
 
+    [ModKeybind("Atd_FarmlandDesignationTool", "Farmland designations", "Opens or closes the farmland designation tool")]
+    public static KeyBindings FarmlandDesignationTool { get; set; } = FromPrimaryKeys(KeyCode.F8);
+
     public static void SetCornerDesignationMode(KeyBindings value)
     {
         CornerDesignationMode = value;
@@ -799,6 +821,7 @@ public static string Tt(string text) => text;
             m_entitiesManager.EntityRemoved.AddNonSaveable(this, onEntityRemoved);
             AutoDepthDesignation.Initialize(desigManager, protosDb, worldMapManager, ticker, entitiesManager, terrainPropsManager, propsRemovalProcessor, treesManager, vehiclePathFindingManager, parkAndWaitJobFactory, notificationsManager, inputScheduler, configSerializationContext, vehiclesManager);
             AutoDepthDesignation.ConfigureActiveSoilImport(vehicleBuffersRegistry, truckJobsFilter, unreachableTerrainDesignations, dumpingJobFactory, cargoPickUpFactory, chainedNavigationFactory, vehicleLastOutputBufferManager);
+            AutoDepthDesignation.ConfigureIdleTruckDumping(resolver, truckJobsFilter);
             AutoDepthDesignation.ConfigureOreSorterExports(vehicleBuffersRegistry);
             AutoDepthDesignation.ConfigureDefaultMine(resolver);
             m_towerSettingsStateStore = ModStateJsonStores.CreateDefault(JsonConfig, AutoDepthDesignation.TowerSettingsConfigKey);
@@ -809,6 +832,8 @@ public static string Tt(string text) => text;
             PendingVehicleAllocations.ReconcileQueues(entitiesManager);
             m_oreSorterExportStateStore = ModStateJsonStores.CreateDefault(JsonConfig, AutoDepthDesignation.OreSorterExportConfigKey);
             AutoDepthDesignation.LoadOreSorterExportsFromJsonStore(m_oreSorterExportStateStore);
+            m_farmlandIntentStore = ModStateJsonStores.CreateDefault(JsonConfig, AutoDepthDesignation.FarmlandIntentConfigKey);
+            AutoDepthDesignation.LoadFarmlandIntent(m_farmlandIntentStore, resolver.Resolve<Mafi.Core.Terrain.TerrainOccupancyManager>());
             // Corner designation mode — TerrainCursor, TerrainDesignationsRenderer and
             // CursorManager may only be available on the Unity side; fail gracefully if not resolvable.
             TerrainCursor? terrainCursor = null;
@@ -824,6 +849,8 @@ public static string Tt(string text) => text;
             try { shortcutsManager = resolver.Resolve<ShortcutsManager>(); }
             catch (Exception ex5) { AutoDepthDesignation.s_log.Warning("ShortcutsManager not available: " + ex5.Message); }
             AutoDepthDesignation.InitializeCornerMode(terrainCursor, desigRenderer, cursorManager, shortcutsManager);
+            AutoDepthDesignation.RegisterFarmlandTool(resolver);
+            AutoDepthDesignation.InitializeFarmlandPlacement(resolver);
             AutoDepthDesignation.InitializeMiningHazardOverlay(
                 m_gameLoopEvents!,
                 desigRenderer);
@@ -851,6 +878,13 @@ public static string Tt(string text) => text;
         catch (Exception ex) { AutoDepthDesignation.s_log.Exception(ex, "TickDefaultMine"); }
         try { AutoDepthDesignation.TickFarmingPreparationSessions(); }
         catch (Exception ex) { AutoDepthDesignation.s_log.Exception(ex, "TickFarmingPreparationSessions"); }
+        try
+        {
+            AutoDepthDesignation.TickFarmlandIntent();
+            AutoDepthDesignation.TickFarmlandPlacement();
+            AutoDepthDesignation.TickFarmlandFillTrucks();
+        }
+        catch (Exception ex) { AutoDepthDesignation.s_log.Exception(ex, "TickFarmlandIntent"); }
         try { AutoDepthDesignation.TickActiveDumpingDemand(); }
         catch (Exception ex) { AutoDepthDesignation.s_log.Exception(ex, "TickActiveDumpingDemand"); }
         try
@@ -869,6 +903,7 @@ public static string Tt(string text) => text;
     private void onPausedSimUpdate()
     {
         AutoDepthDesignation.ApplyPendingDefaultMineSetting();
+        AutoDepthDesignation.ApplyQueuedFarmlandEdits();
         if (m_simLoopEvents == null || !m_simLoopEvents.IsSimPaused)
             return;
         try { AutoDepthDesignation.PropRemovalManager?.Tick(allowQuickRemoval: false); }
@@ -877,6 +912,8 @@ public static string Tt(string text) => text;
 
     private void beforeSave()
     {
+        if (m_farmlandIntentStore != null)
+            AutoDepthDesignation.SaveFarmlandIntent(m_farmlandIntentStore);
         AutoDepthDesignation.ApplyPendingDefaultMineSetting();
         AutoDepthDesignation.PrepareDefaultMineForSave();
         AutoDepthDesignation.PrepareActiveDumpingForSave();
@@ -903,6 +940,7 @@ public static string Tt(string text) => text;
 
     private void onSaveDone(SaveResult result)
     {
+        AutoDepthDesignation.ResumeFarmlandIntentAfterSave();
         AutoDepthDesignation.ResumeActiveDumpingAfterSave();
         AutoDepthDesignation.ResumeAccesswayManagerAfterSave();
         AutoDepthDesignation.PropRemovalManager?.ResumeAfterSave();

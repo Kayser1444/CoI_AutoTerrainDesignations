@@ -60,12 +60,16 @@
     "Nicht eigene Fahrzeugtypen ausblenden. Eigene Fahrzeuge und die vorgemerkten Aufträge dieses Turms bleiben sichtbar."
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineLabel",
-    "Nicht zugewiesene Bagger graben"
+    "AutoTerrainDesignations.FreeExcavationLabel",
+    "Freies Ausheben"
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineTooltip",
-    "Nicht zugewiesene Bagger bearbeiten Abbau-Markierungen außerhalb der Bereiche aller Mine Control Towers."
+    "AutoTerrainDesignations.FreeExcavationTooltip",
+    "Nicht zugewiesene Bagger bearbeiten geeignete Gebiete außerhalb der Bereiche von Bergbautürmen. Sie fordern den nächsten verfügbaren, geeigneten und nicht zugewiesenen Lkw an. Lkw liefern die Ladung über die normalen Lager-, Sortier-, Kipp- oder Oberflächenaufträge ab und kehren dann in den allgemeinen Fahrzeugpool zurück."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures",
+    "ZUSÄTZLICHE FUNKTIONEN"
   ],
   [
     "AutoTerrainDesignations.LevelOff",
@@ -109,11 +113,11 @@
   ],
   [
     "AutoTerrainDesignations.DesigClearTip",
-    "Löschen Sie die ATD-generierten Bezeichnungen dieses Turms. Klicken Sie bei gedrückter Umschalttaste, um alle Geländebezeichnungen im Bereich des Turms zu löschen."
+    "Entfernt Gelände- und Baumfällgebiete, die ATD für diesen Turm erstellt hat. Mit Umschalt-Klick werden alle Gelände- und Ackerbaugebiete im Turmbereich sowie die für diesen Turm erstellten Baumfällgebiete entfernt."
   ],
   [
     "AutoTerrainDesignations.DesigClearTipWithShiftClick",
-    "Löschen Sie die ATD-generierten Bezeichnungen dieses Turms. Klicken Sie bei gedrückter Umschalttaste, um alle Geländebezeichnungen im Bereich des Turms zu löschen."
+    "Entfernt Gelände- und Baumfällgebiete, die ATD für diesen Turm erstellt hat. Mit Umschalt-Klick werden alle Gelände- und Ackerbaugebiete im Turmbereich sowie die für diesen Turm erstellten Baumfällgebiete entfernt."
   ],
   [
     "AutoTerrainDesignations.DesigOreFilterAuto",
@@ -138,6 +142,10 @@
   [
     "AutoTerrainDesignations.DumpingPriorityPassiveTooltip",
     "Nur von aktiven Exporteuren importieren."
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityFarmlandTooltip",
+    "Die Priorität beträgt vorübergehend 15, da gerade Ackerland aufgefüllt wird."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeLegacy3",
@@ -338,6 +346,34 @@
   [
     "AutoTerrainDesignations.SettingsAvoidBuildingsTooltip",
     "Vermeiden Sie Gebäude in generierten Zugangswegen und Bergbauplänen auf dieser Welt. Ausgenommen sind Bergbauzellen, die ein Gebäude oder dessen Sicherheitsperimeter überlappen. Auch geplante Geländestörungen in der Nähe von Gebäuden werden vermieden."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessLabel",
+    "Hybride Zufahrtssuche (experimentell)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessTooltip",
+    "Zeigt beim Befehl Gebiete erstellen schmale und breite Zufahrten in der Vorschau an, auch bei AUTO. Bestätige eine Route vorzeitig oder brich ab, während ATD sie verbessert. Nach Ende der Suche wird die beste Route automatisch angewendet. Erfordert Worker-Thread verwenden in den Welteinstellungen. Die automatische Ackerlandvorbereitung läuft wie gewohnt."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessRefining",
+    "Route wird verbessert · Automatische Bestätigung nach Abschluss"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStats",
+    "Kosten {0:N0}   Fahrt {1:N0}   Erdarbeiten {2:N0}"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessLegend",
+    "Die türkise Linie zeigt die Route. Gelbe Quadrate markieren geplante Erd- und Räumarbeiten. Die Gesamtkosten enthalten auch feste Kosten."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessAccept",
+    "Route bestätigen"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessCancel",
+    "Suche abbrechen"
   ],
   [
     "AutoTerrainDesignations.SettingsUseWorkerThreadLabel",
@@ -748,6 +784,30 @@
     "Automatisiert die Vorbereitung und endgültige Auffüllung flacher Planierungsgebiete, damit ihre oberste Schicht fruchtbar wird."
   ],
   [
+    "AutoTerrainDesignations.FarmlandTool",
+    "Ackerbaugebiete"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandToolResearchDescription",
+    "Markiere eine ebene Fläche auf der gewünschten Höhe. Ein Bergbauturm bereitet den Boden vor und füllt ihn mit fruchtbarer Erde auf."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandColors",
+    "Ackerlandfarben"
+  ],
+  [
+    "AutoTerrainDesignations.PendingFarmlandColor",
+    "Ackerland in Vorbereitung"
+  ],
+  [
+    "AutoTerrainDesignations.ReadyFarmlandColor",
+    "Fertiges Ackerland"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementFailed",
+    "Platzierung des Bauernhofs abgebrochen"
+  ],
+  [
     "AutoTerrainDesignations.FarmingToggleLabel",
     "Automatische Feldvorbereitung"
   ],
@@ -756,12 +816,24 @@
     "Bereitet flache Planierungsgebiete für Felder vor, indem ungeeignetes Oberflächenmaterial entfernt und anschließend die endgültigen Auffüllgebiete wiederhergestellt werden."
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsLabel",
-    "Bagger freigeben bei Leerlauf"
+    "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
+    "Verhalten unbeschäftigter Bagger"
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsTip",
-    "Hebt automatisch die Zuweisung von Baggern von diesem Turm auf, wenn kein Gebiet ausstehende Aushubarbeiten hat oder wenn der Turm pausiert ist.\nBagger werden verfolgt und erneut zugewiesen, sobald wieder Aushubarbeiten anstehen."
+    "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
+    "Lege fest, wo zugewiesene Bagger auf Arbeit warten. Sanfte Freigabe funktioniert am besten, wenn Freies Ausheben in den Welteinstellungen aktiviert ist."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleParkTip",
+    "Bagger bleiben zugewiesen und kehren zum Parken zum Turm zurück, wenn sie nichts zu tun haben."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleStayPutTip",
+    "Zugewiesene Bagger warten an ihrem aktuellen Standort."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
+    "Hebt die Zuweisung von Baggern vorübergehend auf, wenn der Turm keine Aushubarbeiten hat oder pausiert ist. Sobald wieder Arbeit ansteht, werden sie erneut zugewiesen. Aktiviere Freies Ausheben in den Welteinstellungen, damit diese Bagger außerhalb von Turmbereichen arbeiten können."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -790,6 +862,14 @@
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease",
     "Sanfte Freigabe"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping",
+    "Beim Kippen helfen"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip",
+    "Hilft bei geeigneten Kippaufträgen im Turmbereich.\nKann keiner davon die Restladung aufnehmen, suchen die Lkw ein anderes geeignetes Ziel und warten dort nach dem Entladen.\nVorteil: Die Kipparbeiten sind schneller fertig.\nNachteil: Die Lkw brauchen möglicherweise länger, bis sie wieder Aushubarbeiten unterstützen."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip",
@@ -890,5 +970,25 @@
   [
     "AutoTerrainDesignations.OrderConstructionShortcutHint",
     "Umschalt-Alt-Klick, um ein neues {0} für {2} bei {1} zu bestellen"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "Die Hoffläche überschneidet sich mit einem Gebäude oder einem inkompatiblen Ackerbaugebiet oder überschreitet das Ackerlandlimit."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "Auf dem vorgesehenen Hofgelände steht jetzt ein Gebäude."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "Das Spiel hat die Platzierung nicht bestätigt."
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
+    "Öffnet oder schließt das Werkzeug für Ackerbaugebiete"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
+    "Ackerbaugebiete"
   ]
 ]

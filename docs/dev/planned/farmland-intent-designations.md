@@ -58,8 +58,6 @@ Persisting farmland intent directly removes the reason for that coupling.
 - Stop interpreting ordinary leveling designations as farmland intent.
 - Remove the farming enable/disable toggle as the normal activation mechanism.
 - Preserve ATD's ability to be removed from a save.
-- Permit best-effort recovery if ATD is reinstalled after an exceptional period
-  of removal, without treating temporary removal as a normal workflow.
 - Reuse the established farming analysis, preparation, filling, accessway, dump
   rule, and vehicle behavior wherever their semantics remain valid.
 - Concentrate placement, persistence, rendering arbitration, ownership, and
@@ -126,8 +124,7 @@ change and after load.
 Ownership is structural rather than historical. When the live origin, vanilla
 proto, and complete `DesignationData` exactly match the owned-work record, ATD
 may adopt the designation without proving that it is the same historical object
-or that the player did not recreate an identical designation while ATD was
-absent.
+  or whether it was replaced with an identical designation.
 
 Fulfillment does not end ownership. A matching fulfilled designation remains in
 the ledger for the lifetime of its associated standing intent, allowing later
@@ -262,16 +259,18 @@ flowchart TD
 
 ## Player interaction
 
-The first version should provide a Farmland item beside the vanilla mining,
-dumping, and leveling tools.
+The first version should provide a separate Farmland tool on the main
+toolbar, with F8 as its default shortcut. The tool unlocks with Terrain
+Leveling research.
 
 Recommended behavior:
 
 1. Hover previews one flat 4x4 farmland cell at the target height inferred by
    the same snapped surface rule as vanilla leveling.
 2. The standard terrain elevation controls raise or lower that target.
-3. Beginning a click-drag locks the adjusted anchor height; every origin in the
-   rectangular paint receives that same flat target height.
+3. Beginning a click-drag fixes the height reference at the starting cell.
+   The standard elevation controls still move the preview for the entire
+   rectangle. Every origin receives the previewed target height.
 4. The standard clear-designation action removes farmland intent while this
    tool is active and cancels ATD-owned work justified only by that intent. It
    does not remove unrelated or player-modified vanilla designations.
@@ -601,14 +600,12 @@ For each owned-work record:
 After ownership reconciliation, fresh terrain analysis determines the runtime
 phase. No persisted phase may override current terrain and designation facts.
 
-When ATD is absent, vanilla loads and continues with the saved designations,
-tower dump rules, and vehicle state. When ATD is reinstalled, its JSON cache can
-still be present; reconciliation must tolerate vanilla work having completed,
-changed, or been removed during the absence.
-
-This reconciliation is a best-effort recovery path, not a routine usage model.
-Removability primarily protects players against sudden incompatibility or an
-abandoned mod so they can continue the save without ATD.
+When ATD is absent, the game must load and remain playable using the vanilla
+state in the save. Players can clean up remaining terrain work and tower
+settings manually. If the player saves while ATD is absent, vanilla clears
+ATD's mod cache. ATD treats that later save as a fresh installation when
+enabled again. Intent and ownership reconciliation apply to saves that still
+have ATD's cache.
 
 ## Ownership rules
 
@@ -732,8 +729,8 @@ Before committing to the full refactor, a narrow spike should prove:
    persistence unacceptably expensive;
 7. saving mid-preparation and mid-filling retains vanilla work unchanged;
 8. load reconciliation adopts exact work and relinquishes modified work;
-9. saves load without ATD while preparation and filling state remains;
-10. reinstalling ATD reconciles after vanilla has progressed without it.
+9. saves written during preparation and filling load and are playable without
+   ATD.
 
 ## Tentative implementation sequence
 

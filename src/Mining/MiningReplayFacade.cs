@@ -96,7 +96,7 @@ namespace AutoTerrainDesignations.Mining
             }
         }
 
-        private static MiningRequest Load(string directory, bool allowAssemblyMismatch,
+        internal static MiningRequest Load(string directory, bool allowAssemblyMismatch,
             bool allowGameMismatch, out byte[] expected)
         {
             string manifest = File.ReadAllText(Path.Combine(directory, "manifest.json"));

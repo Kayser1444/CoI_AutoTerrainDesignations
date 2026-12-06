@@ -322,21 +322,33 @@ namespace AutoTerrainDesignations.Access
     {
         private static int s_activeCapture;
 
-        internal static IDisposable? TryAcquire()
+        internal static IDisposable? TryAcquire(
+            ExperimentalAccessSliceControl? owner = null)
         {
             return Interlocked.CompareExchange(ref s_activeCapture, 1, 0) == 0
-                ? new CaptureLease()
+                ? new CaptureLease(owner)
                 : null;
         }
 
         private sealed class CaptureLease : IDisposable
         {
+            private readonly ExperimentalAccessSliceControl? m_owner;
             private int m_released;
+
+            internal CaptureLease(ExperimentalAccessSliceControl? owner)
+            {
+                m_owner = owner;
+                if (owner != null)
+                    owner.ActiveCapture = this;
+            }
 
             public void Dispose()
             {
-                if (Interlocked.Exchange(ref m_released, 1) == 0)
-                    Volatile.Write(ref s_activeCapture, 0);
+                if (Interlocked.Exchange(ref m_released, 1) != 0)
+                    return;
+                if (m_owner != null)
+                    m_owner.ActiveCapture = null;
+                Volatile.Write(ref s_activeCapture, 0);
             }
         }
     }

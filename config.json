@@ -10,5 +10,9 @@
   "atdOreSorterExports": {
     "default": "{\"schemaVersion\":1,\"sorters\":[]}",
     "description": "Internal saved state for ATD ore sorter export routes and assignments."
+  },
+  "atdFarmlandIntent": {
+    "default": "{\"version\":1,\"enabled\":true,\"cells\":[]}",
+    "description": "Internal saved state for ATD farmland designations."
   }
 }

@@ -98,7 +98,7 @@ if (Test-Path $translationsDir) {
     $packageTranslationsDir = Join-Path $packageRootDir 'translations'
     New-Item -ItemType Directory -Path $packageTranslationsDir -Force | Out-Null
     Get-ChildItem -Path $translationsDir -Filter '*.json' -File |
-        Where-Object { -not $_.Name.StartsWith('.') } |
+        Where-Object { -not $_.Name.StartsWith('.') -and $_.Name -notin @('source.json', 'template.json') } |
         Copy-Item -Destination $packageTranslationsDir -Force
 }
 

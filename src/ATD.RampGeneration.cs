@@ -539,7 +539,9 @@ namespace AutoTerrainDesignations
             bool emitNoCandidateWarnings = true,
             bool newPlannerOnly = false,
             ExperimentalAccessSliceControl? sliceControl = null,
-            bool useWorkerSearch = false)
+            bool useWorkerSearch = false,
+            Action<IReadOnlyList<Tile2i>>? onRampCommitted = null,
+            HashSet<Tile2i>? excludedPlacementOrigins = null)
         {
             result.TopRowTile = default;
             result.Outcome = RampPlacementOutcome.Failed;
@@ -644,6 +646,10 @@ namespace AutoTerrainDesignations
             bool experimentalSearchEnabled = experimentalWidthSupported
                 && experimentalOperationSupported
                 && !IsLegacyRampMode(GetTowerVehicleClearance(tower));
+            // Even if snapshot preparation fails, an interactive hybrid
+            // request must never quietly place an unreviewed legacy ramp.
+            if (experimentalSearchEnabled && useWorkerSearch && sliceControl?.HybridRequested == true)
+                suppressLegacyAccessRamps = true;
             if (!experimentalSearchEnabled)
             {
                 string reason = !experimentalWidthSupported
@@ -655,7 +661,7 @@ namespace AutoTerrainDesignations
             }
             if (suppressLegacyAccessRamps)
             {
-                LogExperimentalAccessDebug("[ATD Access] legacy straight-ramp generator suppressed by mod setting.");
+                LogExperimentalAccessDebug("[ATD Access] legacy straight-ramp generator suppressed.");
             }
 
             bool experimentalSnapshotTooLarge = false;
@@ -841,6 +847,8 @@ namespace AutoTerrainDesignations
                     origin => origin.Kind == AccessWorkOriginKind.ExternalTerrainWorkEndpoint);
                 EvaluatedAccessCandidate? experimentalCandidate = null;
                 bool experimentalCandidateUsesOutsideArea = false;
+                // Never replace a hybrid choice with an unreviewed straight ramp.
+                bool skipLegacy = suppressLegacyAccessRamps;
 #if ATD_REPLAY_LAB
                 AccessReplayMemoryEvidence? experimentalMemoryEvidence = null;
 #endif
@@ -1256,7 +1264,7 @@ namespace AutoTerrainDesignations
                 
                 // Retry 1: Configured width, no offset
                 EvaluatedAccessCandidate? bestCandidate = null;
-                if (!containsExternalTerrainEndpoint && !suppressLegacyAccessRamps)
+                if (!containsExternalTerrainEndpoint && !skipLegacy)
                 {
                     var legacyBuild = new LegacyAccessCandidateBuildResult();
                     IEnumerator legacyRoutine =
@@ -1287,7 +1295,7 @@ namespace AutoTerrainDesignations
                 }
 
                 // Retry 2: Configured width, lateral offset
-                if (!containsExternalTerrainEndpoint && !suppressLegacyAccessRamps && bestCandidate == null && rampWidth > 1)
+                if (!containsExternalTerrainEndpoint && !skipLegacy && bestCandidate == null && rampWidth > 1)
                 {
                     int lateralRetryOffset = rampWidth / 2;
                     LogDebug($"Retrying ramp search for cluster {cluster.ClusterId} with sideways offset of {lateralRetryOffset}.");
@@ -1320,7 +1328,7 @@ namespace AutoTerrainDesignations
                 }
 
                 // Retry 3: Width 1, no offset
-                if (!containsExternalTerrainEndpoint && !suppressLegacyAccessRamps && bestCandidate == null && rampWidth > 1)
+                if (!containsExternalTerrainEndpoint && !skipLegacy && bestCandidate == null && rampWidth > 1)
                 {
                     LogDebug($"Retrying ramp search for cluster {cluster.ClusterId} with width 1.");
                     var legacyBuild = new LegacyAccessCandidateBuildResult();
@@ -1360,7 +1368,7 @@ namespace AutoTerrainDesignations
                         : $"complete={bestCandidate.IsReachableNow},material={bestCandidate.MaterialMoved},mouthDistance={bestCandidate.MouthDistance},designations={bestCandidate.DesignationCount}";
                     string selectedGenerator = preferExperimental ? "routed" : "legacy";
                     string decidedBy = bestCandidate == null
-                        ? (suppressLegacyAccessRamps ? "legacy-suppressed" : "only-valid-candidate")
+                        ? (skipLegacy ? "legacy-suppressed" : "only-valid-candidate")
                         : EvaluatedAccessCandidate.GetDecidedBy(
                             preferExperimental ? experimentalCandidate : bestCandidate,
                             preferExperimental ? bestCandidate : experimentalCandidate);
@@ -1381,10 +1389,11 @@ namespace AutoTerrainDesignations
                         localPlacedOrigins,
                         reservedRampTiles,
                         out Tile2i experimentalTopTile,
-                        out string experimentalPlacementFailure))
+                        out string experimentalPlacementFailure,
+                        excludedPlacementOrigins))
                     {
                         string decidedBy = bestCandidate == null
-                            ? (suppressLegacyAccessRamps ? "legacy-suppressed" : "only-valid-candidate")
+                            ? (skipLegacy ? "legacy-suppressed" : "only-valid-candidate")
                             : EvaluatedAccessCandidate.GetDecidedBy(experimentalCandidate, bestCandidate);
                         List<Tile2i> providerOrigins = source.SearchResult.V2Route != null
                             ? source.SearchResult.V2Route.GeneratedProfiles.Keys.ToList()
@@ -1444,6 +1453,7 @@ namespace AutoTerrainDesignations
                                 result.SuppressWarningNotification = true;
                             placedRampOrigins?.AddRange(localPlacedOrigins);
                             RegisterGeneratedAccesswayOrigins(tower, localPlacedOrigins);
+                            onRampCommitted?.Invoke(localPlacedOrigins);
 #if ATD_REPLAY_LAB
                             AccessReplayCaptureOperation? replayCapture =
                                 AccessSearchReplayRecorder.BeginRecordAccepted(
@@ -1510,7 +1520,7 @@ namespace AutoTerrainDesignations
                         LogExperimentalAccessDebug(
                             $"[ATD Access] cluster={cluster.ClusterId} "
                             + "post-placement provider validation failed"
-                            + (newPlannerOnly
+                            + (skipLegacy
                                 ? "; managed request fails closed."
                                 : "; using legacy fallback."));
                     }
@@ -1520,7 +1530,7 @@ namespace AutoTerrainDesignations
                                 LogExperimentalAccessDebug(
                             $"[ATD Access] cluster={cluster.ClusterId} "
                             + $"placement failed reason={experimentalPlacementFailure}"
-                            + (newPlannerOnly
+                            + (skipLegacy
                                 ? "; managed request fails closed."
                                 : "; using legacy fallback."));
                     }
@@ -1550,6 +1560,7 @@ namespace AutoTerrainDesignations
                         placedAny = true;
                         placedRampOrigins?.AddRange(localPlacedOrigins);
                         RegisterGeneratedAccesswayOrigins(tower, localPlacedOrigins);
+                        onRampCommitted?.Invoke(localPlacedOrigins);
 
                         // Keep track of worst outcome
                         if (placementOutcome == RampPlacementOutcome.NotAccessible)

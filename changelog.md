@@ -1,4 +1,15 @@
-v0.10.6 [unreleased]
+v0.11.0 [unreleased]
+
+- Add the Farmland designations tool after Terrain Leveling. Painted plots track height and readiness, can be edited directly, and use covering Mine Towers for excavation, accessways, edge support and farmable fill. Overlapping towers coordinate preparation and filling. Preserve the vanilla work and normal dump rules on save, with mod-managed intent and work ownership in ATD's config cache.
+- Let Farm Placement Assist register the pending footprint for farm placement. The new assist handles farm-only batches and reloads pending placement state. Existing tower automation sessions remain available to finish or turn off.
+- Add a default-off Hybrid access search option for worker-thread mining plans. Preview narrow and wide routes, see travel and landscaping cost, accept the current route, or cancel the remaining search. Refine within the shared time budget and submit the best route for normal placement validation at completion.
+- Give excavators Park at tower, Stay put and Soft release policies. Add Help dumping as the new default for trucks. Assigned trucks can take eligible fill jobs once excavation clears and finish in-progress trips when excavation resumes.
+- Rename the unassigned excavation setting to Free excavation and enable it by default for new worlds. Preserve explicit saved choices.
+- Extend active dumping to eligible leveling work. During farmland filling, keep a tower's chosen active priority and show temporary priority 15 for towers set to Passive.
+- Include painted farmland in Shift-click tower cleanup and add configurable pending and ready farmland colors.
+
+- Release preparation verified Debug and Release compilation, manifest schema validation, and 12 offline fixture suites. The 0.11.0 Release DLL loaded the Build 633 test world and restored one saved pending farmland cell and its matching work record from the preparation fixture.
+- On the saved dumping-stall fixture, Mine Tower 2001 retained both trucks on Help dumping. Both trucks gained jobs after the simulation resumed while the assigned excavator remained idle. Verified the new translation keys and formatting across the nine bundled languages and cross-checked the native export. Visual checks of the localized controls and the remaining end-to-end vehicle and route interactions are pending.
 
 v0.10.5 [released]
 

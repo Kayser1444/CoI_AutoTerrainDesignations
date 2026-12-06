@@ -15,6 +15,7 @@ namespace AutoTerrainDesignations.Access.Worker
         public string RequestId { get; }
         public AccessPathRequest Request { get; }
         public bool CaptureOverlay { get; }
+        internal AccessRouteReview? Review { get; }
         public MiningRequest? MiningRequest { get; }
         public MiningStage MiningStage { get; }
 
@@ -33,13 +34,15 @@ namespace AutoTerrainDesignations.Access.Worker
             long jobId,
             int worldGeneration,
             AccessPathRequest request,
-            bool captureOverlay = false)
+            bool captureOverlay = false,
+            AccessRouteReview? review = null)
         {
             JobId = jobId;
             WorldGeneration = worldGeneration;
             Request = request ?? throw new ArgumentNullException(nameof(request));
             RequestId = request.RequestId;
             CaptureOverlay = captureOverlay;
+            Review = review;
         }
     }
 
@@ -425,8 +428,12 @@ namespace AutoTerrainDesignations.Access.Worker
                         }
                         else terminal = AccessSearchWorkerTerminal.Completed(
                             job,
-                            AccessSearchExecutionCore.Execute(
-                                job.Request, control),
+                            job.Review == null
+                                ? AccessSearchExecutionCore.Execute(job.Request, control)
+                                : AccessHybridSearch.Execute(job.Request,
+                                    job.Request.Snapshot.Policy.SearchTimeoutSeconds, 3,
+                                    () => AccessBandCostNetwork.LoadEmbedded(job.Request.RequiredWidth == 1),
+                                    control, job.Review.Publish),
                             m_overlay.Dropped);
                     }
                     catch (Exception ex)

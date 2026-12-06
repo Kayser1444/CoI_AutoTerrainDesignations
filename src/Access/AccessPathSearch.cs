@@ -2082,7 +2082,7 @@ namespace AutoTerrainDesignations.Access
                     ? new AccessV2PotentialField(
                         request.BoundsMin,
                         request.BoundsMax,
-                        request.Snapshot.V2PotentialGeneratedOrigins,
+                        request.Snapshot.PotentialGeneratedOrigins,
                         request.Snapshot.V2PotentialVPrimeOrigins,
                         v2GroundGraph,
                         request.Snapshot.V2FixedNavigationGraph,
@@ -2194,7 +2194,8 @@ namespace AutoTerrainDesignations.Access
                         request.Snapshot.V2FixedNavigationGraph,
                     generatedVPrimeOriginValidator:
                         request.Snapshot.IsGeneratedVPrimeOriginEligible,
-                    vehicleWidth: request.Snapshot.VehicleWidth);
+                    vehicleWidth: request.Snapshot.VehicleWidth,
+                    corridorContains: workspace.CorridorContains);
                 buildDiagnostics.V2SessionMilliseconds =
                     AtdDiagnostics.ElapsedSince(v2SessionStart)
                     * 1000d / Stopwatch.Frequency;
@@ -3284,6 +3285,7 @@ namespace AutoTerrainDesignations.Access
                         predecessorNode.Position.X + direction.X,
                         predecessorNode.Position.Y + direction.Y);
                     if (!snapshot.IsOriginInside(nextOrigin)
+                        || !workspace.AllowsSingleLane(nextOrigin)
                         || snapshot.TryGetFixedProfile(nextOrigin, out _))
                         return;
 
@@ -3297,7 +3299,8 @@ namespace AutoTerrainDesignations.Access
                         if (!TrySolveSuccessor(
                                 predecessorProfile, direction, mode,
                                 out AccessHeightProfile nextProfile)
-                            || !emittedProfiles.Add(nextProfile))
+                            || !emittedProfiles.Add(nextProfile)
+                            || !workspace.AllowsSingleLane(nextOrigin, nextProfile.Center2))
                             continue;
                         if (!IsGeneratedProfileFeasible(
                                 snapshot, nextOrigin, nextProfile,
@@ -3605,6 +3608,7 @@ namespace AutoTerrainDesignations.Access
                 return;
             }
 
+            if (!workspace.AllowsSingleLane(nextOrigin)) return;
             foreach (AccessSearchMode mode in s_vModes)
             {
                 diagnostics.GeneratedModeAttempts++;
@@ -3614,6 +3618,7 @@ namespace AutoTerrainDesignations.Access
                     Trace(mode, null, "EdgeProfile");
                     continue;
                 }
+                if (!workspace.AllowsSingleLane(nextOrigin, nextProfile.Center2)) continue;
                 if (!IsGeneratedCenterWithinUsefulHeightEnvelope(
                         usefulHeightEnvelope, nextOrigin, nextProfile, diagnostics,
                         out string heightEnvelopeRejection))
@@ -3823,6 +3828,7 @@ namespace AutoTerrainDesignations.Access
                     EnumerateV1LevelingEdgeSeeds(current.Position))
                 {
                     Tile2i origin = seed.Origin;
+                    if (!workspace.AllowsSingleLane(origin)) continue;
                     diagnostics.GroundToGeneratedOriginChecks++;
                     if (!snapshot.IsOriginInside(origin))
                     {
@@ -3860,6 +3866,7 @@ namespace AutoTerrainDesignations.Access
             foreach (Tile2i origin in
                 CandidateOriginsAtGroundTile(current.Position))
             {
+                if (!workspace.AllowsSingleLane(origin)) continue;
                 diagnostics.GroundToGeneratedOriginChecks++;
                 if (!snapshot.IsOriginInside(origin))
                 {
@@ -3889,6 +3896,7 @@ namespace AutoTerrainDesignations.Access
                 bool directLeveling,
                 Tile2i directEntryDirection)
             {
+                if (!workspace.AllowsSingleLane(origin, profile.Center2)) return;
                 diagnostics.GroundToGeneratedProfileAttempts++;
                 if (!IsGeneratedCenterWithinUsefulHeightEnvelope(
                         usefulHeightEnvelope, origin, profile, diagnostics,
@@ -5021,6 +5029,31 @@ namespace AutoTerrainDesignations.Access
                 }
             }
         }
+
+#if ATD_REPLAY_LAB
+        // Sample the same single-designation work and side rays as a straight
+        // V1 successor. Path-dependent conflicts remain the search's job.
+        internal static float ProbeSingleLaneWork(AccessSearchSnapshot snapshot,
+            Tile2i origin, Tile2i direction, int start, int rise)
+        {
+            var profile = direction.X != 0
+                ? new AccessHeightProfile(start * 2, (start + rise) * 2,
+                    (start + rise) * 2, start * 2)
+                : new AccessHeightProfile(start * 2, start * 2,
+                    (start + rise) * 2, (start + rise) * 2);
+            if (!IsGeneratedProfileFeasible(snapshot, origin, profile,
+                    new AccessSearchNode(origin, start * 2, AccessSearchMode.Existing),
+                    direction, out _)) return -1f;
+            float cost = CalculateGeneratedEntryCost(snapshot, origin, profile,
+                direction, AccessHandoffOperation.Leveling, out _, out float fixedCost,
+                out string rejection);
+            if (!string.IsNullOrEmpty(rejection)) return -1f;
+            float cleanup = CalculateGeneratedPropCleanupCost(snapshot, origin, profile,
+                AccessHandoffOperation.Leveling, out rejection, out _, out _);
+            return string.IsNullOrEmpty(rejection)
+                ? (cost - fixedCost + cleanup) / snapshot.LandscapingCostDistanceScale : -1f;
+        }
+#endif
 
         private static float CalculateGeneratedEntryCost(
             AccessSearchSnapshot snapshot,

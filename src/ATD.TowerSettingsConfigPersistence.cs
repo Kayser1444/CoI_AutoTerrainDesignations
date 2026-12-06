@@ -94,6 +94,8 @@ namespace AutoTerrainDesignations
             AppendJsonBool(sb, AccessAvoidOcean);
             sb.Append(",\"useWorkerThread\":");
             AppendJsonBool(sb, UseWorkerThread);
+            sb.Append(",\"experimentalHybridAccess\":");
+            AppendJsonBool(sb, ExperimentalHybridAccess);
             sb.Append(",\"reduceOversizedAreas\":");
             AppendJsonBool(sb, ReduceOversizedAreas);
             sb.Append(",\"filterOreSpikes\":");
@@ -190,8 +192,10 @@ namespace AutoTerrainDesignations
                     AppendIntOverride(sb, "maxLayersToExcavate", settings.MaxLayersToExcavate, AutoTerrainDesignationsMod.MaxLayersToExcavate);
                     AppendNullableIntOverride(sb, "maxDepthToDigTo", settings.MaxDepthToDigTo, AutoTerrainDesignationsMod.MaxDepthToDigTo);
                     AppendIntOverride(sb, "orePurityLevel", settings.OrePurityLevel, AutoTerrainDesignationsMod.OrePurityLevel);
-                    AppendBoolOverride(sb, "autoReleaseExcavatorsWhenIdle", settings.AutoReleaseExcavatorsWhenIdle, AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle);
-                    AppendIntOverride(sb, "truckIdlePolicy", (int)settings.TruckIdlePolicy, (int)AutoTerrainDesignationsMod.TruckIdlePolicy);
+                    if (settings.HasExplicitExcavatorIdlePolicy || settings.ExcavatorIdlePolicy != AutoTerrainDesignationsMod.ExcavatorIdlePolicy)
+                        sb.Append(",\"excavatorIdlePolicy\":").Append((int)settings.ExcavatorIdlePolicy);
+                    if (settings.HasExplicitTruckIdlePolicy || settings.TruckIdlePolicy != AutoTerrainDesignationsMod.TruckIdlePolicy)
+                        sb.Append(",\"truckIdlePolicy\":").Append((int)settings.TruckIdlePolicy);
                     if (settings.HasExplicitDumpingPriority
                         || settings.DumpingPriority != s_dumpingPriorityWorldDefault)
                     {
@@ -280,6 +284,8 @@ namespace AutoTerrainDesignations
                     SetAccessAvoidOcean(avoidOcean);
                 if (TryGetBool(worldSettings, "useWorkerThread", out bool useWorkerThread))
                     SetUseWorkerThread(useWorkerThread);
+                if (TryGetBool(worldSettings, "experimentalHybridAccess", out bool hybridAccess))
+                    SetExperimentalHybridAccess(hybridAccess);
                 if (TryGetBool(worldSettings, "reduceOversizedAreas", out bool reduceOversizedAreas))
                     SetReduceOversizedAreas(reduceOversizedAreas);
                 if (TryGetBool(worldSettings, "filterOreSpikes", out bool filterOreSpikes))
@@ -370,7 +376,9 @@ namespace AutoTerrainDesignations
                     settings.SetOrePurityLevel(orePurityLevel);
                 if (TryGetBool(entry, "autoReleaseVehiclesWhenIdle", out bool autoRelease))
                     settings.SetAutoReleaseWhenIdle(autoRelease);
-                if (TryGetBool(entry, "autoReleaseExcavatorsWhenIdle", out bool autoReleaseExcavators))
+                if (TryGetInt(entry, "excavatorIdlePolicy", out int excavatorIdlePolicy))
+                    settings.SetExcavatorIdlePolicy((ExcavatorIdleBehavior)excavatorIdlePolicy);
+                else if (TryGetBool(entry, "autoReleaseExcavatorsWhenIdle", out bool autoReleaseExcavators))
                     settings.SetAutoReleaseExcavatorsWhenIdle(autoReleaseExcavators);
                 if (TryGetInt(entry, "truckIdlePolicy", out int truckIdlePolicy))
                     settings.SetTruckIdlePolicy((TruckIdleBehavior)truckIdlePolicy);
@@ -435,19 +443,6 @@ namespace AutoTerrainDesignations
             // Pair restoration needs the loaded tower release policies first.
             LoadDefaultMineState(root);
             return true;
-        }
-
-        private static void AppendBoolOverride(StringBuilder sb, string name, bool value, bool defaultValue)
-        {
-            if (value == defaultValue)
-            {
-                return;
-            }
-
-            sb.Append(",\"");
-            sb.Append(name);
-            sb.Append("\":");
-            AppendJsonBool(sb, value);
         }
 
         private static void AppendTileOrigins(

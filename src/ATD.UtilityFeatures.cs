@@ -146,6 +146,7 @@ partial class AutoDepthDesignation
         DrawV2PathabilityOverlay();
         DrawAccessClusterOverlay();
         DrawOreSpikeReviewOverlay();
+        DrawAccessRoutePreview();
         if (!ShowCursorOverlay || !TryGetCursorTile(out Tile3f pos)) return;
 
         s_tileOverlayStyle ??= new GUIStyle(GUI.skin.box)

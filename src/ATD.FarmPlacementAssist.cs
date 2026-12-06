@@ -57,6 +57,9 @@ namespace AutoTerrainDesignations
             public readonly bool OriginalApplyConfiguration;
             public readonly IReadOnlyList<Tile2i> RequiredCells;
             public readonly HashSet<Tile2i> AtdInjectedCells = new();
+            public Dictionary<Tile2i, int>? RequiredFarmland { get; set; }
+            public int? FarmlandReadySinceTick { get; set; }
+            public BuildMiniZippersMode BuildMiniZippers { get; set; } = BuildMiniZippersMode.DeferToProto;
 
             public PlacementIntentBatch(ImmutableArray<EntityConfigData> items, bool originalApplyConfiguration,
                 IReadOnlyList<Tile2i> requiredCells)
@@ -81,6 +84,8 @@ namespace AutoTerrainDesignations
         private sealed class FarmPlacementBatchRecord
         {
             public bool ApplyConfiguration;
+            public bool UsesFarmlandIntent;
+            public BuildMiniZippersMode BuildMiniZippers;
             public readonly List<FarmPlacementItemRecord> Items = new();
         }
 
@@ -92,10 +97,12 @@ namespace AutoTerrainDesignations
 
         private static class Patch_EntitiesCommandsProcessor_Invoke_Batch_Farm
         {
-            internal static bool Prefix(BatchCreateStaticEntitiesCmd cmd)
+            internal static bool Prefix(EntitiesCommandsProcessor __instance, BatchCreateStaticEntitiesCmd cmd)
             {
                 if (!IsInitialized) return true;
                 if (s_protosDb == null) return true;
+                if (TryHandleFarmlandPlacementCommand(__instance, cmd, out bool runVanilla))
+                    return runVanilla;
 
                 var assistedFarmItems = new List<Tuple<EntityConfigData, FarmProto, TileTransform, IAreaManagingTower>>();
                 var replayPositionsToConsume = new List<Tile2i>();
@@ -213,7 +220,7 @@ namespace AutoTerrainDesignations
             foreach (var kvp in s_farmingPreparationSessions)
             {
                 IAreaManagingTower? tower = kvp.Value.Tower;
-                if (tower != null && tower.Area.ContainsTile(tile)) return tower;
+                if (tower != null && IsUsingLegacyFarmland(tower) && tower.Area.ContainsTile(tile)) return tower;
             }
             return null;
         }
@@ -417,13 +424,26 @@ namespace AutoTerrainDesignations
             s_farmPlacementReplayPositions.Clear();
         }
 
-        internal static int GetPendingFarmPlacementBatchCount() => s_pendingFarmPlacementBatches.Count;
+        internal static int GetPendingFarmPlacementBatchCount()
+        {
+            int count = s_pendingFarmPlacementBatches.Count;
+            count += s_pendingFarmlandPlacements.Count;
+            return count;
+        }
+
+        private static IEnumerable<PlacementIntentBatch> EnumerateSavedFarmPlacements()
+        {
+            foreach (var batch in s_pendingFarmPlacementBatches)
+                yield return batch;
+            foreach (var batch in s_pendingFarmlandPlacements)
+                yield return batch;
+        }
 
         internal static void AppendPendingFarmPlacementBatchesJson(StringBuilder sb)
         {
             sb.Append(",\"pendingFarmPlacementBatches\":[");
             bool firstBatch = true;
-            foreach (PlacementIntentBatch intent in s_pendingFarmPlacementBatches)
+            foreach (PlacementIntentBatch intent in EnumerateSavedFarmPlacements())
             {
                 FarmPlacementBatchRecord record = CreatePendingFarmPlacementBatchRecord(intent);
                 if (record.Items.Count == 0) continue;
@@ -437,6 +457,7 @@ namespace AutoTerrainDesignations
         internal static void RestorePendingFarmPlacementBatchesFromJsonEntries(object[] entries)
         {
             s_pendingFarmPlacementBatches.Clear();
+            s_pendingFarmlandPlacements.Clear();
             foreach (object rawEntry in entries)
             {
                 if (rawEntry is not Mafi.Collections.Dict<string, object> entry)
@@ -457,6 +478,22 @@ namespace AutoTerrainDesignations
                 ImmutableArray<EntityConfigData> items = RebuildPendingFarmPlacementItems(itemEntries);
                 if (items.Length == 0)
                     continue;
+
+                if (TryGetBool(entry, "farmlandIntent", out bool usesFarmlandIntent) && usesFarmlandIntent)
+                {
+                    if (items.Length == itemEntries.Length && TryDescribeFarmPlacementBatch(items, out var footprint))
+                    {
+                        var pending = new PlacementIntentBatch(items, applyConfiguration, new List<Tile2i>(footprint.Keys))
+                        {
+                            RequiredFarmland = footprint,
+                        };
+                        if (TryGetInt(entry, "buildMiniZippers", out int mode)
+                            && Enum.IsDefined(typeof(BuildMiniZippersMode), mode))
+                            pending.BuildMiniZippers = (BuildMiniZippersMode)mode;
+                        s_pendingFarmlandPlacements.Add(pending);
+                    }
+                    continue;
+                }
 
                 var requiredCells = new HashSet<Tile2i>();
                 foreach (EntityConfigData item in items)
@@ -483,7 +520,12 @@ namespace AutoTerrainDesignations
 
         private static FarmPlacementBatchRecord CreatePendingFarmPlacementBatchRecord(PlacementIntentBatch intent)
         {
-            var record = new FarmPlacementBatchRecord { ApplyConfiguration = intent.OriginalApplyConfiguration };
+            var record = new FarmPlacementBatchRecord
+            {
+                ApplyConfiguration = intent.OriginalApplyConfiguration,
+                UsesFarmlandIntent = intent.RequiredFarmland != null,
+                BuildMiniZippers = intent.BuildMiniZippers,
+            };
             foreach (EntityConfigData item in intent.Items)
             {
                 if (TryCreatePendingFarmPlacementItemRecord(item, out FarmPlacementItemRecord? itemRecord) && itemRecord != null)
@@ -531,6 +573,9 @@ namespace AutoTerrainDesignations
         {
             sb.Append("{\"applyConfiguration\":");
             AppendJsonBool(sb, record.ApplyConfiguration);
+            if (record.UsesFarmlandIntent)
+                sb.Append(",\"farmlandIntent\":true,\"buildMiniZippers\":")
+                    .Append(((int)record.BuildMiniZippers).ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"items\":[");
             for (int i = 0; i < record.Items.Count; i++)
             {

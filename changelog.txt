@@ -1,3 +1,13 @@
+v0.11.0 | 2026-12-06
+
+* Added Farmland designations after researching Terrain Leveling. Paint a plot at your chosen height and let covering Mine Towers prepare and fill it with farmable soil
+* Farm Placement Assist can prepare the footprint of a farm and place it when the ground is ready
+* Added an opt-in experimental Hybrid access search with an on-map preview, route costs, and controls to accept a route early or stop the search
+* Added separate idle excavator and truck settings. Excavators can park, stay put, or use Soft release. Trucks also get Help dumping, the default for new towers
+* Renamed Unassigned excavators excavate to Free excavation and enabled it by default in new worlds. Existing saved choices are preserved
+* Mine Towers can actively request material for eligible leveling work. During farmland filling, towers set to Passive show a temporary dumping priority of 15
+* Shift-clicking Clear designations also clears farmland designations in the Mine Tower area
+
 v0.10.5 | 2026-11-25
 
 * Fixed: Corner designations play the regular placement sound for their terrain tool, and corner mode plays its switch sound

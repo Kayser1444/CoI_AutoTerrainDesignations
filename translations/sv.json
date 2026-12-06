@@ -60,12 +60,16 @@
     "Dölj fordonstyper som du inte äger. Ägda fordon och tornets köade beställningar visas fortfarande."
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineLabel",
-    "Ej tilldelade grävmaskiner gräver"
+    "AutoTerrainDesignations.FreeExcavationLabel",
+    "Fri schaktning"
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineTooltip",
-    "Ej tilldelade grävmaskiner arbetar med gruvmarkeringar utanför alla gruvtorns områden."
+    "AutoTerrainDesignations.FreeExcavationTooltip",
+    "Otilldelade grävmaskiner arbetar på lämpliga markanvisningar utanför gruvtornens områden. De begär närmaste lediga otilldelade lastbil som kan ta lasten. Lastbilen levererar lasten till lager, sortering, tippning eller ytbeläggning enligt vanliga regler och återgår sedan till den gemensamma fordonsflottan."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures",
+    "YTTERLIGARE FUNKTIONER"
   ],
   [
     "AutoTerrainDesignations.LevelOff",
@@ -109,11 +113,11 @@
   ],
   [
     "AutoTerrainDesignations.DesigClearTip",
-    "Rensa detta torns ATD-genererade beteckningar. Skift-klicka för att rensa alla terrängbeteckningar i tornets område."
+    "Rensa mark- och trädavverkningsanvisningar som ATD har skapat för tornet. Skiftklicka för att rensa alla mark- och odlingsanvisningar inom tornets område samt tornets skapade trädavverkningsanvisningar."
   ],
   [
     "AutoTerrainDesignations.DesigClearTipWithShiftClick",
-    "Rensa detta torns ATD-genererade beteckningar. Skift-klicka för att rensa alla terrängbeteckningar i tornets område."
+    "Rensa mark- och trädavverkningsanvisningar som ATD har skapat för tornet. Skiftklicka för att rensa alla mark- och odlingsanvisningar inom tornets område samt tornets skapade trädavverkningsanvisningar."
   ],
   [
     "AutoTerrainDesignations.DesigOreFilterAuto",
@@ -138,6 +142,10 @@
   [
     "AutoTerrainDesignations.DumpingPriorityPassiveTooltip",
     "Importera endast från aktiva exportörer."
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityFarmlandTooltip",
+    "Prioriteten är tillfälligt 15 eftersom odlingsmarken fylls på."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeLegacy3",
@@ -338,6 +346,34 @@
   [
     "AutoTerrainDesignations.SettingsAvoidBuildingsTooltip",
     "Undvik byggnader i genererade tillfarter och gruvplaner i den här världen. Gruvceller som överlappar en byggnad eller dess säkerhetsmarginal utesluts. Även beräknad terrängstörning nära byggnader undviks."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessLabel",
+    "Hybrid vägsökning (experimentell)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessTooltip",
+    "Förhandsvisa smala och breda tillfartsvägar när du använder Skapa anvisningar, även i läget AUTO. Godkänn tidigt eller avbryt medan ATD förbättrar rutten. Den bästa rutten väljs automatiskt när sökningen är klar. Kräver att Använd arbetstråd är aktiverat under Världsinställningar. Automatisk beredning av odlingsmark påverkas inte."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessRefining",
+    "Förbättrar rutten · Godkänns automatiskt när sökningen är klar"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStats",
+    "Kostnad {0:N0}   Körning {1:N0}   Markarbete {2:N0}"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessLegend",
+    "Den turkosa linjen visar rutten. Gula rutor visar föreslaget markarbete och röjning. Totalkostnaden inkluderar även fasta kostnader."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessAccept",
+    "Godkänn rutt"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessCancel",
+    "Avbryt sökning"
   ],
   [
     "AutoTerrainDesignations.SettingsUseWorkerThreadLabel",
@@ -748,6 +784,30 @@
     "Automatiserar förberedelse och slutlig fyllning av plana utjämningsanvisningar så att det översta lagret blir odlingsbart."
   ],
   [
+    "AutoTerrainDesignations.FarmlandTool",
+    "Odlingsanvisningar"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandToolResearchDescription",
+    "Markera ett plant område på vald höjd. Ett gruvtorn bereder marken och fyller på med odlingsbar jord."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandColors",
+    "Färger för odlingsmark"
+  ],
+  [
+    "AutoTerrainDesignations.PendingFarmlandColor",
+    "Odlingsmark under beredning"
+  ],
+  [
+    "AutoTerrainDesignations.ReadyFarmlandColor",
+    "Färdig odlingsmark"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementFailed",
+    "Placeringen av gården avbröts"
+  ],
+  [
     "AutoTerrainDesignations.FarmingToggleLabel",
     "Automatisk förberedelse av odlingsmark"
   ],
@@ -756,12 +816,24 @@
     "Förbered plana utjämningsanvisningar för odlingsmark genom att rensa olämpligt ytmaterial och sedan återställa de slutliga fyllningsanvisningarna."
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsLabel",
-    "Släpp grävmaskiner vid inaktivitet"
+    "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
+    "Beteende för lediga grävmaskiner"
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsTip",
-    "Släpp tillfälligt grävmaskiner från detta torn när ingen anvisning har väntande grävarbete, eller när tornet är pausat.\nGrävmaskiner spåras och tilldelas igen när grävarbetet återkommer."
+    "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
+    "Välj var tilldelade grävmaskiner väntar när de är lediga. Mjuk släppning fungerar bäst när Fri schaktning är aktiverat under Världsinställningar."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleParkTip",
+    "Behåll grävmaskinerna tilldelade och låt dem parkera vid tornet när de är lediga."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleStayPutTip",
+    "Låt lediga grävmaskiner stå kvar där de är och behålla sin tilldelning."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
+    "Frigör grävmaskiner tillfälligt när tornet saknar schaktarbete eller är pausat. De tilldelas tornet igen när arbetet återupptas. Aktivera Fri schaktning under Världsinställningar så att frigjorda grävmaskiner kan arbeta utanför gruvtornens områden."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -790,6 +862,14 @@
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease",
     "Mjuk släppning"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping",
+    "Hjälp till med tippning"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip",
+    "Hjälper till med tillgängliga tippjobb inom tornets område.\nOm inget sådant jobb kan ta emot resten av lasten söker lastbilarna en annan lämplig destination och väntar där efter lossning.\nFördel: Tippningen blir klar snabbare.\nNackdel: Det kan ta längre tid innan lastbilarna återgår till schaktarbetet."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip",
@@ -890,5 +970,25 @@
   [
     "AutoTerrainDesignations.OrderConstructionShortcutHint",
     "Skift-Alt-klicka för att beställa en ny {0} för {2} på {1}"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "Gårdens yta överlappar en byggnad, krockar med en odlingsanvisning eller överskrider gränsen för odlingsmark."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "En byggnad står nu där gården skulle placeras."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "Spelet bekräftade inte placeringen."
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
+    "Öppnar eller stänger verktyget för odlingsanvisningar"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
+    "Odlingsanvisningar"
   ]
 ]

@@ -39,6 +39,12 @@ namespace AutoTerrainDesignations.Access
         private ATDAccesswayExecutionBackend m_executionBackend;
         private double m_workerElapsedMilliseconds;
 
+        // Manually pumped child iterators may never be resumed or disposed
+        // when their parent is superseded. The managed request owns the lease
+        // until snapshot preparation releases it normally.
+        internal IDisposable? ActiveCapture { get; set; }
+        internal bool HybridRequested { get; set; }
+        internal Worker.AccessRouteReview? RouteReview { get; set; }
         public int SliceBudgetMilliseconds { get; set; } = 2;
         public bool CancellationRequested { get; private set; }
         public string CancellationReason { get; private set; } = string.Empty;
@@ -268,6 +274,8 @@ namespace AutoTerrainDesignations.Access
                     "Managed accessway routine factory returned null.");
         }
 
+        internal Worker.AccessRouteReview? RouteReview => m_sliceControl.CancellationRequested
+            ? null : m_sliceControl.RouteReview;
         public int VisitedNodes => m_sliceControl.VisitedNodes;
         public int PendingNodes => m_sliceControl.PendingNodes;
         public string Phase => m_sliceControl.Phase;
@@ -315,9 +323,16 @@ namespace AutoTerrainDesignations.Access
 
         public void Dispose()
         {
-            if (!m_terminal)
-                m_sliceControl.RequestDisposalCancellation("Disposed");
-            (m_routine as IDisposable)?.Dispose();
+            try
+            {
+                if (!m_terminal)
+                    m_sliceControl.RequestDisposalCancellation("Disposed");
+                (m_routine as IDisposable)?.Dispose();
+            }
+            finally
+            {
+                m_sliceControl.ActiveCapture?.Dispose();
+            }
         }
     }
 }

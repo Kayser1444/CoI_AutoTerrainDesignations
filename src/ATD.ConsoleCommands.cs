@@ -24,6 +24,90 @@ namespace AutoTerrainDesignations;
 [GlobalDependency(RegistrationMode.AsSelf, false, false)]
 public sealed class AtdConsoleCommands
 {
+#if DEBUG
+    [ConsoleCommand(false, true, "Explain the current Help dumping blockers for a mine tower by entity ID.", "atd_idle_dumping_status")]
+    private string atdIdleDumpingStatus(int towerId) => AutoDepthDesignation.DescribeIdleTruckDumping(towerId);
+
+    [ConsoleCommand(false, true, "Read Help dumping routing between a test mine tower and a source.", "atd_idle_dumping_route")]
+    private string atdIdleDumpingRoute(int towerId, int sourceId, string productId) =>
+        AutoDepthDesignation.DescribeIdleDumpingRoute(towerId, sourceId, productId);
+
+    [ConsoleCommand(false, true, "Set the idle-truck policy on a test tower by entity ID.", "atd_idle_dumping_test_policy")]
+    private string atdIdleDumpingTestPolicy(int towerId, string value)
+    {
+        if (!Enum.TryParse(value, true, out TruckIdleBehavior policy)
+            || policy < TruckIdleBehavior.ParkAtTower || policy > TruckIdleBehavior.HelpDumping)
+            return "Use ParkAtTower, StayPut, HelpDumping, or SoftRelease.";
+        return AutoDepthDesignation.SetIdleTruckDumpingTestPolicy(towerId, policy);
+    }
+
+    [ConsoleCommand(true, true, "Enable the single-tower farmland intent development slice in this world.", "atd_farmland_intent_enable")]
+    private string atdFarmlandIntentEnable() => AutoDepthDesignation.EnableFarmlandIntent();
+
+    [ConsoleCommand(true, true, "Paint farmland intent for an aligned rectangle: x y endX endY height.", "atd_farmland_intent_paint")]
+    private string atdFarmlandIntentPaint(int x, int y, int endX, int endY, int height)
+        => AutoDepthDesignation.QueueFarmlandIntent(x, y, endX, endY, height);
+
+    [ConsoleCommand(true, true, "Clear farmland intent for an aligned rectangle: x y endX endY.", "atd_farmland_intent_clear")]
+    private string atdFarmlandIntentClear(int x, int y, int endX, int endY)
+        => AutoDepthDesignation.QueueFarmlandIntent(x, y, endX, endY, null);
+
+    [ConsoleCommand(true, true, "Print the status of farmland intent origins.", "atd_farmland_intent_status")]
+    private string atdFarmlandIntentStatus() => AutoDepthDesignation.DescribeFarmlandIntent();
+
+    [ConsoleCommand(true, true, "Show farmland work, shared work and dump rules on the covering mine towers.", "atd_farmland_tower_status")]
+    private string atdFarmlandTowerStatus() => AutoDepthDesignation.DescribeFarmlandTowers();
+
+    [ConsoleCommand(true, true, "Read or preview an RGB hex color for Farmland designations. Pass true after the hex to change ready farmland.", "atd_farmland_color")]
+    private string atdFarmlandColor(string? hex = null, bool ready = false)
+    {
+        if (hex != null)
+        {
+            if (!ColorRgba.TryParseHex(hex, out var color))
+                return "Enter an RGB hex color such as E3AA84.";
+            if (ready)
+                AutoDepthDesignation.SetReadyFarmlandColor(color);
+            else
+                AutoDepthDesignation.SetFarmlandColor(color);
+        }
+        return $"Farmland colors: pending=#{AutoDepthDesignation.FarmlandColor.ToHexRgb()}, ready=#{AutoDepthDesignation.ReadyFarmlandColor.ToHexRgb()}";
+    }
+
+    [ConsoleCommand(true, true, "Find unoccupied farmland test origins in single mine tower coverage.", "atd_farmland_intent_fixture")]
+    private string atdFarmlandIntentFixture() => AutoDepthDesignation.SuggestFarmlandIntentFixture();
+
+    [ConsoleCommand(true, true, "Find exposed corner fixtures ready for topsoil near x y in a mine tower.", "atd_farmland_shoulder_fixture")]
+    private string atdFarmlandShoulderFixture(int towerId, int x, int y) =>
+        AutoDepthDesignation.SuggestFarmlandShoulderFixtures(towerId, x, y);
+
+    [ConsoleCommand(true, true, "Measure a farmland test origin's surface, farmable soil, and pending shoulders.", "atd_farmland_shoulder_measure")]
+    private string atdFarmlandShoulderMeasure(int x, int y, int height) =>
+        AutoDepthDesignation.MeasureFarmlandShoulderFixture(x, y, height);
+
+    [ConsoleCommand(true, true, "Quick fulfill owned work on a sandbox fixture: x y.", "atd_farmland_intent_fixture_fulfill")]
+    private string atdFarmlandIntentFixtureFulfill(int x, int y)
+        => AutoDepthDesignation.QuickFulfillFarmlandIntentFixture(x, y);
+
+    [ConsoleCommand(true, true, "Add a purple preview-only farmland cell at x y height.", "atd_farmland_probe_cell")]
+    private string atdFarmlandProbeCell(int x, int y, int height)
+        => AutoDepthDesignation.SetFarmlandOverlayProbeCell(x, y, height);
+
+    [ConsoleCommand(true, true, "Activate or release the probe's terrain overlay.", "atd_farmland_probe_show")]
+    private string atdFarmlandProbeShow(bool visible)
+        => AutoDepthDesignation.SetFarmlandOverlayProbeVisible(visible);
+
+    [ConsoleCommand(true, true, "Cover or uncover a probe cell with a vanilla mining preview.", "atd_farmland_probe_cover")]
+    private string atdFarmlandProbeCover(int x, int y, bool cover)
+        => AutoDepthDesignation.CoverFarmlandOverlayProbeCell(x, y, cover);
+
+    [ConsoleCommand(true, true, "Report the farmland overlay probe state.", "atd_farmland_probe_status")]
+    private string atdFarmlandProbeStatus()
+        => AutoDepthDesignation.FarmlandOverlayProbeStatus();
+
+    [ConsoleCommand(true, true, "Clear the farmland overlay probe cells.", "atd_farmland_probe_clear")]
+    private string atdFarmlandProbeClear()
+        => AutoDepthDesignation.ClearFarmlandOverlayProbe();
+#endif
     [ConsoleCommand(false, false, "Prints Default Mine ownership, save suspension, and truck pairing state.", "atd_default_mine_status")]
     private string atdDefaultMineStatus() => AutoDepthDesignation.DescribeDefaultMine();
 
@@ -364,7 +448,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] AutoReleaseTrucksWhenIdle set to {AutoTerrainDesignationsMod.AutoReleaseTrucksWhenIdle}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default truck idle behavior on new towers (ParkAtTower, StayPut, or SoftRelease).", null)]
+    [ConsoleCommand(false, false, "Sets the global default truck idle behavior (ParkAtTower, StayPut, HelpDumping, or SoftRelease).", null)]
     private string atdSetTruckIdlePolicy(string? value = null)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -372,8 +456,8 @@ public sealed class AtdConsoleCommands
 
         if (!System.Enum.TryParse(value, true, out TruckIdleBehavior parsed)
             || parsed < TruckIdleBehavior.ParkAtTower
-            || parsed > TruckIdleBehavior.SoftRelease)
-            return $"[ATD] Invalid truck idle behavior '{value}'. Use ParkAtTower, StayPut, or SoftRelease.";
+            || parsed > TruckIdleBehavior.HelpDumping)
+            return $"[ATD] Invalid truck idle behavior '{value}'. Use ParkAtTower, StayPut, HelpDumping, or SoftRelease.";
 
         AutoTerrainDesignationsMod.SetTruckIdlePolicy(parsed);
         return $"[ATD] TruckIdlePolicy set to {AutoTerrainDesignationsMod.TruckIdlePolicy}.";

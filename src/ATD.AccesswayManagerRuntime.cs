@@ -34,6 +34,7 @@ namespace AutoTerrainDesignations
             Access.Worker.AccessSearchWorker.Shared.SetCurrentWorld(
                 CurrentWorldGeneration);
             s_accesswayManager?.Reset("WorldReinitialized");
+            HideAccessRoutePreview();
             s_accesswayManager = new ATDAccesswayManager(
                 terminalObserver: LogAccesswayTerminalDiagnostic);
             if (!AccessSearchFixtureGate.EnsureInitialized(
@@ -187,6 +188,7 @@ namespace AutoTerrainDesignations
         internal static void PrepareAccesswayManagerForSave()
         {
             s_accesswayManagerSuspendedForSave = true;
+            HideAccessRoutePreview();
             HideAccesswayManagerToast();
         }
 
@@ -196,6 +198,8 @@ namespace AutoTerrainDesignations
         private static void ResetAccesswayManagerRuntime(string reason)
         {
             s_accesswayManager?.Reset(reason);
+            HideAccessRoutePreview();
+            s_routePanel = null;
             s_accesswayManager = null;
             s_accesswayManagerSuspendedForSave = false;
             s_accesswayManagerGamePaused = false;
@@ -208,15 +212,18 @@ namespace AutoTerrainDesignations
             ATDAccesswayManager manager,
             bool suspendedForInteractive)
         {
+            manager.TryReadActive(out ATDAccesswayRequestHandle? handle,
+                out ATDAccesswayHandleSnapshot snapshot);
+            if (!suspendedForInteractive && ShowAccessRoutePreview(manager, handle))
+                return;
+            if (s_previewRoute != null)
+                HideAccessRoutePreview();
             if (suspendedForInteractive)
             {
                 HideAccesswayManagerToast();
                 return;
             }
-            if (!manager.TryReadActive(
-                    out ATDAccesswayRequestHandle? handle,
-                    out ATDAccesswayHandleSnapshot snapshot)
-                || handle == null
+            if (handle == null
                 || !AccesswayProgressPresentation.ShouldShowToast(snapshot,
                     manager.ReadHealth().ActiveWallSeconds)
                 || s_uiRoot == null)

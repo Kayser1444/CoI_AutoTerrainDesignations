@@ -223,7 +223,7 @@ namespace AutoTerrainDesignations.Access
         private bool IsTraversable(Tile2i tile)
             => m_groundNodes.Contains(tile) || m_cleanupByTile.ContainsKey(tile);
 
-        private bool CanTraverse(Tile2i from, Tile2i to)
+        internal bool CanTraverse(Tile2i from, Tile2i to)
         {
             int dx = Math.Abs(from.X - to.X);
             int dy = Math.Abs(from.Y - to.Y);

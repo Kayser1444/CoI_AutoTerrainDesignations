@@ -7,8 +7,11 @@
 // intended to contain only original mod code/configuration; if MaFi Games material
 // is included by mistake, I intend to correct it promptly upon discovery or notice.
 // Auto Terrain Designations - Farming Preparation Debug Transitions
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Mafi;
+using Mafi.Core.Buildings.Towers;
 using Mafi.Core.Terrain.Designation;
 
 namespace AutoTerrainDesignations
@@ -29,6 +32,13 @@ namespace AutoTerrainDesignations
 
         private static readonly Dictionary<Tile2i, FarmingDebugStoredDesignation> s_farmingDebugStoredDesignations =
             new Dictionary<Tile2i, FarmingDebugStoredDesignation>();
+
+        internal static void ClearFarmingDebugStoredDesignationsInTower(IAreaManagingTower tower)
+        {
+            foreach (Tile2i origin in s_farmingDebugStoredDesignations.Keys
+                .Where(origin => IsOriginInsideTower(tower, origin)).ToArray())
+                s_farmingDebugStoredDesignations.Remove(origin);
+        }
 
         private enum FarmingPreparationShoulderSide
         {
@@ -239,7 +249,7 @@ namespace AutoTerrainDesignations
                     continue;
 
                 if (IsDiagonalFarmingPreparationShoulder(shoulder.Value)
-                    && !HasAdjacentCardinalPreparationShoulders(session, origin, shoulder.Value))
+                    && !HasAdjacentCardinalPreparationShoulders(session.PreparationShoulderOrigins, origin, shoulder.Value))
                     continue;
 
                 if (s_desigManager.AddOrReplaceDesignation(
@@ -258,56 +268,65 @@ namespace AutoTerrainDesignations
         private static IEnumerable<KeyValuePair<Tile2i, FarmingPreparationShoulderSide>> EnumerateNeededFarmingPreparationShoulders(
             Tile2i origin,
             int preparationHeight,
-            HashSet<Tile2i> allFarmingOrigins)
+            HashSet<Tile2i> allFarmingOrigins,
+            Func<Tile2i, FarmingPreparationShoulderSide, bool>? retainShoulder = null)
         {
             if (s_desigManager == null)
                 yield break;
 
             var terrMgr = s_desigManager.TerrainManager;
+            Tile2i west = origin.AddX(-4);
+            Tile2i east = origin.AddX(4);
+            Tile2i north = origin.AddY(-4);
+            Tile2i south = origin.AddY(4);
             bool needsWest  = IsAnyFarmingShoulderEdgeBelowPreparation(terrMgr, origin.X - 3, origin.Y + 1, preparationHeight);
             bool needsEast  = IsAnyFarmingShoulderEdgeBelowPreparation(terrMgr, origin.X + 5, origin.Y + 1, preparationHeight);
             bool needsNorth = IsAnyFarmingShoulderEdgeBelowPreparation(terrMgr, origin.X + 1, origin.Y - 3, preparationHeight);
             bool needsSouth = IsAnyFarmingShoulderEdgeBelowPreparation(terrMgr, origin.X + 1, origin.Y + 5, preparationHeight);
 
-            if (needsWest)
+            if (needsWest || retainShoulder?.Invoke(west, FarmingPreparationShoulderSide.West) == true)
                 yield return new KeyValuePair<Tile2i, FarmingPreparationShoulderSide>(
-                    new Tile2i(origin.X - 4, origin.Y),
+                    west,
                     FarmingPreparationShoulderSide.West);
-            if (needsEast)
+            if (needsEast || retainShoulder?.Invoke(east, FarmingPreparationShoulderSide.East) == true)
                 yield return new KeyValuePair<Tile2i, FarmingPreparationShoulderSide>(
-                    new Tile2i(origin.X + 4, origin.Y),
+                    east,
                     FarmingPreparationShoulderSide.East);
-            if (needsNorth)
+            if (needsNorth || retainShoulder?.Invoke(north, FarmingPreparationShoulderSide.North) == true)
                 yield return new KeyValuePair<Tile2i, FarmingPreparationShoulderSide>(
-                    new Tile2i(origin.X, origin.Y - 4),
+                    north,
                     FarmingPreparationShoulderSide.North);
-            if (needsSouth)
+            if (needsSouth || retainShoulder?.Invoke(south, FarmingPreparationShoulderSide.South) == true)
                 yield return new KeyValuePair<Tile2i, FarmingPreparationShoulderSide>(
-                    new Tile2i(origin.X, origin.Y + 4),
+                    south,
                     FarmingPreparationShoulderSide.South);
 
             // Diagonal shoulders are only valid at true outside corners of the tracked farming
             // cluster. If a neighboring farming origin exists in either adjacent direction, this
             // diagonal tile is actually that neighbor's cardinal shoulder and would create a red
             // edge instead of connecting along both sloped ramp edges.
-            bool hasWestNeighbor = allFarmingOrigins.Contains(new Tile2i(origin.X - 4, origin.Y));
-            bool hasEastNeighbor = allFarmingOrigins.Contains(new Tile2i(origin.X + 4, origin.Y));
-            bool hasNorthNeighbor = allFarmingOrigins.Contains(new Tile2i(origin.X, origin.Y - 4));
-            bool hasSouthNeighbor = allFarmingOrigins.Contains(new Tile2i(origin.X, origin.Y + 4));
+            bool hasWestNeighbor = allFarmingOrigins.Contains(west);
+            bool hasEastNeighbor = allFarmingOrigins.Contains(east);
+            bool hasNorthNeighbor = allFarmingOrigins.Contains(north);
+            bool hasSouthNeighbor = allFarmingOrigins.Contains(south);
 
-            if (needsNorth && needsWest && !hasNorthNeighbor && !hasWestNeighbor)
+            if (!hasNorthNeighbor && !hasWestNeighbor && ((needsNorth && needsWest)
+                || retainShoulder?.Invoke(west.AddY(-4), FarmingPreparationShoulderSide.NorthWest) == true))
                 yield return new KeyValuePair<Tile2i, FarmingPreparationShoulderSide>(
                     new Tile2i(origin.X - 4, origin.Y - 4),
                     FarmingPreparationShoulderSide.NorthWest);
-            if (needsNorth && needsEast && !hasNorthNeighbor && !hasEastNeighbor)
+            if (!hasNorthNeighbor && !hasEastNeighbor && ((needsNorth && needsEast)
+                || retainShoulder?.Invoke(east.AddY(-4), FarmingPreparationShoulderSide.NorthEast) == true))
                 yield return new KeyValuePair<Tile2i, FarmingPreparationShoulderSide>(
                     new Tile2i(origin.X + 4, origin.Y - 4),
                     FarmingPreparationShoulderSide.NorthEast);
-            if (needsSouth && needsEast && !hasSouthNeighbor && !hasEastNeighbor)
+            if (!hasSouthNeighbor && !hasEastNeighbor && ((needsSouth && needsEast)
+                || retainShoulder?.Invoke(east.AddY(4), FarmingPreparationShoulderSide.SouthEast) == true))
                 yield return new KeyValuePair<Tile2i, FarmingPreparationShoulderSide>(
                     new Tile2i(origin.X + 4, origin.Y + 4),
                     FarmingPreparationShoulderSide.SouthEast);
-            if (needsSouth && needsWest && !hasSouthNeighbor && !hasWestNeighbor)
+            if (!hasSouthNeighbor && !hasWestNeighbor && ((needsSouth && needsWest)
+                || retainShoulder?.Invoke(west.AddY(4), FarmingPreparationShoulderSide.SouthWest) == true))
                 yield return new KeyValuePair<Tile2i, FarmingPreparationShoulderSide>(
                     new Tile2i(origin.X - 4, origin.Y + 4),
                     FarmingPreparationShoulderSide.SouthWest);
@@ -322,7 +341,7 @@ namespace AutoTerrainDesignations
         }
 
         private static bool HasAdjacentCardinalPreparationShoulders(
-            FarmingPreparationSession session,
+            HashSet<Tile2i> shoulderOrigins,
             Tile2i origin,
             FarmingPreparationShoulderSide side)
         {
@@ -350,8 +369,7 @@ namespace AutoTerrainDesignations
                     return false;
             }
 
-            return session.PreparationShoulderOrigins.Contains(first)
-                && session.PreparationShoulderOrigins.Contains(second);
+            return shoulderOrigins.Contains(first) && shoulderOrigins.Contains(second);
         }
 
         // Checks the 2×2 block starting at (startX, startY) — the center 4 tiles of the

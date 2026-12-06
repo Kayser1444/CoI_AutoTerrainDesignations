@@ -60,12 +60,16 @@
     "보유하지 않은 차량 종류를 숨깁니다. 보유한 차량과 이 타워의 대기 중인 주문은 계속 표시됩니다."
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineLabel",
-    "미배정 굴착기가 채굴합니다"
+    "AutoTerrainDesignations.FreeExcavationLabel",
+    "자유 굴착"
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineTooltip",
-    "미배정 굴착기가 모든 광산 타워 영역 밖의 채굴 지정을 작업합니다."
+    "AutoTerrainDesignations.FreeExcavationTooltip",
+    "배정되지 않은 굴착기는 광산 관제탑 범위 밖에서 적합한 지정 구역을 작업합니다. 운반할 수 있는 미배정 트럭 중 가장 가까운 가용 트럭을 요청합니다. 트럭은 일반 저장, 선별, 투기 또는 표면 포장 작업을 통해 화물을 운반한 뒤 공용 차량으로 복귀합니다."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures",
+    "추가 기능"
   ],
   [
     "AutoTerrainDesignations.LevelOff",
@@ -109,11 +113,11 @@
   ],
   [
     "AutoTerrainDesignations.DesigClearTip",
-    "이 관제탑이 ATD로 생성한 지형 지정과 벌목 지정을 삭제합니다. Shift+클릭하면 관제탑 영역 내의 모든 지형 지정과, 이 관제탑이 생성한 벌목 지정만 삭제합니다."
+    "이 관제탑에 ATD가 생성한 지형 및 벌목 지정을 지웁니다. Shift를 누른 채 클릭하면 관제탑 범위의 모든 지형 및 농지 지정과 이 관제탑에 생성된 벌목 지정을 지웁니다."
   ],
   [
     "AutoTerrainDesignations.DesigClearTipWithShiftClick",
-    "이 관제탑이 ATD로 생성한 지형 지정과 벌목 지정을 삭제합니다. Shift+클릭하면 관제탑 영역 내의 모든 지형 지정과, 이 관제탑이 생성한 벌목 지정만 삭제합니다."
+    "이 관제탑에 ATD가 생성한 지형 및 벌목 지정을 지웁니다. Shift를 누른 채 클릭하면 관제탑 범위의 모든 지형 및 농지 지정과 이 관제탑에 생성된 벌목 지정을 지웁니다."
   ],
   [
     "AutoTerrainDesignations.DesigOreFilterAuto",
@@ -138,6 +142,10 @@
   [
     "AutoTerrainDesignations.DumpingPriorityPassiveTooltip",
     "능동 반출처에서만 반입합니다."
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityFarmlandTooltip",
+    "농지를 메우는 동안 우선순위가 일시적으로 15로 설정됩니다."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeLegacy3",
@@ -338,6 +346,34 @@
   [
     "AutoTerrainDesignations.SettingsAvoidBuildingsTooltip",
     "이 월드에서 생성되는 진입로와 채굴 계획이 건물을 피하도록 합니다. 건물이나 그 안전 반경과 겹치는 채굴 칸은 제외됩니다. 건물 근처의 예상 지형 교란도 피합니다."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessLabel",
+    "혼합 진입로 탐색(실험적)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessTooltip",
+    "지정 생성에서 AUTO를 포함한 좁고 넓은 경로를 미리 봅니다. ATD가 경로를 개선하는 동안 미리 확정하거나 탐색을 취소할 수 있습니다. 탐색이 끝나면 최적 경로가 자동 적용됩니다. 월드 설정에서 작업 스레드 사용을 켜야 합니다. 자동 농지 준비는 기존대로 작동합니다."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessRefining",
+    "경로 개선 중 · 완료 시 자동 확정"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStats",
+    "비용 {0:N0}   이동 {1:N0}   토공 {2:N0}"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessLegend",
+    "청록색 선은 경로를 표시합니다. 노란색 사각형은 예정된 지형 작업과 장애물 제거를 표시합니다. 총비용에는 고정 비용도 포함됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessAccept",
+    "경로 확정"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessCancel",
+    "탐색 취소"
   ],
   [
     "AutoTerrainDesignations.SettingsUseWorkerThreadLabel",
@@ -748,6 +784,30 @@
     "평탄화 지정의 준비와 최종 채우기를 자동화하여 최상층을 농사 가능한 땅으로 만듭니다."
   ],
   [
+    "AutoTerrainDesignations.FarmlandTool",
+    "농지 지정"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandToolResearchDescription",
+    "원하는 높이에 평평한 구역을 표시합니다. 광산 관제탑이 지면을 정비하고 경작 가능한 흙으로 채웁니다."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandColors",
+    "농지 색상"
+  ],
+  [
+    "AutoTerrainDesignations.PendingFarmlandColor",
+    "준비 중인 농지"
+  ],
+  [
+    "AutoTerrainDesignations.ReadyFarmlandColor",
+    "준비된 농지"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementFailed",
+    "농장 배치가 취소되었습니다"
+  ],
+  [
     "AutoTerrainDesignations.FarmingToggleLabel",
     "농경지 준비 자동화"
   ],
@@ -756,12 +816,24 @@
     "부적합한 최상층 물질을 걷어낸 뒤 최종 채우기 지시를 복원하여, 평탄화 지정을 농경지용으로 준비합니다."
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsLabel",
-    "유휴 시 굴삭기 자동 해제"
+    "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
+    "유휴 굴착기 동작"
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsTip",
-    "대기 중인 굴착 작업이 있는 지정이 없거나 관제탑이 일시 정지된 동안, 이 관제탑에서 굴삭기 배정을 자동으로 해제합니다.\n굴삭기는 추적되며 굴착 작업이 다시 생기면 재배정됩니다."
+    "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
+    "배정된 굴착기가 유휴 상태일 때 대기할 위치를 선택합니다. 월드 설정에서 자유 굴착을 켜면 임시 해제를 더 효과적으로 활용할 수 있습니다."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleParkTip",
+    "굴착기의 배정을 유지하고 유휴 상태가 되면 관제탑으로 돌아가 주차합니다."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleStayPutTip",
+    "배정된 굴착기가 현재 위치에서 대기합니다."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
+    "관제탑에 굴착 작업이 없거나 관제탑이 일시 중지되면 굴착기의 배정을 일시 해제합니다. 작업이 재개되면 다시 배정됩니다. 해제된 굴착기가 관제탑 범위 밖에서 일하도록 하려면 월드 설정에서 자유 굴착을 켜세요."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -790,6 +862,14 @@
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease",
     "임시 해제"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping",
+    "투기 지원"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip",
+    "관제탑 범위에서 적합한 투기 작업을 지원합니다.\n남은 화물을 받을 작업이 없으면 트럭은 다른 적합한 목적지를 찾아 하역하고 그곳에서 대기합니다.\n장점: 투기를 더 빨리 완료합니다.\n단점: 트럭이 굴착 작업으로 돌아오는 데 더 오래 걸릴 수 있습니다."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip",
@@ -890,5 +970,25 @@
   [
     "AutoTerrainDesignations.OrderConstructionShortcutHint",
     "Shift+Alt+클릭으로 {1}에서 {2}용 {0}을(를) 새로 주문"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "농장 부지가 건물과 겹치거나 지정한 농지와 충돌하거나 농지 한도를 초과합니다."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "농장 부지에 건물이 들어섰습니다."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "게임에서 배치가 확인되지 않았습니다."
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
+    "농지 지정 도구를 열거나 닫습니다"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
+    "농지 지정"
   ]
 ]

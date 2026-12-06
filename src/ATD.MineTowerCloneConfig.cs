@@ -44,6 +44,7 @@ internal static class MineTowerCloneConfigPatches
     private const string MaxDepthHasValueKey = KeyPrefix + "MaxDepthHasValue";
     private const string OrePurityLevelKey = KeyPrefix + "OrePurityLevel";
     private const string AutoReleaseExcavatorsKey = KeyPrefix + "AutoReleaseExcavators";
+    private const string ExcavatorIdlePolicyKey = KeyPrefix + "ExcavatorIdlePolicy";
     private const string TruckIdlePolicyKey = KeyPrefix + "TruckIdlePolicy";
     private const string DumpingPriorityKey = KeyPrefix + "DumpingPriority";
     private const string SelectedOrePresentKey = KeyPrefix + "SelectedOrePresent";
@@ -63,6 +64,7 @@ internal static class MineTowerCloneConfigPatches
         MaxDepthHasValueKey,
         OrePurityLevelKey,
         AutoReleaseExcavatorsKey,
+        ExcavatorIdlePolicyKey,
         TruckIdlePolicyKey,
         DumpingPriorityKey,
         SelectedOrePresentKey,
@@ -164,9 +166,9 @@ internal static class MineTowerCloneConfigPatches
             data.SetInt(
                 OrePurityLevelKey,
                 AutoDepthDesignation.GetTowerOrePurityLevel(__instance));
-            data.SetBool(
-                AutoReleaseExcavatorsKey,
-                AutoDepthDesignation.GetTowerAutoReleaseExcavatorsWhenIdle(__instance));
+            data.SetInt(
+                ExcavatorIdlePolicyKey,
+                (int)AutoDepthDesignation.GetTowerExcavatorIdlePolicy(__instance));
             data.SetInt(
                 TruckIdlePolicyKey,
                 (int)AutoDepthDesignation.GetTowerTruckIdlePolicy(__instance));
@@ -238,10 +240,14 @@ internal static class MineTowerCloneConfigPatches
                     __instance,
                     data.GetInt(OrePurityLevelKey)
                         ?? AutoTerrainDesignationsMod.OrePurityLevel);
-                AutoDepthDesignation.SetTowerAutoReleaseExcavatorsWhenIdle(
-                    __instance,
-                    data.GetBool(AutoReleaseExcavatorsKey)
-                        ?? AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle);
+                int? excavatorIdlePolicy = data.GetInt(ExcavatorIdlePolicyKey);
+                bool? legacyExcavatorRelease = data.GetBool(AutoReleaseExcavatorsKey);
+                if (excavatorIdlePolicy.HasValue)
+                    AutoDepthDesignation.SetTowerExcavatorIdlePolicy(__instance, (ExcavatorIdleBehavior)excavatorIdlePolicy.Value);
+                else if (legacyExcavatorRelease.HasValue)
+                    AutoDepthDesignation.SetTowerAutoReleaseExcavatorsWhenIdle(__instance, legacyExcavatorRelease.Value);
+                else
+                    AutoDepthDesignation.SetTowerExcavatorIdlePolicy(__instance, AutoTerrainDesignationsMod.ExcavatorIdlePolicy);
                 AutoDepthDesignation.SetTowerTruckIdlePolicy(
                     __instance,
                     (TruckIdleBehavior)(data.GetInt(TruckIdlePolicyKey)

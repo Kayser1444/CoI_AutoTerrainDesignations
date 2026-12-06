@@ -21,7 +21,8 @@ compose the existing vanilla pickup and dumping machinery and allow neutral
 storage contents to compete at the selected priority. The separate Passive
 setting normally registers no input demand and preserves vanilla passive
 dumping; only active exporters may supply it. While ATD owns the farm-fill dump
-rules, Passive is temporarily evaluated as active priority 14. The tower's live
+rules, Passive is temporarily evaluated as active priority 15. Explicit active
+priorities apply throughout filling. The tower's live
 `DumpableProducts` list and managed designations determine eligibility; there
 is no separate soil-only product filter.
 

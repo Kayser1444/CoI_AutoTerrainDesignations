@@ -138,8 +138,8 @@ Choose **Idle excavator behavior** and **Idle truck behavior** separately in the
 
 - **Park at tower** returns idle vehicles to the tower.
 - **Stay put** keeps them assigned where they are. This is the default for excavators.
-- **Soft release** temporarily unassigns vehicles and recalls them when excavation returns. Released trucks can take general hauling jobs. With **Free excavation** enabled, released excavators can work outside Mine Tower areas.
 - **Help dumping** is the default for trucks. Once excavation work clears, assigned trucks take eligible dumping and leveling jobs in their tower area. They finish their current trip if excavation resumes.
+- **Soft release** temporarily unassigns vehicles and recalls them when excavation returns. Released trucks can take general hauling jobs. With **Free excavation** enabled, released excavators can work outside Mine Tower areas.
 
 ### 🪨 Clear debris
 
@@ -165,7 +165,9 @@ Research **Terrain Leveling**, then open **Farmland designations** from the main
 
 A Mine Tower covering the plot prepares the ground, clears unsuitable material, and brings in farmable soil. ATD can arrange vehicle access and repair ground along the plot edges. Pending tiles appear light clay and turn brown when ready with the default colors.
 
-**Farm Placement Assist** can mark the footprint of a farm and hold construction until the ground is ready. If a tower is already using the previous **Farmland preparation automation** toggle, turn it off before using painted farmland in that area.
+**Farm Placement Assist** can mark the footprint of a farm and hold construction until the ground is ready.
+
+Upgrading from an earlier version? The old **Farmland preparation automation** toggle appears only on towers where it was already enabled. Turn it off before switching that area to painted farmland.
 
 ### ⚙️ Additional settings
 

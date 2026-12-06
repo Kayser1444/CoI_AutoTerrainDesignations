@@ -14,6 +14,7 @@ using Mafi;
 using Mafi.Core.Buildings.Towers;
 using Mafi.Core.Products;
 using Mafi.Core.Prototypes;
+using Mafi.Core.Syncers;
 using Mafi.Core.Terrain;
 using Mafi.Localization;
 using Mafi.Unity.UiToolkit.Component;
@@ -40,7 +41,7 @@ namespace AutoTerrainDesignations
             public Func<IAreaManagingTower?> GetTower { get; }
             public PanelWithHeader Panel { get; }
             public Dropdown<AccessVehicleClearanceMode> AccesswayModeDropdown { get; }
-            public Dropdown<int> DumpingPriorityDropdown { get; }
+            public DumpingPriorityDropdown DumpingPriorityDropdown { get; }
             public Mafi.Unity.Ui.Library.Display MaxLayersDisplay { get; }
             public Mafi.Unity.Ui.Library.Display MinElevDisplay { get; }
             public SliderWithIncrements OrePuritySlider { get; }
@@ -50,7 +51,7 @@ namespace AutoTerrainDesignations
                 Func<IAreaManagingTower?> getTower,
                 PanelWithHeader panel,
                 Dropdown<AccessVehicleClearanceMode> accesswayModeDropdown,
-                Dropdown<int> dumpingPriorityDropdown,
+                DumpingPriorityDropdown dumpingPriorityDropdown,
                 Mafi.Unity.Ui.Library.Display maxLayersDisplay,
                 Mafi.Unity.Ui.Library.Display minElevDisplay,
                 SliderWithIncrements orePuritySlider,
@@ -75,6 +76,8 @@ namespace AutoTerrainDesignations
         internal sealed class DumpingPriorityDropdown : PriorityDropdown
         {
             private const int PassiveOption = 15;
+            private readonly Icon m_farmlandPriorityInfo;
+            private bool m_farmlandPriorityActive;
 
             public DumpingPriorityDropdown()
                 : base(DumpingPriorityOption,
@@ -85,7 +88,14 @@ namespace AutoTerrainDesignations
                 // Vanilla sizes this field for two numeric digits. ATD also has
                 // the text option "Passive", so reserve one stable width for
                 // the longest display value instead of allowing it to wrap.
-                DisplayButton.Display.Width(72.px());
+                DisplayButton.Display.RemoveFromHierarchy();
+                m_farmlandPriorityInfo = new Icon(Mafi.Unity.Assets.Unity.UserInterface.General.InfoBubble_svg)
+                    .Small().Color(ColorRgba.Yellow)
+                    .Tooltip(AtdLocalization.DumpingPriorityFarmlandTooltip.AsFormatted)
+                    .Visible(false);
+                var priorityValue = new Row(4.px()).Width(72.px()).AlignItemsCenter();
+                priorityValue.Add(DisplayButton.Display, m_farmlandPriorityInfo);
+                DisplayButton.Row.Add(priorityValue);
                 // Keep the outer dropdown intrinsically sized. Like the
                 // scanning filter's DisplayRowWithButton, its visible frame is
                 // then the row's right-aligned flex item; a second fixed width
@@ -102,8 +112,25 @@ namespace AutoTerrainDesignations
                     : Math.Max(1, Math.Min(
                         AutoDepthDesignation.DumpingPriorityMaximum,
                         displayedPriority)) - 1;
-                DisplayButton.Display.Value(DumpingPriorityDisplay(displayedPriority));
-                return SetValueIndex(option, notifyChangeListeners);
+                SetValueIndex(option, notifyChangeListeners);
+                RefreshDisplay();
+                return this;
+            }
+
+            internal void SetFarmlandPriorityActive(bool isActive)
+            {
+                m_farmlandPriorityActive = isActive;
+                RefreshDisplay();
+            }
+
+            private void RefreshDisplay()
+            {
+                bool showTemporary = m_farmlandPriorityActive && SelectedValue == PassiveOption;
+                int displayedPriority = showTemporary ? AutoDepthDesignation.DumpingPriorityMaximum
+                    : DumpingPriorityFromOption(SelectedValue);
+                DisplayButton.Display.Value(DumpingPriorityDisplay(displayedPriority))
+                    .ColorIff(ColorRgba.Yellow, showTemporary);
+                m_farmlandPriorityInfo.Visible(showTemporary);
             }
         }
 
@@ -126,9 +153,11 @@ namespace AutoTerrainDesignations
             if (!s_bindings.TryGetValue(key, out var b)) return;
             var tower = b.GetTower();
             if (tower == null) return;
+            FarmingAnalysisPanel.ResetContent(key);
             b.Panel.Collapsed(AutoDepthDesignation.GetTowerTerrainPanelCollapsed(tower));
             b.AccesswayModeDropdown.SetValue(AutoDepthDesignation.GetTowerVehicleClearance(tower));
             b.DumpingPriorityDropdown.SetValue(AutoDepthDesignation.GetTowerDumpingPriority(tower));
+            b.DumpingPriorityDropdown.SetFarmlandPriorityActive(AutoDepthDesignation.UsesFarmlandDumpingPriority(tower));
             b.MaxLayersDisplay.SetValue(new LocStrFormatted(MaxLayersText(AutoDepthDesignation.GetTowerMaxLayersToExcavate(tower))));
             b.MinElevDisplay.SetValue(new LocStrFormatted(MinElevText(AutoDepthDesignation.GetTowerMaxDepthToDigTo(tower))));
             int orePurity = AutoDepthDesignation.GetTowerOrePurityLevel(tower);
@@ -273,6 +302,15 @@ namespace AutoTerrainDesignations
             contentRow.Add(new UiComponent().FlexGrow(1f));
             contentRow.Add(digBtn);
             contentRow.Add(new UiComponent().FlexGrow(1f));
+            bool ShowFarmlandShortcut() => getTower() is Mafi.Core.Buildings.Mine.MineTower
+                && AutoDepthDesignation.IsFarmlandToolAvailable;
+            var farmlandBtn = new ButtonIcon(Button.Primary, AutoDepthDesignation.FarmlandToolIcon)
+                .OnClick(AutoDepthDesignation.ToggleFarmlandTool)
+                .Tooltip(AtdLocalization.FarmlandToolTitle.AsFormatted)
+                .MarginTopBottom(1.pt()).AlignSelfEnd()
+                .Visible(ShowFarmlandShortcut());
+            contentRow.Add(farmlandBtn);
+            contentRow.Observe(ShowFarmlandShortcut).DoOnSync(visible => farmlandBtn.Visible(visible));
             contentRow.Add(clearBtn);
             contentRow.Add(debrisBtn);
 
@@ -323,12 +361,14 @@ namespace AutoTerrainDesignations
                 : AutoDepthDesignation.DumpingPriorityWorldDefault;
             var dumpingPriorityDropdown = new DumpingPriorityDropdown();
             dumpingPriorityDropdown.SetValue(initDumpingPriority);
+            dumpingPriorityDropdown.SetFarmlandPriorityActive(AutoDepthDesignation.UsesFarmlandDumpingPriority(initialTower));
             dumpingPriorityDropdown.OnValueChanged((priority, _) =>
                 {
                     var tower = getTower(); if (tower == null) return;
                     int displayedPriority = DumpingPriorityFromOption(priority);
                     AutoDepthDesignation.SetTowerDumpingPriority(tower, displayedPriority);
                     dumpingPriorityDropdown.SetValue(displayedPriority);
+                    dumpingPriorityDropdown.SetFarmlandPriorityActive(AutoDepthDesignation.UsesFarmlandDumpingPriority(tower));
                 });
             var dumpingPriorityRow = new Row().MarginTop(1.pt());
             dumpingPriorityRow.Add(new Label(AtdLocalization.DumpingPriorityLabel.AsFormatted)
@@ -336,6 +376,8 @@ namespace AutoTerrainDesignations
             dumpingPriorityRow.Add(new UiComponent().FlexGrow(1f));
             dumpingPriorityRow.Add(dumpingPriorityDropdown);
             panel.BodyAdd(dumpingPriorityRow);
+            dumpingPriorityRow.Observe(() => AutoDepthDesignation.UsesFarmlandDumpingPriority(getTower()))
+                .DoOnSync(dumpingPriorityDropdown.SetFarmlandPriorityActive);
 
             // --- Max layers ---
             int initLayers = initialTower != null
@@ -431,6 +473,7 @@ namespace AutoTerrainDesignations
                 panel.BodyAdd(oreRow);
             }
 
+            FarmingAnalysisPanel.AddSettings(panel, getTower, key);
             s_bindings[key] = new Bindings(getTower, panel, accesswayModeDropdown,
                 dumpingPriorityDropdown,
                 maxLayersDisplay, minElevDisplay, orePuritySlider, clearBtn);

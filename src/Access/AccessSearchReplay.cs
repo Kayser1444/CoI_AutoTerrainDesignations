@@ -1512,6 +1512,258 @@ namespace AutoTerrainDesignations.Access
             }
         }
 
+        internal static string ExportBandTrainingExamples(string caseDirectory, string path)
+        {
+            if (caseDirectory.EndsWith(".mine", StringComparison.OrdinalIgnoreCase))
+                return AccessBandCostNetwork.ExportTrainingExamples(
+                    AccessMiningScenario.Load(caseDirectory, training: true).Snapshot, path);
+            LoadBenchmarkInput(caseDirectory, out AccessPathRequest request, out _);
+            if (request.Snapshot.IsEnvironmentallyDirty || request.RequiredWidth is not (1 or 2))
+                throw new InvalidDataException("Training requires a clean V1 or V2 snapshot.");
+            return AccessBandCostNetwork.ExportTrainingExamples(request.Snapshot, path);
+        }
+
+        internal static string RunReviewFixture(string path, string action)
+        {
+            AccessPathRequest request;
+            if (path.EndsWith(".mine", StringComparison.OrdinalIgnoreCase))
+                request = AccessMiningScenario.Load(path, training: false);
+            else
+                LoadBenchmarkInput(path, out request, out _);
+            return AccessSearchWorkerFixtures.ValidateReview(request, action);
+        }
+
+        internal static string RunNeuralExperiment(
+            string caseDirectory, int budgetSeconds, string modelPath, string mode, int padding,
+            Action<string>? progress)
+        {
+            AccessPathRequest request;
+            byte[]? expected = null;
+            if (caseDirectory.EndsWith(".mine", StringComparison.OrdinalIgnoreCase))
+                request = AccessMiningScenario.Load(caseDirectory, training: false);
+            else
+                LoadBenchmarkInput(caseDirectory, out request, out expected);
+            bool single = request.RequiredWidth == 1;
+            if (request.Snapshot.IsEnvironmentallyDirty
+                || (!single && (request.RequiredWidth != 2 || request.V2Endpoints == null
+                    || request.Snapshot.V2GroundGraph == null || request.Snapshot.V2FixedNavigationGraph == null)))
+                throw new InvalidDataException("Expected a clean V1 or V2 access replay.");
+            if (budgetSeconds < 1 || budgetSeconds > request.Snapshot.Policy.SearchTimeoutSeconds)
+                throw new ArgumentOutOfRangeException(nameof(budgetSeconds));
+            if (mode != "neural" && mode != "geometry" && mode != "ordinary" && mode != "hybrid")
+                throw new ArgumentException("Expected neural, geometry, ordinary or hybrid.");
+
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            if (mode == "hybrid")
+                return AccessHybridReplay.Run(request, budgetSeconds, modelPath, padding, expected, progress);
+            TimeSpan deadline = TimeSpan.FromSeconds(budgetSeconds);
+            var timer = Stopwatch.StartNew();
+            var planner = new AccessNeuralCorridor(timer,
+                TimeSpan.FromSeconds(Math.Min(5d, budgetSeconds * 0.2)), padding);
+            HashSet<Tile2i>? mask = mode == "ordinary" ? null : planner.Build(request,
+                mode == "neural" ? new AccessBandCostNetwork(modelPath, single) : null);
+            double proposalMs = timer.Elapsed.TotalMilliseconds;
+            AccessSearchExecutionOutcome outcome = Run(mask);
+            int visited = outcome.SearchResult.VisitedNodes;
+            AccessSearchDiagnostics initial = outcome.SearchResult.Diagnostics;
+            string source = mask == null ? "ordinary" : "masked";
+            if (mask != null && timer.Elapsed < deadline
+                && (!outcome.SearchResult.Success || !outcome.Plan.IsValid))
+            {
+                outcome = Run(null);
+                visited += outcome.SearchResult.VisitedNodes;
+                source = "fallback";
+            }
+            timer.Stop();
+            AccessSearchResult result = outcome.SearchResult;
+            bool success = timer.Elapsed <= deadline && result.Success && outcome.Plan.IsValid;
+
+            // The recorded route is reserved for evaluation after the timed search.
+            var reference = expected == null ? null : (AccessSearchReplayCanonical.CanonicalRecord)
+                AccessReplayGraphCodec.Deserialize(expected,
+                    typeof(AccessSearchReplayCanonical.CanonicalRecord));
+            Tile2i[] referenceCells = (single
+                ? reference?.Path.Where(node => !node.IsGround && node.Mode != AccessSearchMode.Existing)
+                    .Select(node => AccessCorridor.Cell(node.CostPosition)).ToArray()
+                : reference?.V2Route?.RouteSteps.Where(step => !step.IsGround)
+                    .Select(step => AccessCorridor.Cell(
+                        AccessV2PotentialField.GetCanonicalCenter(step.State))).ToArray())
+                ?? Array.Empty<Tile2i>();
+            int covered = mask == null ? referenceCells.Length : referenceCells.Count(mask.Contains);
+            byte[]? actual = success ? AccessSearchReplayCanonical.Serialize(result, outcome.Plan) : null;
+            string exact = expected == null ? "na" : (actual != null && expected.SequenceEqual(actual)).ToString();
+            string canonical = actual == null ? "none" : AccessSearchReplayRecorder.Sha256(actual);
+            float? cost = success ? result.Cost : (float?)null;
+            string coverage = single ? "referenceSteps" : "referenceBands";
+            string details = mode == "ordinary" ? string.Empty : FormattableString.Invariant(
+                $"padding={padding} proposalMs={proposalMs:0.0} mask={planner.RetainedCells}/{planner.DomainCells} estimate={planner.EstimatedCost:0.0} {coverage}={covered}/{referenceCells.Length} ");
+            int? start2 = request.V2Endpoints?.StartTiers.SelectMany(t => t)
+                .Select(s => (int?)s.State.Band.Lane0.Center2).Min();
+            string diagnostics = single ? "width=1 " : FormattableString.Invariant(
+                $"firstSurfaceVisit={initial.FirstSurfaceBandVisit} initialClimb={(initial.HighestInitialBand2 - start2) / 2f} initialGround={initial.V2GroundExpansions} ");
+            return $"mode={mode} budgetSeconds={budgetSeconds} " + details + diagnostics
+                + FormattableString.Invariant(
+                    $"source={source} success={success} exact={exact} elapsedMs={timer.Elapsed.TotalMilliseconds:0.0} visited={visited} cost={cost:R} travel={(success ? result.TraversalCost : (float?)null):R} work={(success ? result.GeneratedWorkCost : (float?)null):R} scale={request.Snapshot.LandscapingCostDistanceScale:R} hash={canonical} failure={(timer.Elapsed > deadline ? "deadline" : result.Success ? outcome.Plan.FailureReason : result.FailureReason)}");
+
+            AccessSearchExecutionOutcome Run(HashSet<Tile2i>? corridor)
+                => AccessSearchExecutionCore.Execute(request,
+                    new AccessCorridor.SearchControl(timer, deadline, corridor, keepGround: true, planner: planner));
+        }
+
+        internal static bool TryExportCorridorOverlay(
+            string caseDirectory, string outputPath, out string report)
+        {
+            try
+            {
+                LoadBenchmarkInput(caseDirectory, out AccessPathRequest request,
+                    out byte[] expected);
+                var canonical = (AccessSearchReplayCanonical.CanonicalRecord)
+                    AccessReplayGraphCodec.Deserialize(expected,
+                        typeof(AccessSearchReplayCanonical.CanonicalRecord));
+                if (!canonical.Success || canonical.V2Route == null
+                    || canonical.V2Route.RouteSteps.Count == 0)
+                    throw new InvalidDataException("The overlay needs a recorded successful V2 route.");
+                IReadOnlyList<AccessCorridorReplay.Proposal> proposals =
+                    AccessCorridorReplay.ProposeMany(request, Stopwatch.StartNew(),
+                        TimeSpan.FromSeconds(22.2), 4);
+                Tile2i[] route = canonical.V2Route.RouteSteps.Select(step =>
+                    step.GroundCenter ?? AccessV2PotentialField.GetCanonicalCenter(step.State))
+                    .ToArray();
+                int cellSize = AccessCorridor.CellSize;
+                Tile2i[] bounds = route.Select(AccessCorridor.Cell)
+                    .Concat(proposals.SelectMany(proposal => proposal.Cells)).ToArray();
+                int minX = (bounds.Min(tile => tile.X) - 2) * cellSize;
+                int minY = (bounds.Min(tile => tile.Y) - 2) * cellSize;
+                int maxX = (bounds.Max(tile => tile.X) + 3) * cellSize;
+                int maxY = (bounds.Max(tile => tile.Y) + 3) * cellSize;
+                int stride = Math.Max(2, (Math.Max(maxX - minX, maxY - minY) + 199) / 200);
+                using var output = new StreamWriter(outputPath, false, new UTF8Encoding(false));
+                output.WriteLine("layer,x,y,value");
+                Write("terrain-size", minX, minY, stride);
+                for (int y = minY; y < maxY; y += stride)
+                for (int x = minX; x < maxX; x += stride)
+                {
+                    if (request.Snapshot.TryGetPreciseTerrainHeight(
+                            new Tile2i(x + stride / 2, y + stride / 2), out float height)
+                        && !float.IsNaN(height) && !float.IsInfinity(height))
+                        Write("terrain", x, y, height);
+                }
+                for (int i = 0; i < route.Length; i++)
+                    Write("route", route[i].X, route[i].Y,
+                        canonical.V2Route.RouteSteps[i].IsGround ? 1 : 0);
+                for (int i = 0; i < proposals.Count; i++)
+                {
+                    foreach (Tile2i cell in proposals[i].Cells.OrderBy(tile => tile.Y)
+                        .ThenBy(tile => tile.X))
+                        Write("corridor", cell.X * cellSize, cell.Y * cellSize, i);
+                    Write("target", proposals[i].Goal.X * cellSize,
+                        proposals[i].Goal.Y * cellSize, i);
+                }
+                report = $"routeStates={route.Length} corridors={proposals.Count} "
+                    + $"outsideByCorridor={string.Join(",", proposals.Select(proposal => route.Count(tile => !proposal.Cells.Contains(AccessCorridor.Cell(tile)))))}";
+                return true;
+
+                void Write(string layer, int x, int y, float value)
+                    => output.WriteLine(FormattableString.Invariant($"{layer},{x},{y},{value:R}"));
+            }
+            catch (Exception ex)
+            {
+                report = "Corridor overlay failed: " + ex;
+                return false;
+            }
+        }
+
+        internal static bool TryRunCorridorExperiment(
+            string caseDirectory, int budgetSeconds, int corridorCount, out string report)
+        {
+            try
+            {
+                LoadBenchmarkInput(caseDirectory, out AccessPathRequest request,
+                    out byte[] expected);
+                if (request.RequiredWidth != 2 || request.V2Endpoints == null
+                    || request.Snapshot.IsEnvironmentallyDirty)
+                    throw new InvalidDataException("The experiment requires a clean V2 access replay.");
+                if (budgetSeconds < 1 || budgetSeconds > request.Snapshot.Policy.SearchTimeoutSeconds)
+                    throw new ArgumentOutOfRangeException(nameof(budgetSeconds),
+                        "The budget must fit within the captured search timeout.");
+
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                TimeSpan budget = TimeSpan.FromSeconds(budgetSeconds);
+                TimeSpan corridorDeadline = TimeSpan.FromSeconds(
+                    budgetSeconds * (corridorCount == 1 ? 0.5 : 0.37));
+                Stopwatch timer = Stopwatch.StartNew();
+                double proposalMs = 0d;
+                var attempts = new List<string>(corridorCount);
+                double? firstFeasibleMs = null;
+                AccessSearchExecutionOutcome? best = null;
+                if (corridorCount > 0)
+                {
+                    IReadOnlyList<AccessCorridorReplay.Proposal> proposals =
+                        AccessCorridorReplay.ProposeMany(
+                            request, timer, corridorDeadline, corridorCount);
+                    proposalMs = timer.Elapsed.TotalMilliseconds;
+                    for (int i = 0; i < proposals.Count && timer.Elapsed < corridorDeadline; i++)
+                    {
+                        TimeSpan start = timer.Elapsed;
+                        TimeSpan deadline = start + TimeSpan.FromTicks(
+                            (corridorDeadline - start).Ticks / (proposals.Count - i));
+                        AccessSearchExecutionOutcome outcome = Run(deadline, proposals[i].Cells);
+                        string status = Status(outcome, deadline);
+                        Accept(outcome, deadline);
+                        attempts.Add(FormattableString.Invariant(
+                            $"{i + 1}:{status}/{proposals[i].Cells.Count}cells/{outcome.SearchResult.VisitedNodes}visited/{(timer.Elapsed - start).TotalMilliseconds:0.###}ms"));
+                    }
+                }
+
+                AccessSearchExecutionOutcome? ordinary = null;
+                string ordinaryStatus = "skipped";
+                if (timer.Elapsed < budget)
+                {
+                    ordinary = Run(budget);
+                    ordinaryStatus = Status(ordinary, budget);
+                    Accept(ordinary, budget);
+                }
+                timer.Stop();
+                AccessSearchResult? result = best?.SearchResult;
+                bool? baselineExact = corridorCount == 0 && best != null
+                    ? expected.SequenceEqual(AccessSearchReplayCanonical.Serialize(
+                        best.SearchResult, best.Plan))
+                    : (bool?)null;
+                report = FormattableString.Invariant(
+                    $"arm={(corridorCount == 0 ? "ordinary" : corridorCount == 1 ? "guided" : "multi")} budgetSeconds={budgetSeconds} proposalMs={proposalMs:0.###} attempts=[{string.Join(",", attempts)}] ordinaryStatus={ordinaryStatus} ordinaryVisited={ordinary?.SearchResult.VisitedNodes} firstFeasibleMs={firstFeasibleMs:0.###} elapsedMs={timer.Elapsed.TotalMilliseconds:0.###} success={best != null} bestFrom={(best == null ? "none" : ReferenceEquals(best, ordinary) ? "ordinary" : "corridor")} cost={result?.Cost:R} travel={result?.TraversalCost:R} work={result?.GeneratedWorkCost:R} baselineExact={baselineExact}");
+                return baselineExact != false;
+
+                AccessSearchExecutionOutcome Run(TimeSpan deadline, HashSet<Tile2i>? corridor = null)
+                    => AccessSearchExecutionCore.Execute(request,
+                        new AccessCorridor.SearchControl(timer, deadline, corridor));
+
+                string Status(AccessSearchExecutionOutcome outcome, TimeSpan deadline)
+                    => timer.Elapsed >= deadline ? "deadline"
+                        : outcome.Plan.IsValid && outcome.SearchResult.Success ? "feasible"
+                        : outcome.SearchResult.FailureReason;
+
+                void Accept(AccessSearchExecutionOutcome outcome, TimeSpan deadline)
+                {
+                    TimeSpan elapsed = timer.Elapsed;
+                    if (elapsed >= deadline || !outcome.Plan.IsValid
+                        || !outcome.SearchResult.Success)
+                        return;
+                    firstFeasibleMs ??= elapsed.TotalMilliseconds;
+                    if (best == null || outcome.SearchResult.Cost < best.SearchResult.Cost)
+                        best = outcome;
+                }
+            }
+            catch (Exception ex)
+            {
+                report = "Corridor experiment failed: " + ex;
+                return false;
+            }
+        }
+
         internal static bool TryBenchmarkCase(
             string caseDirectory,
             int repetitions,

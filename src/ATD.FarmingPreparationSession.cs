@@ -232,6 +232,8 @@ namespace AutoTerrainDesignations
 
         internal static string SetFarmingAutomationEnabledForTower(IAreaManagingTower? tower, bool enabled)
         {
+            if (enabled && TowerUsesFarmlandIntentControls(tower))
+                return "[ATD Farming] This tower handles painted farmland automatically.";
             if (tower != null
                 && TryGetTowerEntityId(tower, out EntityId towerId)
                 && towerId.IsValid)
@@ -991,6 +993,8 @@ namespace AutoTerrainDesignations
             // rim contains debris the trucks must be assigned so they can haul material away.
             if (HasRimExcavationWork(session))
                 RestoreTowerTrucksReleasedForFilling(tower, session, reassign: true);
+            else if (GetTowerTruckIdlePolicy(tower) == TruckIdleBehavior.HelpDumping)
+                RestoreTowerTrucksReleasedForFilling(tower, session, reassign: true, onlyIdle: true);
             else
                 ReleaseEmptyTowerTrucksForFilling(tower, session);
 
@@ -1343,7 +1347,8 @@ namespace AutoTerrainDesignations
 
         private static int OrderVehiclesOutOfFillingAreaForTransition(
             IAreaManagingTower tower,
-            FarmingPreparationSession session)
+            FarmingPreparationSession session,
+            HashSet<Tile2i>? area = null)
         {
             ClearFarmingFillingVehicleClearOut(session, keepStuckCommitAllowance: true);
             session.LastVehicleClearOutDetail = string.Empty;
@@ -1363,7 +1368,7 @@ namespace AutoTerrainDesignations
                 return 0;
             }
 
-            HashSet<Tile2i> fillingArea = BuildPendingFarmingFillingArea(session);
+            HashSet<Tile2i> fillingArea = area ?? BuildPendingFarmingFillingArea(session);
             if (fillingArea.Count == 0)
                 return 0;
 
@@ -1439,7 +1444,8 @@ namespace AutoTerrainDesignations
 
         private static int PruneAndCountVehiclesInPendingFillingArea(
             FarmingPreparationSession session,
-            out int stuckVehicles)
+            out int stuckVehicles,
+            bool checkMovement = true)
         {
             stuckVehicles = 0;
             if (session.FillingVehicleClearOutVehicles.Count == 0
@@ -1462,7 +1468,7 @@ namespace AutoTerrainDesignations
                     continue;
                 }
 
-                if (session.FillingVehicleClearOutHasMovementCheck
+                if (checkMovement && session.FillingVehicleClearOutHasMovementCheck
                     && session.FillingVehicleClearOutLastPositions.TryGetValue(vehicle, out Tile2i lastPosition)
                     && currentPosition == lastPosition)
                 {
@@ -1494,10 +1500,11 @@ namespace AutoTerrainDesignations
 
         private static void ReleaseEmptyTowerTrucksForFilling(
             IAreaManagingTower tower,
-            FarmingPreparationSession session)
+            FarmingPreparationSession session,
+            bool onlyIdle = false)
         {
             session.LastTruckAssignmentDetail = string.Empty;
-            if (!(tower is MineTower mineTower))
+            if (!(tower is MineTower mineTower) || GetTowerTruckIdlePolicy(tower) == TruckIdleBehavior.HelpDumping)
                 return;
 
             int released = 0;
@@ -1512,7 +1519,7 @@ namespace AutoTerrainDesignations
                 if (!(vehicle is Truck truck))
                     continue;
 
-                if (truck.IsDestroyed)
+                if (truck.IsDestroyed || (onlyIdle && truck.HasTrueJob))
                     continue;
 
                 if (truck.IsNotEmpty)
@@ -1524,11 +1531,16 @@ namespace AutoTerrainDesignations
                 if (session.ReleasedFillingTrucks.Contains(truck))
                     continue;
 
-                session.ReleasedFillingTrucks.Add(truck);
                 try
                 {
                     mineTower.UnassignVehicle(truck, true);
-                    released++;
+                    if (!truck.AssignedTo.HasValue)
+                    {
+                        session.ReleasedFillingTrucks.Add(truck);
+                        released++;
+                    }
+                    else
+                        failed++;
                 }
                 catch
                 {
@@ -1548,7 +1560,8 @@ namespace AutoTerrainDesignations
         private static void RestoreTowerTrucksReleasedForFilling(
             IAreaManagingTower tower,
             FarmingPreparationSession session,
-            bool reassign = false)
+            bool reassign = false,
+            bool onlyIdle = false)
         {
             if (!session.FillingTruckAssignmentsReleased && session.ReleasedFillingTrucks.Count == 0)
                 return;
@@ -1576,6 +1589,12 @@ namespace AutoTerrainDesignations
                     if (truck.AssignedTo.HasValue)
                     {
                         skipped++;
+                        continue;
+                    }
+
+                    if (onlyIdle && truck.HasTrueJob)
+                    {
+                        blocked++;
                         continue;
                     }
 
@@ -1609,6 +1628,10 @@ namespace AutoTerrainDesignations
                     session.ReleasedFillingTrucks.Clear();
                     session.FillingTruckAssignmentsReleased = false;
                 }
+                else if (onlyIdle)
+                {
+                    session.ReleasedFillingTrucks.RemoveAll(truck => truck.IsDestroyed || truck.AssignedTo.HasValue);
+                }
 
                 string blockedStr = blocked > 0 ? $", blocked={blocked}" : "";
                 session.LastTruckAssignmentDetail =
@@ -1631,8 +1654,6 @@ namespace AutoTerrainDesignations
                 return session.CachedPendingFillingArea;
 
             Stopwatch sw = Stopwatch.StartNew();
-            const int designationSize = 4;
-            const int margin = 2;
             HashSet<Tile2i> area = session.CachedPendingFillingArea;
             area.Clear();
             int queuedOrigins = 0;
@@ -1642,26 +1663,25 @@ namespace AutoTerrainDesignations
                     continue;
 
                 queuedOrigins++;
-                for (int x = originState.Origin.X - margin; x < originState.Origin.X + designationSize + margin; x++)
-                {
-                    for (int y = originState.Origin.Y - margin; y < originState.Origin.Y + designationSize + margin; y++)
-                        area.Add(new Tile2i(x, y));
-                }
+                AddFarmingClearOutOrigin(area, originState.Origin);
             }
 
             foreach (Tile2i shoulderOrigin in session.PreparationShoulderOrigins)
-            {
-                for (int x = shoulderOrigin.X - margin; x < shoulderOrigin.X + designationSize + margin; x++)
-                {
-                    for (int y = shoulderOrigin.Y - margin; y < shoulderOrigin.Y + designationSize + margin; y++)
-                        area.Add(new Tile2i(x, y));
-                }
-            }
+                AddFarmingClearOutOrigin(area, shoulderOrigin);
 
             session.PendingFillingAreaDirty = false;
             sw.Stop();
             LogFarmingPerfIfSlow(session, session.Tower, "pending fill area rebuild", sw.ElapsedMilliseconds, $"queuedOrigins={queuedOrigins}, areaTiles={area.Count}, shoulders={session.PreparationShoulderOrigins.Count}");
             return area;
+        }
+
+        private static void AddFarmingClearOutOrigin(HashSet<Tile2i> area, Tile2i origin)
+        {
+            const int designationSize = 4;
+            const int margin = 2;
+            for (int x = origin.X - margin; x < origin.X + designationSize + margin; x++)
+                for (int y = origin.Y - margin; y < origin.Y + designationSize + margin; y++)
+                    area.Add(new Tile2i(x, y));
         }
 
         private static bool TrySwitchTowerToFarmableDumpRulesForFilling(

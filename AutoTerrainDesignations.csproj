@@ -28,6 +28,13 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
     <IntermediateOutputPath>obj\ReplayLab\$(Configuration)\</IntermediateOutputPath>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="tools\AccessV2FixtureRunner\single-lane-cost.model"
+                      LogicalName="AutoTerrainDesignations.SingleLaneCost" />
+    <EmbeddedResource Include="tools\AccessV2FixtureRunner\deep-band-cost.model"
+                      LogicalName="AutoTerrainDesignations.DeepBandCost" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(EnableReplayLab)' != 'true'">
     <Compile Remove="src\Access\AccessSearchReplay.cs;src\Access\MiningReplayRecorder.cs;src\Mining\MiningReplayFacade.cs" />
   </ItemGroup>
@@ -93,6 +100,10 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
     </Reference>
     <Reference Include="UnityEngine.IMGUIModule">
       <HintPath>$(CaptainIndustryManagedPath)\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(CaptainIndustryManagedPath)\UnityEngine.UI.dll</HintPath>
       <Private>false</Private>
     </Reference>
 

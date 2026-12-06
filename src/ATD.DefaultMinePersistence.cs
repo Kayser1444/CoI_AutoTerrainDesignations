@@ -113,13 +113,13 @@ namespace AutoTerrainDesignations
 
             internal void LoadState(Dict<string, object> root)
             {
+                Enabled = DefaultMinePatches.Ready
+                    && (!root.TryGetValue("worldSettings", out object rawSettings)
+                        || rawSettings is not Dict<string, object> settings
+                        || !TryGetBool(settings, "defaultMineEnabled", out bool enabled) || enabled);
                 if (!root.TryGetValue("defaultMine", out object raw) || !(raw is Dict<string, object> state)) return;
                 if (!TryGetInt(state, "schemaVersion", out int schema) || schema != 1)
-                { s_log.Warning("Default Mine: unsupported state schema; using disabled defaults."); return; }
-                Enabled = DefaultMinePatches.Ready
-                    && root.TryGetValue("worldSettings", out object rawSettings)
-                    && rawSettings is Dict<string, object> settings
-                    && TryGetBool(settings, "defaultMineEnabled", out bool enabled) && enabled;
+                { s_log.Warning("Free excavation: skipped saved jobs from an unsupported state schema."); return; }
                 if (Enabled && state.TryGetValue("excavators", out object rawExcavators) && rawExcavators is object[] excavators)
                     foreach (object entry in excavators)
                         if (entry is Dict<string, object> record

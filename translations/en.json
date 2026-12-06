@@ -60,12 +60,16 @@
     "Hide vehicle types you do not own. Owned vehicles and this tower's queued orders remain visible."
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineLabel",
-    "Unassigned excavators excavate"
+    "AutoTerrainDesignations.FreeExcavationLabel",
+    "Free excavation"
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineTooltip",
-    "Unassigned excavators excavate terrain designations outside Mine Tower areas."
+    "AutoTerrainDesignations.FreeExcavationTooltip",
+    "Unassigned excavators work eligible designations outside mine tower areas. They request the nearest available compatible unassigned truck. Trucks deliver the load through normal storage, sorting, dumping, or surface placement and then return to the general vehicle pool."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures",
+    "ADDITIONAL FEATURES"
   ],
   [
     "AutoTerrainDesignations.LevelOff",
@@ -109,11 +113,11 @@
   ],
   [
     "AutoTerrainDesignations.DesigClearTip",
-    "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain designations in the tower's area plus only this tower's generated tree-harvest designations."
+    "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations."
   ],
   [
     "AutoTerrainDesignations.DesigClearTipWithShiftClick",
-    "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain designations in the tower's area plus only this tower's generated tree-harvest designations."
+    "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations."
   ],
   [
     "AutoTerrainDesignations.DesigOreFilterAuto",
@@ -138,6 +142,10 @@
   [
     "AutoTerrainDesignations.DumpingPriorityPassiveTooltip",
     "Only import from active exporters."
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityFarmlandTooltip",
+    "Priority is temporarily 15 due to farmland dumping in progress."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeLegacy3",
@@ -338,6 +346,34 @@
   [
     "AutoTerrainDesignations.SettingsAvoidBuildingsTooltip",
     "Avoid buildings in generated accessways and mining plans in this world. Mining cells that overlap a building or its safety perimeter are excluded. Projected terrain disturbance near buildings is also avoided."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessLabel",
+    "Hybrid access search (experimental)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessTooltip",
+    "Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in World settings. Automatic farming is unchanged."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessRefining",
+    "Refining route · Auto-accepts when finished"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStats",
+    "Cost {0:N0}   Travel {1:N0}   Landscaping {2:N0}"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessLegend",
+    "The cyan line follows the route. Yellow squares mark proposed terrain work and cleanup. Total cost also includes fixed charges."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessAccept",
+    "Accept route"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessCancel",
+    "Cancel search"
   ],
   [
     "AutoTerrainDesignations.SettingsUseWorkerThreadLabel",
@@ -748,6 +784,30 @@
     "Automates the preparation and final filling of flat level designations so their top layer becomes farmable."
   ],
   [
+    "AutoTerrainDesignations.FarmlandTool",
+    "Farmland designations"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandToolResearchDescription",
+    "Mark a flat area at your chosen height. A mine control tower prepares the ground and fills it with farmable soil."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandColors",
+    "Farmland colors"
+  ],
+  [
+    "AutoTerrainDesignations.PendingFarmlandColor",
+    "Pending farmland"
+  ],
+  [
+    "AutoTerrainDesignations.ReadyFarmlandColor",
+    "Ready farmland"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementFailed",
+    "Farm placement cancelled"
+  ],
+  [
     "AutoTerrainDesignations.FarmingToggleLabel",
     "Farmland preparation automation"
   ],
@@ -756,12 +816,24 @@
     "Prepare flat level designations for farmland by clearing unsuitable top material, then restoring the final fill orders."
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsLabel",
-    "Auto-release excavators when idle"
+    "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
+    "Idle excavator behavior"
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsTip",
-    "Automatically unassign excavators from this tower when no designation has pending excavation work, or while the tower is paused.\nExcavators are tracked and re-assigned when excavation work returns."
+    "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
+    "Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in World settings."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleParkTip",
+    "Keep excavators assigned and send them back to the tower to park when idle."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleStayPutTip",
+    "Keep assigned excavators at their current location when idle."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
+    "Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in World settings so released excavators can work outside mine tower areas."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -790,6 +862,14 @@
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease",
     "Soft release"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping",
+    "Help dumping"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip",
+    "Helps with any eligible dumping jobs within the tower area.\nIf none can take the remaining cargo, trucks look for another eligible destination and wait there after unloading.\nPros: Dumping completes faster.\nCons: Trucks may take longer to return to excavation jobs."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip",
@@ -890,5 +970,25 @@
   [
     "AutoTerrainDesignations.OrderConstructionShortcutHint",
     "Shift-Alt-click to order a new {0} for {2} at {1}"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "The farm footprint overlaps a building, conflicts with painted farmland, or exceeds the farmland limit."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "A building now occupies the farm site."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "The game did not confirm placement."
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
+    "Opens or closes the farmland designation tool"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
+    "Farmland designations"
   ]
 ]

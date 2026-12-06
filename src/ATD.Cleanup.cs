@@ -68,6 +68,13 @@ namespace AutoTerrainDesignations
 
         internal static void ClearDesignationsForTower(IAreaManagingTower tower)
         {
+            // Stop the legacy farming session first so its saved originals and
+            // temporary access work cannot restore designations after this clear.
+            RestoreFarmingPreparationForTower(tower);
+#if DEBUG
+            ClearFarmingDebugStoredDesignationsInTower(tower);
+#endif
+            ClearFarmlandDesignationsInTower(tower);
             CancelPendingPropRemovalRequestsForTower(tower);
             CaptureClearedAccesswayOrigins(tower);
             ClearDesignationsInArea(tower);

@@ -121,6 +121,7 @@ namespace AutoTerrainDesignations
         private static void ClearIdleVehicleReleaseState()
         {
             s_idleReleasedVehiclesByTower.Clear();
+            ResetIdleTruckDumping();
         }
 
         /// <summary>
@@ -629,6 +630,7 @@ namespace AutoTerrainDesignations
                 return releaseTrucks;
             return false;
         }
+
 
         private static bool ShouldRestoreVehicle(Vehicle vehicle, bool releaseExcavators, bool releaseTrucks)
             => !ShouldReleaseVehicle(vehicle, releaseExcavators, releaseTrucks);

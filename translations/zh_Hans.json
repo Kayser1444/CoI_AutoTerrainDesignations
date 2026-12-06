@@ -60,12 +60,16 @@
     "隐藏尚未拥有的车辆类型。已拥有的车辆和此塔楼排队中的订单仍会显示。"
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineLabel",
-    "未分配的挖掘机进行挖掘"
+    "AutoTerrainDesignations.FreeExcavationLabel",
+    "自由挖掘"
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineTooltip",
-    "未分配的挖掘机可处理所有矿塔区域以外的采矿标记。"
+    "AutoTerrainDesignations.FreeExcavationTooltip",
+    "未分配的挖掘机会在矿区控制塔范围外处理符合条件的指定区域，并请求距离最近、空闲且能运送该货物的未分配卡车。卡车按正常规则将货物运往仓储、分拣、倾倒或地表铺设地点，随后返回通用车队。"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures",
+    "附加功能"
   ],
   [
     "AutoTerrainDesignations.LevelOff",
@@ -109,11 +113,11 @@
   ],
   [
     "AutoTerrainDesignations.DesigClearTip",
-    "清除该塔由 ATD 生成的名称。按住 Shift 键并单击可清除塔区域内的所有地形指定。"
+    "清除此塔由 ATD 生成的地形指定和树木砍伐指定。按住 Shift 点击可清除塔范围内的所有地形和农田指定，以及为此塔生成的树木砍伐指定。"
   ],
   [
     "AutoTerrainDesignations.DesigClearTipWithShiftClick",
-    "清除该塔由 ATD 生成的名称。按住 Shift 键并单击可清除塔区域内的所有地形指定。"
+    "清除此塔由 ATD 生成的地形指定和树木砍伐指定。按住 Shift 点击可清除塔范围内的所有地形和农田指定，以及为此塔生成的树木砍伐指定。"
   ],
   [
     "AutoTerrainDesignations.DesigOreFilterAuto",
@@ -138,6 +142,10 @@
   [
     "AutoTerrainDesignations.DumpingPriorityPassiveTooltip",
     "只从主动出口导入。"
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityFarmlandTooltip",
+    "农田正在回填，优先级暂时为 15。"
   ],
   [
     "AutoTerrainDesignations.AccesswayModeLegacy3",
@@ -338,6 +346,34 @@
   [
     "AutoTerrainDesignations.SettingsAvoidBuildingsTooltip",
     "避免在这个世界中生成的通道和采矿计划中出现建筑物。与建筑物或其安全边界重叠的采矿单元被排除在外。还避免了建筑物附近的预计地形干扰。"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessLabel",
+    "混合通道搜索（实验性）"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessTooltip",
+    "使用“生成采矿区”时可预览窄道和宽道，包括 AUTO 模式。ATD 优化路线期间，可以提前接受路线或取消搜索。搜索结束时自动应用最佳路线。需要在“世界设定”中启用“使用工作线程”。自动农田整备照常运行。"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessRefining",
+    "正在优化路线 · 完成后自动接受"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStats",
+    "总成本 {0:N0}   行驶 {1:N0}   土方作业 {2:N0}"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessLegend",
+    "青色线条表示路线，黄色方格表示拟进行的土方作业和清障。总成本还包括固定费用。"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessAccept",
+    "接受路线"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessCancel",
+    "取消搜索"
   ],
   [
     "AutoTerrainDesignations.SettingsUseWorkerThreadLabel",
@@ -748,6 +784,30 @@
     "针对平整命令自动化顶层铺土，创造可耕种地块。"
   ],
   [
+    "AutoTerrainDesignations.FarmlandTool",
+    "农田指定"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandToolResearchDescription",
+    "在所选高度标记一块平坦的区域。矿区控制塔会整备地面并填入可耕作的土壤。"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandColors",
+    "农田颜色"
+  ],
+  [
+    "AutoTerrainDesignations.PendingFarmlandColor",
+    "待整备农田"
+  ],
+  [
+    "AutoTerrainDesignations.ReadyFarmlandColor",
+    "已整备农田"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementFailed",
+    "农场放置已取消"
+  ],
+  [
     "AutoTerrainDesignations.FarmingToggleLabel",
     "农地自动处理"
   ],
@@ -756,12 +816,24 @@
     "针对水平的[平整]指令，清除不可种植的顶层材料并自动请求回填以创建农地。"
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsLabel",
-    "闲置时释放挖掘机"
+    "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
+    "挖掘机空闲行为"
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsTip",
-    "在区域内无挖掘作业或矿塔暂停时，自动解除挖掘机的分配。\n当有新增挖掘工作后会自动重新分配挖掘机。"
+    "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
+    "选择已分配的挖掘机在空闲时如何等待。在“世界设定”中启用“自由挖掘”可更好地利用“软释放”。"
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleParkTip",
+    "保留挖掘机的分配，空闲时返回控制塔停放。"
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleStayPutTip",
+    "已分配的挖掘机在当前位置等待。"
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
+    "控制塔没有挖掘工作或暂停时，临时解除挖掘机的分配。工作恢复时将其重新分配给控制塔。请在“世界设定”中启用“自由挖掘”，让解除分配的挖掘机可在矿区控制塔范围外工作。"
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -790,6 +862,14 @@
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease",
     "软释放"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping",
+    "协助倾倒"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip",
+    "协助完成控制塔范围内符合条件的倾倒工作。\n如果这些工作都无法接收剩余货物，卡车会寻找其他合适的目的地，并在卸货后就地等待。\n优点：更快完成倾倒。\n缺点：卡车可能需要更长时间才能返回挖掘作业。"
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip",
@@ -890,5 +970,25 @@
   [
     "AutoTerrainDesignations.OrderConstructionShortcutHint",
     "按住 Shift-Alt 键并单击即可在 {1} 为 {2} 订购新的 {0}"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "农场占地与建筑重叠、与已划定的农田冲突，或超出农田上限。"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "农场选址现已被建筑占用。"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "游戏未确认放置。"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
+    "打开或关闭农田指定工具"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
+    "农田指定"
   ]
 ]

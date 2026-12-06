@@ -469,6 +469,7 @@ namespace AutoTerrainDesignations.Access.V2
         // Diagnostic-only hook used by the access search overlay.
         internal Action<Tile2i, int, bool, int?>? NodeExplored { get; set; }
         internal Action<AccessV2ExpansionTrace>? ExpansionTraced { get; set; }
+        private readonly Func<Tile2i, bool, int?, bool>? m_corridorContains;
         internal Action<AccessV2GroundExpansionOutcomeTrace>?
             GroundExpansionOutcomeTraced { get; set; }
         internal IReadOnlyList<AccessV2PotentialSample> PotentialSamples
@@ -518,8 +519,10 @@ namespace AutoTerrainDesignations.Access.V2
             Func<Tile2i, bool>? generatedVPrimeOriginValidator = null,
             int vehicleWidth = 5,
             AccessV2TerminalCrestEvaluator? terminalCrestEvaluator = null,
-            bool evaluateDirectGroundReplacementDominance = false)
+            bool evaluateDirectGroundReplacementDominance = false,
+            Func<Tile2i, bool, int?, bool>? corridorContains = null)
         {
+            m_corridorContains = corridorContains;
             m_boundsMin = boundsMin;
             m_boundsMax = boundsMax;
             m_startTiers = endpoints.StartTiers;
@@ -723,6 +726,15 @@ namespace AutoTerrainDesignations.Access.V2
                 int exploredHeight2 = current.GroundCenter.HasValue
                     ? exploredGroundHeight2 ?? 0
                     : current.State.Band.Lane0.Center2;
+#if ATD_REPLAY_LAB
+                if (!current.GroundCenter.HasValue && !current.IsGroundRelaunchedV)
+                {
+                    m_diagnostics.HighestInitialBand2 = Math.Max(
+                        m_diagnostics.HighestInitialBand2 ?? int.MinValue, exploredHeight2);
+                    if (exploredGroundHeight2.HasValue && Math.Abs(exploredGroundHeight2.Value - exploredHeight2) <= 2)
+                        m_diagnostics.FirstSurfaceBandVisit ??= m_visited + 1;
+                }
+#endif
                 if (!current.GroundCenter.HasValue)
                 {
                     if (current.IsGroundRelaunchedV)
@@ -1380,6 +1392,10 @@ namespace AutoTerrainDesignations.Access.V2
                     terminalFixedOrigin, sliceBudget);
             }
 
+            if (m_corridorContains?.Invoke(
+                    AccessV2PotentialField.GetCanonicalCenter(transition.Next), false,
+                    transition.Next.Band.Lane0.Center2) == false)
+                return;
             float traversalLowerBound = GetTransitionTraversalCost(
                 current.State, transition.Next);
             if (IsVBandCostKnownNoWorse(
@@ -2963,6 +2979,12 @@ namespace AutoTerrainDesignations.Access.V2
                         includeOutwardFringe:
                             m_groundGraph.IsProjectedFixedGround(ground)))
                 {
+                if (m_corridorContains != null)
+                {
+                    Tile2i center = anchor + (axis == AccessV2TravelAxis.X
+                        ? new RelTile2i(2, 4) : new RelTile2i(4, 2));
+                    if (!m_corridorContains(center, false, null)) continue;
+                }
                 Tile2i companion = AccessV2Geometry.Add(
                     anchor,
                     AccessV2BandProfile.GetLaneDirection(axis));
@@ -4089,6 +4111,10 @@ namespace AutoTerrainDesignations.Access.V2
             SearchNode node,
             bool isStartTierSeed = false)
         {
+            if (m_corridorContains?.Invoke(node.GroundCenter
+                ?? AccessV2PotentialField.GetCanonicalCenter(node.State),
+                node.GroundCenter.HasValue, node.GroundCenter.HasValue ? null : node.State.Band.Lane0.Center2) == false)
+                return false;
             if (m_activeGroundExpansionTrace != null)
             {
                 if (node.GroundCenter.HasValue)

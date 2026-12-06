@@ -60,12 +60,16 @@
     "Nascondi i tipi di veicolo che non possiedi. I veicoli posseduti e gli ordini in coda di questa torre restano visibili."
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineLabel",
-    "Gli escavatori non assegnati scavano"
+    "AutoTerrainDesignations.FreeExcavationLabel",
+    "Scavo libero"
   ],
   [
-    "AutoTerrainDesignations.SettingsDefaultMineTooltip",
-    "Gli escavatori non assegnati lavorano sulle designazioni minerarie fuori dalle aree di tutte le torri minerarie."
+    "AutoTerrainDesignations.FreeExcavationTooltip",
+    "Gli escavatori non assegnati lavorano sulle designazioni idonee fuori dalle aree delle torri minerarie. Richiedono il camion compatibile non assegnato più vicino tra quelli disponibili. I camion consegnano il carico tramite i normali lavori di stoccaggio, smistamento, scarico o pavimentazione, poi tornano alla flotta generale."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures",
+    "FUNZIONI AGGIUNTIVE"
   ],
   [
     "AutoTerrainDesignations.LevelOff",
@@ -109,11 +113,11 @@
   ],
   [
     "AutoTerrainDesignations.DesigClearTip",
-    "Cancella le designazioni generate dall'ATD di questa torre. Fai clic tenendo premuto il tasto Maiusc per cancellare tutte le designazioni del terreno nell'area della torre."
+    "Rimuove le designazioni di terreno e di taglio degli alberi generate da ATD per questa torre. Fai clic tenendo premuto Maiusc per rimuovere tutte le designazioni di terreno e agricole nell'area della torre, oltre alle designazioni di taglio generate per la torre."
   ],
   [
     "AutoTerrainDesignations.DesigClearTipWithShiftClick",
-    "Cancella le designazioni generate dall'ATD di questa torre. Fai clic tenendo premuto il tasto Maiusc per cancellare tutte le designazioni del terreno nell'area della torre."
+    "Rimuove le designazioni di terreno e di taglio degli alberi generate da ATD per questa torre. Fai clic tenendo premuto Maiusc per rimuovere tutte le designazioni di terreno e agricole nell'area della torre, oltre alle designazioni di taglio generate per la torre."
   ],
   [
     "AutoTerrainDesignations.DesigOreFilterAuto",
@@ -138,6 +142,10 @@
   [
     "AutoTerrainDesignations.DumpingPriorityPassiveTooltip",
     "Importa solo da esportatori attivi."
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityFarmlandTooltip",
+    "La priorità è temporaneamente 15 mentre si riempie il terreno agricolo."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeLegacy3",
@@ -338,6 +346,34 @@
   [
     "AutoTerrainDesignations.SettingsAvoidBuildingsTooltip",
     "Evita gli edifici negli accessi generati e nei piani minerari in questo mondo. Sono escluse le celle minerarie che si sovrappongono ad un edificio o al suo perimetro di sicurezza. Vengono evitati anche i disturbi del terreno previsti vicino agli edifici."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessLabel",
+    "Ricerca ibrida degli accessi (sperimentale)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessTooltip",
+    "Visualizza in anteprima percorsi stretti e larghi con Crea designazioni, anche in modalità AUTO. Accetta in anticipo o annulla mentre ATD migliora il percorso. Il percorso migliore viene applicato automaticamente al termine. Richiede Usa il thread di lavoro nelle Impostazioni del mondo. La preparazione automatica dei terreni agricoli prosegue come di consueto."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessRefining",
+    "Miglioramento del percorso · Accettazione automatica al termine"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStats",
+    "Costo {0:N0}   Percorrenza {1:N0}   Lavori di terra {2:N0}"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessLegend",
+    "La linea ciano indica il percorso. I quadrati gialli indicano i lavori di terra e di sgombero proposti. Il costo totale include anche i costi fissi."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessAccept",
+    "Accetta percorso"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessCancel",
+    "Annulla ricerca"
   ],
   [
     "AutoTerrainDesignations.SettingsUseWorkerThreadLabel",
@@ -748,6 +784,30 @@
     "Automatizza la preparazione e il riempimento finale delle aree pianeggianti in modo che il loro strato superiore diventi coltivabile."
   ],
   [
+    "AutoTerrainDesignations.FarmlandTool",
+    "Designazioni agricole"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandToolResearchDescription",
+    "Segna un'area pianeggiante all'altezza desiderata. Una torre mineraria prepara il terreno e lo riempie di terra coltivabile."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandColors",
+    "Colori dei terreni agricoli"
+  ],
+  [
+    "AutoTerrainDesignations.PendingFarmlandColor",
+    "Terreno agricolo in preparazione"
+  ],
+  [
+    "AutoTerrainDesignations.ReadyFarmlandColor",
+    "Terreno agricolo pronto"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementFailed",
+    "Posizionamento della fattoria annullato"
+  ],
+  [
     "AutoTerrainDesignations.FarmingToggleLabel",
     "Automazione della preparazione dei terreni agricoli"
   ],
@@ -756,12 +816,24 @@
     "Preparare le piane di livellamento dei terreni agricoli rimuovendo il materiale di copertura non idoneo, quindi ripristinare gli strati di riempimento finali."
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsLabel",
-    "Rilascio escavatori quando inattivi"
+    "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
+    "Comportamento degli escavatori inattivi"
   ],
   [
-    "AutoTerrainDesignations.FarmingIdleReleaseExcavatorsTip",
-    "Annulla automaticamente l'assegnazione degli escavatori da questa torre quando nessuna designazione ha lavori di scavo in sospeso o quando la torre è in pausa.\nGli escavatori vengono tracciati e riassegnati quando riprendono i lavori di scavo."
+    "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
+    "Scegli dove attendono gli escavatori assegnati quando sono inattivi. Il rilascio morbido funziona meglio con Scavo libero attivato nelle Impostazioni del mondo."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleParkTip",
+    "Mantiene gli escavatori assegnati e li manda a parcheggiare alla torre quando sono inattivi."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleStayPutTip",
+    "Gli escavatori assegnati attendono dove si trovano."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
+    "Rimuove temporaneamente l'assegnazione degli escavatori quando la torre non ha lavori di scavo o è in pausa. Gli escavatori vengono riassegnati quando il lavoro riprende. Attiva Scavo libero nelle Impostazioni del mondo affinché gli escavatori liberati possano lavorare fuori dalle aree delle torri minerarie."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -790,6 +862,14 @@
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease",
     "Rilascio morbido"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping",
+    "Aiuta con lo scarico"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip",
+    "Aiuta con i lavori di scarico idonei nell'area della torre.\nSe nessuno può accogliere il carico residuo, i camion cercano un'altra destinazione idonea e aspettano lì dopo aver scaricato.\nVantaggio: Lo scarico si conclude prima.\nSvantaggio: I camion potrebbero impiegare più tempo per tornare ai lavori di scavo."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip",
@@ -890,5 +970,25 @@
   [
     "AutoTerrainDesignations.OrderConstructionShortcutHint",
     "Fai clic tenendo premuto Maiusc-Alt per ordinare un nuovo {0} per {2} presso {1}"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "L’area della fattoria si sovrappone a un edificio, è in conflitto con una designazione agricola o supera il limite di terreno agricolo."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "Un edificio ora occupa il sito della fattoria."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "Il gioco non ha confermato il posizionamento."
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
+    "Apre o chiude lo strumento delle designazioni agricole"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
+    "Designazioni agricole"
   ]
 ]

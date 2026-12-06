@@ -470,7 +470,7 @@ namespace AutoTerrainDesignations
                 output.FailureReason = "AccessFixtureGate: " + fixtureFailure;
                 yield break;
             }
-            IDisposable? captureLease = AccessCaptureBackpressure.TryAcquire();
+            IDisposable? captureLease = AccessCaptureBackpressure.TryAcquire(sliceControl);
             if (captureLease == null)
             {
                 output.FailureReason = "SnapshotBusy";
@@ -2643,6 +2643,8 @@ namespace AutoTerrainDesignations
 
         internal static void SetUiRoot(UiRoot uiRoot, UiContext uiContext)
         {
+            if (!ReferenceEquals(s_uiRoot, uiRoot))
+                s_routePanel = null;
             s_uiRoot = uiRoot;
             s_uiContext = uiContext;
         }
@@ -2743,8 +2745,15 @@ namespace AutoTerrainDesignations
             bool captureOverlay = ShowExperimentalAccessSearchOverlay;
             if (captureOverlay)
                 BeginExperimentalAccessSearchOverlay();
+            AccessRouteReview? review = sliceControl?.HybridRequested == true
+                && request.RequiredWidth is 1 or 2 ? new AccessRouteReview() : null;
+            if (review != null && s_uiRoot == null)
+            {
+                CompleteWorkerFailure(request, output, "RouteReviewUnavailable");
+                yield break;
+            }
             var job = new AccessSearchWorkerJob(
-                jobId, worldGeneration, request, captureOverlay);
+                jobId, worldGeneration, request, captureOverlay, review);
             AccessSearchWorker worker = AccessSearchWorker.Shared;
             worker.SetCurrentWorld(worldGeneration);
             var overlaySamples =
@@ -2799,8 +2808,17 @@ namespace AutoTerrainDesignations
                     $"[ATD Access Worker] job={jobId} request={request.RequestId} "
                     + $"world={worldGeneration} state=submitted");
                 bool cancellationSent = false;
+                AccessSearchWorkerTerminal? terminal = null;
+                if (review != null) sliceControl!.RouteReview = review;
                 while (true)
                 {
+                    if (review != null && HasTerrainDesignationMutationSince(
+                            request.Snapshot.CaptureRevision.TerrainDesignationRevision,
+                            request.BoundsMin, request.BoundsMax))
+                    {
+                        // Never apply a plan over designations edited during refinement.
+                        sliceControl!.RequestCancellation("AccessDesignationsChanged");
+                    }
                     bool cancelled = sliceControl?.CancellationRequested == true
                         || !IsWorldGenerationActive(worldGeneration);
                     if (cancelled && !cancellationSent)
@@ -2815,23 +2833,46 @@ namespace AutoTerrainDesignations
 
                     DrainOverlay(512);
 
-                    if (worker.TryConsumeTerminal(
-                            jobId, worldGeneration,
-                            out AccessSearchWorkerTerminal? terminal)
-                        && terminal != null)
+                    if (terminal == null)
+                        worker.TryConsumeTerminal(jobId, worldGeneration, out terminal);
+                    if (review != null && !cancelled)
                     {
+                        review.Poll(terminal);
+                        if (review.Accepted != null && terminal == null && !cancellationSent)
+                        {
+                            // Stop only refinement. Keep the manager request
+                            // alive and let the worker release its workspace.
+                            cancellationSent = true;
+                            worker.Cancel(jobId, "RouteAccepted");
+                        }
+                    }
+                    if (terminal != null)
+                    {
+                        if (review != null && AtdDiagnostics.IsEnabled(AtdDiagnosticLevel.Debug))
+                        {
+                            var first = review.FirstOffer;
+                            LogExperimentalAccessDebug(FormattableString.Invariant(
+                                $"[ATD Access Hybrid] job={jobId} request={request.RequestId} width={request.RequiredWidth} budgetSeconds={request.Snapshot.Policy.SearchTimeoutSeconds} firstSource={first?.Source ?? "none"} firstMs={first?.ReadyMs:0.##} firstCost={first?.Cost:0.##}"));
+                        }
+                        if (cancelled)
+                        {
+                            CompleteWorkerFailure(request, output, "SearchCancelled");
+                            yield break;
+                        }
                         if (terminal.IsFaulted || terminal.Outcome == null)
                         {
                             LogInfo(
                                 $"[ATD Access Worker Fault] job={jobId} "
                                 + $"request={request.RequestId} "
                                 + $"fault={terminal.Fault} stack={terminal.Stack}");
-                            CompleteWorkerFailure(
-                                request, output, "WorkerJobFaulted");
-                            yield break;
+                            if (review?.Accepted == null)
+                            {
+                                CompleteWorkerFailure(request, output, "WorkerJobFaulted");
+                                yield break;
+                            }
                         }
 
-                        AccessSearchExecutionOutcome outcome = terminal.Outcome;
+                        AccessSearchExecutionOutcome outcome = review?.Accepted ?? terminal.Outcome!;
                         DrainOverlay(int.MaxValue);
                         AccessDesignationPlan? plan =
                             RecordExperimentalAccessDryRun(
@@ -2877,7 +2918,11 @@ namespace AutoTerrainDesignations
             }
             finally
             {
-                sliceControl?.ClearDisposalCancellation();
+                if (sliceControl != null)
+                {
+                    sliceControl.RouteReview = null;
+                    sliceControl.ClearDisposalCancellation();
+                }
             }
         }
 
@@ -4864,7 +4909,8 @@ namespace AutoTerrainDesignations
             List<Tile2i>? placedRampOrigins,
             HashSet<Tile2i>? reservedRampTiles,
             out Tile2i topRowTile,
-            out string failureReason)
+            out string failureReason,
+            HashSet<Tile2i>? excludedPlacementOrigins = null)
         {
             topRowTile = default;
             failureReason = string.Empty;
@@ -4882,6 +4928,11 @@ namespace AutoTerrainDesignations
             {
                 failureReason = placementPlan.IsValid
                     ? "EmptyPlan" : placementPlan.FailureReason;
+                return false;
+            }
+            if (excludedPlacementOrigins != null && placementPlan.Designations.Any(item => excludedPlacementOrigins.Contains(item.Origin)))
+            {
+                failureReason = "PlayerClearedSupportOrigin";
                 return false;
             }
 
@@ -6142,7 +6193,38 @@ namespace AutoTerrainDesignations
             string criticalFailure = string.Empty;
             var result = new ProjectedDesignationDisturbance();
             var rayTerrainHeightCache = new Dictionary<Tile2i, float>();
-            var raySurfaceCutSlopeCache = new Dictionary<Tile2i, float>();
+            // A tile can be crossed at different heights by several rays.
+            // Cache the layers, since one slope per tile loses that distinction.
+            var rayColumns = new Dictionary<Tile2i, AccessTerrainColumn>();
+            var miningCut = new MiningCutProjection(ColumnAtCut, fallbackMiningSlope);
+            float? highestRelevantTerrain = null;
+
+            AccessTerrainColumn? ColumnAtCut(Tile2i tile, float height)
+            {
+                if (terrainColumns.TryGetValue(tile, out AccessTerrainColumn captured))
+                    return captured;
+                if (height > GetRayTerrainHeight(tile) + 0.0001f)
+                    return null;
+                if (!rayColumns.TryGetValue(tile, out AccessTerrainColumn column))
+                {
+                    column = CaptureAccessTerrainColumn(terrMgr, tile);
+                    rayColumns.Add(tile, column);
+                }
+                return column;
+            }
+
+            float GetRayTerrainHeight(Tile2i tile)
+            {
+                if (terrainHeights.TryGetValue(tile, out float capturedHeight))
+                    return capturedHeight;
+                if (!rayTerrainHeightCache.TryGetValue(tile, out float height))
+                {
+                    height = terrMgr.GetHeight(tile).Value.ToFloat();
+                    rayTerrainHeightCache[tile] = height;
+                }
+                return height;
+            }
+
             Stopwatch phaseTimer = Stopwatch.StartNew();
             foreach (KeyValuePair<Tile2i, TerrainDesignation> pair in designations)
             {
@@ -6341,153 +6423,122 @@ namespace AutoTerrainDesignations
                                 : physicalTerrainMax.Y - corner.Y;
                     int positiveDirectionOffset =
                         direction.X > 0 || direction.Y > 0 ? 1 : 0;
-                    float raySlope = materialSlope;
-                    while (true)
+                    float rayHeight = plannedHeight;
+                    var pendingTiles = new List<(
+                        Tile2i Tile, float Height, bool IsSafety)>();
+                    bool resolved = false;
+                    for (int distance = 1;
+                        distance <= physicalDistance;
+                        distance++)
                     {
-                        var pendingTiles = new List<(
-                            Tile2i Tile, float Height, bool IsSafety)>();
-                        bool restartWithMoreMobileMaterial = false;
-                        bool resolved = false;
-                        for (int distance = 1;
-                            distance <= physicalDistance;
-                            distance++)
+                        if (sliceControl?.CancellationRequested == true)
                         {
-                            if (sliceControl?.CancellationRequested == true)
-                            {
-                                criticalFailure = "SearchCancelled";
-                                yield break;
-                            }
-
-                            int tileDistance = distance - positiveDirectionOffset;
-                            Tile2i tile = new Tile2i(
-                                corner.X + direction.X * tileDistance,
-                                corner.Y + direction.Y * tileDistance);
-                            float terrainSurfaceHeight = GetRayTerrainHeight(tile);
-                            if (UsesMaterialAwareMiningCut(operation)
-                                && raySlope > fallbackMiningSlope + 0.0001f
-                                && TryGetSurfaceCutSlope(tile, out float encounteredSlope)
-                                && encounteredSlope + 0.0001f < raySlope)
-                            {
-                                // Re-run from the origin using the shallower
-                                // material slope. This backtracks the ray so
-                                // newly exposed material also expands its
-                                // already-traced portion.
-                                raySlope = encounteredSlope;
-                                restartWithMoreMobileMaterial = true;
-                                if (sliceControl != null
-                                    && distance % 16 == 0
-                                    && phaseTimer.ElapsedMilliseconds
-                                        >= sliceControl.SliceBudgetMilliseconds)
-                                {
-                                    sliceControl.ReportAtomicStep(
-                                        "projection:edge-ray-material-transition");
-                                    phaseTimer.Restart();
-                                    yield return null;
-                                    phaseTimer.Restart();
-                                }
-                                break;
-                            }
-
-                            float sampledHeight = terrainSurfaceHeight;
-                            // Immutable FV rays share the same projected-ground
-                            // semantics as generated rays. An equal or stronger
-                            // same-sort surface resolves this ray; a deeper cut or
-                            // higher fill continues from that projected surface.
-                            if (result.TryGetWorkHeight(
-                                    operation, tile,
-                                    out float projectedGroundHeight))
-                                sampledHeight = operation
-                                    == AccessSideRayOperation.Cut
-                                        ? Math.Min(
-                                            sampledHeight,
-                                            projectedGroundHeight)
-                                        : Math.Max(
-                                            sampledHeight,
-                                            projectedGroundHeight);
-                            float rayHeight = operation == AccessSideRayOperation.Fill
-                                ? plannedHeight - distance * materialSlope
-                                : plannedHeight + distance * raySlope;
-                            float gap = operation == AccessSideRayOperation.Fill
-                                ? rayHeight - sampledHeight
-                                : sampledHeight - rayHeight;
-                            bool hasPassedTerrain = gap <= 0f;
-                            bool hasReachedDryCutHeight =
-                                operation != AccessSideRayOperation.Cut
-                                || rayHeight >= 1f;
-                            if (gap > 0f)
-                                pendingTiles.Add((tile, rayHeight, false));
-                            else if (!hasReachedDryCutHeight)
-                                pendingTiles.Add((tile, 0f, true));
-                            if (hasPassedTerrain && hasReachedDryCutHeight)
-                            {
-                                resolved = true;
-                                int safetyEnd = Math.Min(
-                                    physicalDistance,
-                                    distance + postTerminationSafetyMargin);
-                                for (int safetyDistance = distance;
-                                    safetyDistance <= safetyEnd;
-                                    safetyDistance++)
-                                    pendingTiles.Add((
-                                        new Tile2i(
-                                            corner.X + direction.X
-                                                * (safetyDistance - positiveDirectionOffset),
-                                            corner.Y + direction.Y
-                                                * (safetyDistance - positiveDirectionOffset)),
-                                        0f,
-                                        true));
-                                break;
-                            }
-
-                            if (sliceControl != null
-                                && distance % 16 == 0
-                                && phaseTimer.ElapsedMilliseconds
-                                    >= sliceControl.SliceBudgetMilliseconds)
-                            {
-                                sliceControl.ReportAtomicStep(
-                                    "projection:edge-ray");
-                                phaseTimer.Restart();
-                                yield return null;
-                                phaseTimer.Restart();
-                            }
-                        }
-
-                        if (restartWithMoreMobileMaterial)
-                            continue;
-                        if (!resolved)
-                        {
-                            criticalFailure =
-                                "ProjectedRayUnresolvedAtMapEdge:" + operation
-                                + "@(" + corner.X.ToString(CultureInfo.InvariantCulture)
-                                + "," + corner.Y.ToString(CultureInfo.InvariantCulture) + ")"
-                                + " dir=(" + direction.X.ToString(CultureInfo.InvariantCulture)
-                                + "," + direction.Y.ToString(CultureInfo.InvariantCulture) + ")";
+                            criticalFailure = "SearchCancelled";
                             yield break;
                         }
 
-                        int committed = 0;
-                        foreach (var pending in pendingTiles)
+                        int tileDistance = distance - positiveDirectionOffset;
+                        Tile2i tile = new Tile2i(
+                            corner.X + direction.X * tileDistance,
+                            corner.Y + direction.Y * tileDistance);
+                        float sampledHeight = GetRayTerrainHeight(tile);
+                        // Immutable FV rays share the same projected-ground
+                        // semantics as generated rays. An equal or stronger
+                        // same-sort surface resolves this ray; a deeper cut or
+                        // higher fill continues from that projected surface.
+                        if (result.TryGetWorkHeight(
+                                operation, tile,
+                                out float projectedGroundHeight))
+                            sampledHeight = operation
+                                == AccessSideRayOperation.Cut
+                                    ? Math.Min(
+                                        sampledHeight,
+                                        projectedGroundHeight)
+                                    : Math.Max(
+                                        sampledHeight,
+                                        projectedGroundHeight);
+                        if (UsesMaterialAwareMiningCut(operation))
+                            rayHeight = miningCut.Advance(tile, rayHeight);
+                        else
+                            rayHeight = operation == AccessSideRayOperation.Fill
+                                ? plannedHeight - distance * materialSlope
+                                : plannedHeight + distance * materialSlope;
+                        float gap = operation == AccessSideRayOperation.Fill
+                            ? rayHeight - sampledHeight
+                            : sampledHeight - rayHeight;
+                        bool hasPassedTerrain = gap <= 0f;
+                        bool hasReachedDryCutHeight =
+                            operation != AccessSideRayOperation.Cut
+                            || rayHeight >= 1f;
+                        if (gap > 0f)
+                            pendingTiles.Add((tile, rayHeight, false));
+                        else if (!hasReachedDryCutHeight)
+                            pendingTiles.Add((tile, 0f, true));
+                        if (hasPassedTerrain && hasReachedDryCutHeight)
                         {
-                            if (pending.IsSafety)
-                                AddSafety(operation, pending.Tile);
-                            else
-                                AddProjected(
-                                    operation, pending.Tile, pending.Height);
-                            committed++;
-                            if (sliceControl != null
-                                && committed % 64 == 0
-                                && phaseTimer.ElapsedMilliseconds
-                                    >= sliceControl.SliceBudgetMilliseconds)
-                            {
-                                sliceControl.ReportAtomicStep(
-                                    "projection:edge-ray-commit");
-                                phaseTimer.Restart();
-                                yield return null;
-                                phaseTimer.Restart();
-                            }
+                            resolved = true;
+                            int safetyEnd = Math.Min(
+                                physicalDistance,
+                                distance + postTerminationSafetyMargin);
+                            for (int safetyDistance = distance;
+                                safetyDistance <= safetyEnd;
+                                safetyDistance++)
+                                pendingTiles.Add((
+                                    new Tile2i(
+                                        corner.X + direction.X
+                                            * (safetyDistance - positiveDirectionOffset),
+                                        corner.Y + direction.Y
+                                            * (safetyDistance - positiveDirectionOffset)),
+                                    0f,
+                                    true));
+                            break;
                         }
+
+                        if (sliceControl != null
+                            && distance % 16 == 0
+                            && phaseTimer.ElapsedMilliseconds
+                                >= sliceControl.SliceBudgetMilliseconds)
+                        {
+                            sliceControl.ReportAtomicStep(
+                                "projection:edge-ray");
+                            phaseTimer.Restart();
+                            yield return null;
+                            phaseTimer.Restart();
+                        }
+                    }
+
+                    if (!resolved)
+                    {
+                        criticalFailure =
+                            "ProjectedRayUnresolvedAtMapEdge:" + operation
+                            + "@(" + corner.X.ToString(CultureInfo.InvariantCulture)
+                            + "," + corner.Y.ToString(CultureInfo.InvariantCulture) + ")"
+                            + " dir=(" + direction.X.ToString(CultureInfo.InvariantCulture)
+                            + "," + direction.Y.ToString(CultureInfo.InvariantCulture) + ")";
                         yield break;
                     }
 
+                    int committed = 0;
+                    foreach (var pending in pendingTiles)
+                    {
+                        if (pending.IsSafety)
+                            AddSafety(operation, pending.Tile);
+                        else
+                            AddProjected(
+                                operation, pending.Tile, pending.Height);
+                        committed++;
+                        if (sliceControl != null
+                            && committed % 64 == 0
+                            && phaseTimer.ElapsedMilliseconds
+                                >= sliceControl.SliceBudgetMilliseconds)
+                        {
+                            sliceControl.ReportAtomicStep(
+                                "projection:edge-ray-commit");
+                            phaseTimer.Restart();
+                            yield return null;
+                            phaseTimer.Restart();
+                        }
+                    }
                 }
 
                 IEnumerator TraceOutsideCorner(
@@ -6529,8 +6580,7 @@ namespace AutoTerrainDesignations
                     if (firstX > lastX || firstY > lastY)
                         yield break;
 
-                    if (UsesMaterialAwareMiningCut(operation)
-                        && materialSlope > fallbackMiningSlope + 0.0001f)
+                    if (UsesMaterialAwareMiningCut(operation))
                     {
                         int firstDx = (firstX - corner.X) * outwardX
                             + (outwardX > 0 ? 1 : 0);
@@ -6544,55 +6594,57 @@ namespace AutoTerrainDesignations
                         int maxDx = Math.Max(firstDx, lastDx);
                         int minDy = Math.Min(firstDy, lastDy);
                         int maxDy = Math.Max(firstDy, lastDy);
-                        var previousRaySlopes = new float[maxDx + 1];
-                        var currentRaySlopes = new float[maxDx + 1];
+                        // Include the clearance halo. Scan once per projection, without
+                        // retaining full columns or heights for a sparse/overlay domain.
+                        if (!highestRelevantTerrain.HasValue)
+                        {
+                            float highest = float.MinValue;
+                            for (int y = scanMinY; y <= scanMaxY; y++)
+                            {
+                                for (int x = scanMinX; x <= scanMaxX; x++)
+                                {
+                                    var sample = new Tile2i(x, y);
+                                    if (!terrainHeights.TryGetValue(sample, out float elevation))
+                                        elevation = terrMgr.GetHeight(sample).Value.ToFloat();
+                                    highest = Math.Max(highest, elevation);
+                                }
+                                if (sliceControl != null && phaseTimer.ElapsedMilliseconds
+                                        >= sliceControl.SliceBudgetMilliseconds)
+                                {
+                                    if (sliceControl.CancellationRequested)
+                                        yield break;
+                                    sliceControl.ReportAtomicStep("projection:height-limit");
+                                    yield return null;
+                                    phaseTimer.Restart();
+                                }
+                            }
+                            highestRelevantTerrain = highest;
+                        }
+                        int reach = miningCut.MaximumReach(
+                            plannedHeight, highestRelevantTerrain.Value);
+                        if (minDx > reach || minDy > reach)
+                            yield break;
+                        maxDx = Math.Min(maxDx, reach);
+                        maxDy = Math.Min(maxDy, reach);
+                        var previousHeights = new float[maxDx + 1];
+                        var currentHeights = new float[maxDx + 1];
                         for (int dy = 1; dy <= maxDy; dy++)
                         {
                             for (int dx = 1; dx <= maxDx; dx++)
                             {
-                                float predecessorSlope = materialSlope;
-                                if (dx > 1 && dy > 1)
-                                    predecessorSlope = previousRaySlopes[dx - 1];
-                                else if (dx > 1)
-                                    predecessorSlope = currentRaySlopes[dx - 1];
-                                else if (dy > 1)
-                                    predecessorSlope = previousRaySlopes[dx];
+                                Tile2i tile = new Tile2i(
+                                    corner.X + outwardX
+                                        * (dx - (outwardX > 0 ? 1 : 0)),
+                                    corner.Y + outwardY
+                                        * (dy - (outwardY > 0 ? 1 : 0)));
+                                float projectedHeight = miningCut.AdvanceCorner(
+                                    tile, dx, dy, plannedHeight,
+                                    previousHeights, currentHeights);
+                                currentHeights[dx] = projectedHeight;
 
-                                float raySlope = predecessorSlope;
-                                if (raySlope > fallbackMiningSlope + 0.0001f)
-                                {
-                                    Tile2i rayTile = new Tile2i(
-                                        corner.X + outwardX
-                                            * (dx - (outwardX > 0 ? 1 : 0)),
-                                        corner.Y + outwardY
-                                            * (dy - (outwardY > 0 ? 1 : 0)));
-                                    if (TryGetSurfaceCutSlope(
-                                            rayTile, out float encounteredSlope)
-                                        && encounteredSlope < raySlope)
-                                        raySlope = encounteredSlope;
-                                }
-                                currentRaySlopes[dx] = raySlope;
-
-                                if (dx >= minDx && dx <= maxDx
-                                    && dy >= minDy && dy <= maxDy)
-                                {
-                                    Tile2i tile = new Tile2i(
-                                        corner.X + outwardX
-                                            * (dx - (outwardX > 0 ? 1 : 0)),
-                                        corner.Y + outwardY
-                                            * (dy - (outwardY > 0 ? 1 : 0)));
-                                    float slopeDistance = Math.Max(dx, dy)
-                                        + Math.Min(dx, dy) * 0.41421356f;
-                                    float sampledHeight = GetRayTerrainHeight(tile);
-                                    float projectedHeight = plannedHeight
-                                        + slopeDistance * raySlope;
-                                    float gap = sampledHeight - projectedHeight;
-                                    if (gap > 0f)
-                                        AddProjected(
-                                            AccessSideRayOperation.Cut,
-                                            tile,
-                                            projectedHeight);
-                                }
+                                if (dx >= minDx && dy >= minDy
+                                    && GetRayTerrainHeight(tile) > projectedHeight)
+                                    AddProjected(operation, tile, projectedHeight);
 
                                 if (sliceControl != null
                                     && phaseTimer.ElapsedMilliseconds
@@ -6607,9 +6659,9 @@ namespace AutoTerrainDesignations
                                     phaseTimer.Restart();
                                 }
                             }
-                            float[] previous = previousRaySlopes;
-                            previousRaySlopes = currentRaySlopes;
-                            currentRaySlopes = previous;
+                            float[] previous = previousHeights;
+                            previousHeights = currentHeights;
+                            currentHeights = previous;
                         }
                         yield break;
                     }
@@ -6666,49 +6718,6 @@ namespace AutoTerrainDesignations
                     AccessSideRayOperation operation)
                     => workOperation == AccessHandoffOperation.Mining
                         && operation == AccessSideRayOperation.Cut;
-
-                bool TryGetSurfaceCutSlope(
-                    Tile2i tile,
-                    out float slope)
-                {
-                    if (raySurfaceCutSlopeCache.TryGetValue(tile, out slope))
-                        return slope > 0f;
-
-                    float terrainSurfaceHeight = GetRayTerrainHeight(tile);
-                    if (terrainColumns.TryGetValue(tile, out AccessTerrainColumn column)
-                        && column.TryGetNormalSlopeAt(
-                            terrainSurfaceHeight, out slope, out _)
-                        && slope > 0f)
-                    {
-                        raySurfaceCutSlopeCache[tile] = slope;
-                        return true;
-                    }
-
-                    TerrainLayerEnumerator layers = terrMgr.EnumerateLayers(
-                        terrMgr.GetTileIndex(tile));
-                    if (layers.MoveNext())
-                    {
-                        TerrainMaterialProto material =
-                            layers.Current.SlimId.ToFull(terrMgr);
-                        slope = GetCutMaterialSlope(material);
-                    }
-                    else
-                        slope = 0f;
-                    raySurfaceCutSlopeCache[tile] = slope;
-                    return slope > 0f;
-                }
-
-                float GetRayTerrainHeight(Tile2i tile)
-                {
-                    if (terrainHeights.TryGetValue(tile, out float capturedHeight))
-                        return capturedHeight;
-                    if (!rayTerrainHeightCache.TryGetValue(tile, out float height))
-                    {
-                        height = terrMgr.GetHeight(tile).Value.ToFloat();
-                        rayTerrainHeightCache[tile] = height;
-                    }
-                    return height;
-                }
 
                 bool TryResolveCornerRay(
                     Tile2i corner,

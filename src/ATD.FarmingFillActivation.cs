@@ -111,6 +111,7 @@ namespace AutoTerrainDesignations
 
             Dictionary<Tile2i, int> futureRimTargets = CollectFarmingRimAlignmentCandidates(
                 session,
+                session.Origins.ToDictionary(cell => cell.Key, cell => cell.Value.TargetHeight),
                 terrMgr,
                 includeExistingDumpingDesignations: false,
                 requireHeightCriteria: false);
@@ -262,6 +263,7 @@ namespace AutoTerrainDesignations
             session.RimAlignmentOrigins.Clear();
             Dictionary<Tile2i, int> rimTargets = CollectFarmingRimAlignmentCandidates(
                 session,
+                session.Origins.ToDictionary(cell => cell.Key, cell => cell.Value.TargetHeight),
                 terrMgr,
                 includeExistingDumpingDesignations: true,
                 requireHeightCriteria: true);
@@ -290,16 +292,17 @@ namespace AutoTerrainDesignations
         }
 
         private static Dictionary<Tile2i, int> CollectFarmingRimAlignmentCandidates(
-            FarmingPreparationSession session,
+            FarmingPreparationSession? session,
+            IReadOnlyDictionary<Tile2i, int> footprint,
             TerrainManager terrMgr,
             bool includeExistingDumpingDesignations,
-            bool requireHeightCriteria)
+            bool requireHeightCriteria,
+            Func<Tile2i, bool>? canUseOrigin = null)
         {
             var rimTargets = new Dictionary<Tile2i, int>();
             if (s_desigManager == null)
                 return rimTargets;
 
-            HashSet<Tile2i> originSet = new HashSet<Tile2i>(session.Origins.Keys);
             var otherSessionOrigins = new HashSet<Tile2i>();
             foreach (FarmingPreparationSession otherSession in s_farmingPreparationSessions.Values)
             {
@@ -313,21 +316,20 @@ namespace AutoTerrainDesignations
             int[] dx = { -4, 4, 0, 0 };
             int[] dy = {  0, 0, -4, 4 };
 
-            foreach (KeyValuePair<Tile2i, FarmingOriginSession> kvp in session.Origins)
+            bool CanInclude(Tile2i origin) => !footprint.ContainsKey(origin) && rimSeen.Add(origin)
+                && !otherSessionOrigins.Contains(origin)
+                && ShouldIncludeFarmingRimCandidate(origin, terrMgr, includeExistingDumpingDesignations)
+                && (canUseOrigin == null || canUseOrigin(origin));
+
+            foreach (var cell in footprint)
             {
-                Tile2i origin = kvp.Key;
-                int targetHeight = kvp.Value.TargetHeight;
+                Tile2i origin = cell.Key;
+                int targetHeight = cell.Value;
 
                 for (int d = 0; d < 4; d++)
                 {
                     Tile2i rimOrigin = new Tile2i(origin.X + dx[d], origin.Y + dy[d]);
-                    if (originSet.Contains(rimOrigin) || !rimSeen.Add(rimOrigin))
-                        continue;
-
-                    if (!ShouldIncludeFarmingRimCandidate(rimOrigin, terrMgr, includeExistingDumpingDesignations))
-                        continue;
-
-                    if (otherSessionOrigins.Contains(rimOrigin))
+                    if (!CanInclude(rimOrigin))
                         continue;
 
                     if (!requireHeightCriteria
@@ -338,10 +340,10 @@ namespace AutoTerrainDesignations
             }
 
             int[,] cornerDirPairs = { { 0, 2 }, { 1, 2 }, { 0, 3 }, { 1, 3 } };
-            foreach (KeyValuePair<Tile2i, FarmingOriginSession> kvp in session.Origins)
+            foreach (var cell in footprint)
             {
-                Tile2i origin = kvp.Key;
-                int targetHeight = kvp.Value.TargetHeight;
+                Tile2i origin = cell.Key;
+                int targetHeight = cell.Value;
 
                 for (int c = 0; c < 4; c++)
                 {
@@ -350,18 +352,12 @@ namespace AutoTerrainDesignations
                     int dxc = dx[xi];
                     int dyc = dy[yi];
                     Tile2i cornerRim = new Tile2i(origin.X + dxc, origin.Y + dyc);
-                    if (originSet.Contains(cornerRim) || !rimSeen.Add(cornerRim))
+                    if (!CanInclude(cornerRim))
                         continue;
 
                     Tile2i cardinalX = new Tile2i(origin.X + dxc, origin.Y);
                     Tile2i cardinalY = new Tile2i(origin.X, origin.Y + dyc);
                     if (!rimTargets.ContainsKey(cardinalX) || !rimTargets.ContainsKey(cardinalY))
-                        continue;
-
-                    if (!ShouldIncludeFarmingRimCandidate(cornerRim, terrMgr, includeExistingDumpingDesignations))
-                        continue;
-
-                    if (otherSessionOrigins.Contains(cornerRim))
                         continue;
 
                     if (!requireHeightCriteria

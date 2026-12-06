@@ -1,229 +1,301 @@
 {
   "mod": "AutoTerrainDesignations",
   "source_file": "src\\ATD.Localization.cs",
-  "total_keys": 210,
+  "total_keys": 246,
   "skip_keys": [
-    "dtk.mod.name",
-    "dtk.rate_limit.items_per_min",
-    "dtk.settings.language.hybrid",
-    "dtk.settings.language.local",
-    "dtk.settings.number_format.auto"
+    "DesignerToolkit.ModName",
+    "DesignerToolkit.RateLimitItemsPerMin",
+    "DesignerToolkit.SettingsLanguageHybrid",
+    "DesignerToolkit.SettingsLanguageLocal",
+    "DesignerToolkit.SettingsNumberFormatAuto"
   ],
   "keys": {
-    "panel.designations.max_layers.tooltip": {
-      "en": "Maximum layers to excavate from the surface. (∞ = no limit.)",
-      "context": "Tooltip for the max layers setting.",
-      "de": "Maximale Anzahl von Schichten, die von der Oberfläche abgetragen werden. (∞ = keine Begrenzung.)",
-      "es": "Capas máximas a excavar desde la superficie. (∞ = sin límite).",
-      "it": "Numero massimo di strati da scavare dalla superficie. (∞ = nessun limite.)",
-      "pt": "Máximo de camadas para escavar a partir da superfície. (∞ = sem limite.)",
-      "ru": "Максимальное количество слоёв для выемки от поверхности. При зажатой клавише «Shift», щёлчок переключит 5 слоёв (+/-), а при зажатой клавише «Ctrl», щёлчок переключит 10 слоёв (+/-).<br>(∞ = без ограничений.)",
-      "sv": "Maximalt antal lager att gräva ut från ytan. (∞ = ingen gräns.)",
-      "zh": "从地表开始计算的最大挖掘层数。(∞ = 无限制)",
-      "references": {
-        "de": {
-          "No limit": "Keine Begrenzung",
-          "Layers": "Ebenen"
-        },
-        "es": {
-          "No limit": "Sin límite",
-          "Layers": "Capas",
-          "Limit": "Límite"
-        },
-        "it": {
-          "No limit": "Nessun limite",
-          "Layers": "Livelli",
-          "Limit": "max"
-        },
-        "pt": {
-          "No limit": "Sem limite",
-          "Layers": "Camadas",
-          "Limit": "Limite"
-        },
-        "ru": {
-          "No limit": "Не ограничено",
-          "Layers": "Отображение",
-          "Limit": "Ограничить"
-        },
-        "sv": {
-          "No limit": "Ingen begränsning",
-          "Layers": "Översikt",
-          "Limit": "Gräns"
-        },
-        "zh": {
-          "No limit": "无限制",
-          "Layers": "资源层",
-          "Limit": "上限"
-        }
-      }
+    "AutoTerrainDesignations.FreeExcavationLabel": {
+      "en": "Free excavation",
+      "context": "World setting for automatic excavation outside mine tower areas.",
+      "de": "Freies Ausheben",
+      "es": "Excavación libre",
+      "it": "Scavo libero",
+      "pt": "Escavação livre",
+      "ru": "Свободная выемка грунта",
+      "sv": "Fri schaktning",
+      "zh": "自由挖掘"
     },
-    "panel.designations.elevation_limit.tooltip": {
-      "en": "Maximum (absolute) excavation depth (-∞ = no limit.)",
-      "context": "Tooltip for the elevation limit setting.",
-      "de": "Maximale (absolute) Abbauhöhe (-∞ = keine Begrenzung.)",
-      "es": "Profundidad máxima (absoluta) de excavación (-∞ = sin límite).",
-      "it": "Profondità massima (assoluta) di scavo (-∞ = senza limiti)",
-      "pt": "Profundidade máxima (absoluta) de escavação (-∞ = sem limite.)",
-      "ru": "Максимальная (абсолютная) глубина выемки. При зажатой клавише «Shift», щёлчок переключит 5 слоёв (+/-), а при зажатой клавише «Ctrl», щёлчок переключит 10 слоёв (+/-).<br>(-∞ = без ограничений.)",
-      "sv": "Maximal (absolut) grävnivå (-∞ = ingen gräns.)",
-      "zh": "最大(绝对)挖掘深度。(-∞ = 无限制)",
-      "references": {
-        "de": {
-          "No limit": "Keine Begrenzung"
-        },
-        "es": {
-          "No limit": "Sin límite",
-          "Limit": "Límite"
-        },
-        "it": {
-          "No limit": "Nessun limite",
-          "Limit": "max"
-        },
-        "pt": {
-          "No limit": "Sem limite",
-          "Limit": "Limite"
-        },
-        "ru": {
-          "No limit": "Не ограничено",
-          "Limit": "Ограничить"
-        },
-        "sv": {
-          "No limit": "Ingen begränsning",
-          "Limit": "Gräns"
-        },
-        "zh": {
-          "No limit": "无限制",
-          "Limit": "上限"
-        }
-      }
+    "AutoTerrainDesignations.FreeExcavationTooltip": {
+      "en": "Unassigned excavators work eligible designations outside mine tower areas. They request the nearest available compatible unassigned truck. Trucks deliver the load through normal storage, sorting, dumping, or surface placement and then return to the general vehicle pool.",
+      "context": "World setting tooltip for free excavation and its truck jobs.",
+      "de": "Nicht zugewiesene Bagger bearbeiten geeignete Gebiete außerhalb der Bereiche von Bergbautürmen. Sie fordern den nächsten verfügbaren, geeigneten und nicht zugewiesenen Lkw an. Lkw liefern die Ladung über die normalen Lager-, Sortier-, Kipp- oder Oberflächenaufträge ab und kehren dann in den allgemeinen Fahrzeugpool zurück.",
+      "es": "Las excavadoras sin asignar trabajan en designaciones aptas fuera de las áreas de las torres mineras. Solicitan el camión compatible sin asignar más cercano que esté disponible. Los camiones descargan en almacenes, plantas de clasificación, zonas de vertido o trabajos de pavimentación según las reglas habituales y luego vuelven a la flota general.",
+      "it": "Gli escavatori non assegnati lavorano sulle designazioni idonee fuori dalle aree delle torri minerarie. Richiedono il camion compatibile non assegnato più vicino tra quelli disponibili. I camion consegnano il carico tramite i normali lavori di stoccaggio, smistamento, scarico o pavimentazione, poi tornano alla flotta generale.",
+      "pt": "Escavadeiras sem atribuição trabalham em designações adequadas fora das áreas das torres de mineração. Elas solicitam o caminhão compatível sem atribuição mais próximo que esteja disponível. Os caminhões entregam a carga pelos fluxos normais de armazenamento, triagem, descarte ou pavimentação e voltam à frota geral.",
+      "ru": "Неназначенные экскаваторы работают на подходящей разметке вне зон горных вышек. Они запрашивают ближайший свободный неназначенный грузовик, который может принять груз. Грузовики выполняют обычные задания по доставке на склады, сортировке, отсыпке или укладке покрытия, затем возвращаются в общий парк.",
+      "sv": "Otilldelade grävmaskiner arbetar på lämpliga markanvisningar utanför gruvtornens områden. De begär närmaste lediga otilldelade lastbil som kan ta lasten. Lastbilen levererar lasten till lager, sortering, tippning eller ytbeläggning enligt vanliga regler och återgår sedan till den gemensamma fordonsflottan.",
+      "zh": "未分配的挖掘机会在矿区控制塔范围外处理符合条件的指定区域，并请求距离最近、空闲且能运送该货物的未分配卡车。卡车按正常规则将货物运往仓储、分拣、倾倒或地表铺设地点，随后返回通用车队。"
     },
-    "panel.designations.ore_purity.tooltip": {
-      "en": "How strictly the scan filters terrain columns for ore quality. This does not predict the material mix excavators will produce.\nOff: include all tiles, dig to full depth.\nLow: exclude very sparse tiles, trim thin trailing ore at the bottom.\nMed: moderate quality — skip tiles with heavy overburden or little ore.\nHigh: only rich tiles with a clean ore column.\nMax: apply the strictest overburden, depth, and ore-density filters.",
-      "context": "Tooltip for the ore purity setting.",
-      "de": "Wie streng der Scan Geländesäulen nach Erzgehalt filtert. Dies sagt nicht voraus, welches Materialgemisch die Bagger fördern werden.\nAus: alle Felder einbeziehen, bis zur vollen Tiefe graben.\nNiedrig: sehr spärliche Felder ausschließen, dünne Erzreste am unteren Rand abschneiden.\nMittel: mäßiger Gehalt — Felder mit starker Deckschicht oder wenig Erz überspringen.\nHoch: nur reiche Felder mit sauberer Erzsäule.\nMax: die strengsten Filter für Deckschicht, Tiefe und Erzdichte anwenden.",
-      "es": "Con qué rigor filtra el escaneo las columnas de terreno según la calidad del mineral. No predice la mezcla de materiales que producirán las excavadoras.\nDesactivado: incluye todas las casillas y excava hasta la profundidad completa.\nBajo: excluye casillas con muy poco mineral y recorta las vetas finas restantes en el fondo.\nMedio: calidad moderada — omite casillas con mucha sobrecarga o poco mineral.\nAlto: solo casillas ricas con una columna de mineral limpia.\nMáx.: aplica los filtros más estrictos de sobrecarga, profundidad y densidad del mineral.",
-      "it": "Quanto rigorosamente la scansione filtra le colonne di terreno in base alla qualità del minerale. Non prevede la miscela di materiali che gli escavatori produrranno.\nOff: include tutte le caselle e scava fino alla profondità massima.\nBasso: esclude le caselle con pochissimo minerale ed elimina le sottili strisce di minerale sul fondo.\nMedio: qualità moderata — salta le caselle con molto materiale di copertura o poco minerale.\nAlto: solo caselle ricche con una colonna di minerale pulita.\nMassimo: applica i filtri più rigorosi per materiale di copertura, profondità e densità del minerale.",
-      "pt": "Com que rigor a varredura filtra as colunas de terreno pela qualidade do minério. Isso não prevê a mistura de materiais que as escavadeiras produzirão.\nDesligado: inclui todos os quadrados e escava até a profundidade total.\nBaixo: exclui quadrados com pouquíssimo minério e apara os veios finos restantes no fundo.\nMédio: qualidade moderada — pula quadrados com muita cobertura ou pouco minério.\nAlto: apenas quadrados ricos com uma coluna de minério limpa.\nMáx.: aplica os filtros mais rigorosos de cobertura, profundidade e densidade do minério.",
-      "ru": "Насколько строго сканирование фильтрует столбцы грунта по качеству руды. Это не предсказывает состав материалов, которые добудут экскаваторы.\nОтключено: включать все клетки, копать на полную глубину.\nНизкое: исключать клетки с очень малым количеством руды, обрезать тонкие остатки руды снизу.\nСреднее: умеренное качество — пропускать клетки с большим слоем пустой породы или малым количеством руды.\nВысокое: только богатые клетки с чистым рудным столбом.\nМаксимум: применять самые строгие фильтры по слою пустой породы, глубине и плотности руды.",
-      "sv": "Hur strikt skanningen filtrerar terrängkolumner efter malmhalt. Detta förutsäger inte vilken materialblandning grävmaskinerna kommer att producera.\nAv: inkludera alla rutor, gräv till fullt djup.\nLåg: uteslut mycket glesa rutor, trimma tunna malmrester längst ned.\nMedel: måttlig halt — hoppa över rutor med mycket överlagring eller lite malm.\nHög: endast rika rutor med en ren malmkolumn.\nMax: tillämpa de striktaste filtren för överlagring, djup och malmdensitet.",
-      "zh": "扫描时根据矿石品质筛选地形柱的严格程度。此设置不预测挖掘机将产出的材料混合比例。\n关闭：包括所有地格，挖掘至完整深度。\n低：排除矿石极少的地格，裁去底部残留的薄矿层。\n中：中等品质 — 跳过覆盖层较厚或矿石较少的地格。\n高：仅保留矿石丰富且矿柱干净的地格。\n最大：对覆盖层、深度和矿石密度应用最严格的筛选。",
-      "references": {
-        "de": {
-          "All": "Alle",
-          "Off": "Aus",
-          "Excavator": "Bagger",
-          "High": "Hoch",
-          "Low": "Niedrig",
-          "AND": "UND",
-          "Skip": "Überspringen",
-          "Max": "Maximum",
-          "Full": "Voll",
-          "tiles": "Felder"
-        },
-        "es": {
-          "All": "Todos",
-          "Off": "Apagado",
-          "Excavator": "Excavadora",
-          "High": "Alto",
-          "Low": "Bajo",
-          "AND": "Y",
-          "Max": "Máximo",
-          "Skip": "Saltar",
-          "Full": "Lleno",
-          "tiles": "casillas"
-        },
-        "it": {
-          "All": "Tutti",
-          "Excavator": "Escavatore",
-          "High": "Alta",
-          "Low": "Bassa",
-          "AND": "E",
-          "Off": "Disattivo",
-          "Skip": "Salta",
-          "Full": "Pieno",
-          "tiles": "caselle"
-        },
-        "pt": {
-          "All": "Todos",
-          "Off": "Desligado",
-          "Excavator": "Escavadeira grande",
-          "High": "Alto",
-          "Low": "Baixo",
-          "AND": "E",
-          "Max": "Máx",
-          "Skip": "Pular",
-          "Full": "Cheio",
-          "tiles": "quadrados"
-        },
-        "ru": {
-          "All": "Все",
-          "Off": "Отключено",
-          "Excavator": "Экскаватор",
-          "High": "Высокая",
-          "Low": "Низкая",
-          "AND": "И",
-          "Max": "Всё время",
-          "Skip": "Пропустить",
-          "Full": "Полный",
-          "tiles": "плиток"
-        },
-        "sv": {
-          "All": "Alla",
-          "Off": "Av",
-          "Excavator": "Grävmaskin",
-          "High": "Hög",
-          "Low": "Låg",
-          "AND": "OCH",
-          "Skip": "Hoppa över",
-          "tiles": "rutor"
-        },
-        "zh": {
-          "All": "所有",
-          "Off": "关闭",
-          "Excavator": "挖掘机",
-          "High": "高",
-          "Low": "低",
-          "Max": "最大",
-          "Skip": "跳过",
-          "Full": "满载",
-          "tiles": "格"
-        }
-      }
+    "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures": {
+      "en": "ADDITIONAL FEATURES",
+      "context": "Settings section heading for optional gameplay features.",
+      "de": "ZUSÄTZLICHE FUNKTIONEN",
+      "es": "FUNCIONES ADICIONALES",
+      "it": "FUNZIONI AGGIUNTIVE",
+      "pt": "RECURSOS ADICIONAIS",
+      "ru": "ДОПОЛНИТЕЛЬНЫЕ ВОЗМОЖНОСТИ",
+      "sv": "YTTERLIGARE FUNKTIONER",
+      "zh": "附加功能"
     },
-    "panel.ore.prompt_scan": {
-      "en": "Press ↺ to scan ore composition.",
-      "context": "Prompt shown before a scan is run.",
-      "de": "↺ drücken, um die Erzzusammensetzung zu scannen.",
-      "es": "Pulsa ↺ para escanear la composición del mineral.",
-      "it": "Premi ↺ per analizzare la composizione del minerale.",
-      "pt": "Pressione ↺ para escanear a composição do minério.",
-      "ru": "Нажмите ↺, чтобы просканировать состав руды.",
-      "sv": "Tryck ↺ för att skanna malmsammansättning.",
-      "zh": "按下 ↺ 以分析矿石组成。",
-      "references": {
-        "de": {
-          "Composition": "Zusammensetzung"
-        },
-        "es": {
-          "Composition": "Composición"
-        },
-        "it": {
-          "Composition": "Composizione"
-        },
-        "pt": {
-          "Composition": "Composição"
-        },
-        "ru": {
-          "Composition": "Состав"
-        },
-        "sv": {
-          "Composition": "Komposition"
-        },
-        "zh": {
-          "Composition": "成分"
-        }
-      }
+    "AutoTerrainDesignations.DesigClearTip": {
+      "en": "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations.",
+      "context": "Tooltip on the Clear button.",
+      "de": "Entfernt Gelände- und Baumfällgebiete, die ATD für diesen Turm erstellt hat. Mit Umschalt-Klick werden alle Gelände- und Ackerbaugebiete im Turmbereich sowie die für diesen Turm erstellten Baumfällgebiete entfernt.",
+      "es": "Elimina las designaciones de terreno y de tala que ATD generó para esta torre. Haz clic con Mayús para eliminar todas las designaciones de terreno y de cultivo del área de la torre, además de las designaciones de tala que generó para ella.",
+      "it": "Rimuove le designazioni di terreno e di taglio degli alberi generate da ATD per questa torre. Fai clic tenendo premuto Maiusc per rimuovere tutte le designazioni di terreno e agricole nell'area della torre, oltre alle designazioni di taglio generate per la torre.",
+      "pt": "Remove as designações de terreno e de corte de árvores geradas pelo ATD para a torre. Clique com Shift para limpar todas as designações de terreno e agrícolas na área da torre, além das designações de corte de árvores geradas para ela.",
+      "ru": "Удаляет разметку местности и вырубки, которую ATD создал для этой вышки. Щелчок с Shift удаляет всю разметку местности и сельхозугодий в зоне вышки, а также созданную для неё разметку вырубки.",
+      "sv": "Rensa mark- och trädavverkningsanvisningar som ATD har skapat för tornet. Skiftklicka för att rensa alla mark- och odlingsanvisningar inom tornets område samt tornets skapade trädavverkningsanvisningar.",
+      "zh": "清除此塔由 ATD 生成的地形指定和树木砍伐指定。按住 Shift 点击可清除塔范围内的所有地形和农田指定，以及为此塔生成的树木砍伐指定。"
+    },
+    "AutoTerrainDesignations.DesigClearTipWithShiftClick": {
+      "en": "Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations.",
+      "context": "Tooltip on the Clear button when generated designations exist.",
+      "de": "Entfernt Gelände- und Baumfällgebiete, die ATD für diesen Turm erstellt hat. Mit Umschalt-Klick werden alle Gelände- und Ackerbaugebiete im Turmbereich sowie die für diesen Turm erstellten Baumfällgebiete entfernt.",
+      "es": "Elimina las designaciones de terreno y de tala que ATD generó para esta torre. Haz clic con Mayús para eliminar todas las designaciones de terreno y de cultivo del área de la torre, además de las designaciones de tala que generó para ella.",
+      "it": "Rimuove le designazioni di terreno e di taglio degli alberi generate da ATD per questa torre. Fai clic tenendo premuto Maiusc per rimuovere tutte le designazioni di terreno e agricole nell'area della torre, oltre alle designazioni di taglio generate per la torre.",
+      "pt": "Remove as designações de terreno e de corte de árvores geradas pelo ATD para a torre. Clique com Shift para limpar todas as designações de terreno e agrícolas na área da torre, além das designações de corte de árvores geradas para ela.",
+      "ru": "Удаляет разметку местности и вырубки, которую ATD создал для этой вышки. Щелчок с Shift удаляет всю разметку местности и сельхозугодий в зоне вышки, а также созданную для неё разметку вырубки.",
+      "sv": "Rensa mark- och trädavverkningsanvisningar som ATD har skapat för tornet. Skiftklicka för att rensa alla mark- och odlingsanvisningar inom tornets område samt tornets skapade trädavverkningsanvisningar.",
+      "zh": "清除此塔由 ATD 生成的地形指定和树木砍伐指定。按住 Shift 点击可清除塔范围内的所有地形和农田指定，以及为此塔生成的树木砍伐指定。"
+    },
+    "AutoTerrainDesignations.DumpingPriorityFarmlandTooltip": {
+      "en": "Priority is temporarily 15 due to farmland dumping in progress.",
+      "context": "Tooltip on the info icon next to a mine tower's temporary dumping priority.",
+      "de": "Die Priorität beträgt vorübergehend 15, da gerade Ackerland aufgefüllt wird.",
+      "es": "La prioridad es temporalmente 15 mientras se rellena el terreno de cultivo.",
+      "it": "La priorità è temporaneamente 15 mentre si riempie il terreno agricolo.",
+      "pt": "A prioridade está temporariamente em 15 enquanto a área agrícola recebe terra.",
+      "ru": "Приоритет временно установлен на 15, пока идёт отсыпка сельхозугодий.",
+      "sv": "Prioriteten är tillfälligt 15 eftersom odlingsmarken fylls på.",
+      "zh": "农田正在回填，优先级暂时为 15。"
+    },
+    "AutoTerrainDesignations.SettingsHybridAccessLabel": {
+      "en": "Hybrid access search (experimental)",
+      "context": "Toggle for interactive access route review.",
+      "de": "Hybride Zufahrtssuche (experimentell)",
+      "es": "Búsqueda híbrida de accesos (experimental)",
+      "it": "Ricerca ibrida degli accessi (sperimentale)",
+      "pt": "Busca híbrida de acessos (experimental)",
+      "ru": "Гибридный поиск подъездов (экспериментальный)",
+      "sv": "Hybrid vägsökning (experimentell)",
+      "zh": "混合通道搜索（实验性）"
+    },
+    "AutoTerrainDesignations.SettingsHybridAccessTooltip": {
+      "en": "Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in World settings. Automatic farming is unchanged.",
+      "context": "Per-world setting for the background corridor search.",
+      "de": "Zeigt beim Befehl Gebiete erstellen schmale und breite Zufahrten in der Vorschau an, auch bei AUTO. Bestätige eine Route vorzeitig oder brich ab, während ATD sie verbessert. Nach Ende der Suche wird die beste Route automatisch angewendet. Erfordert Worker-Thread verwenden in den Welteinstellungen. Die automatische Ackerlandvorbereitung läuft wie gewohnt.",
+      "es": "Previsualiza rutas estrechas y anchas al usar Crear designaciones, incluido el modo AUTO. Acepta una ruta antes de tiempo o cancela mientras ATD sigue mejorándola. La mejor ruta se aplica automáticamente al terminar la búsqueda. Requiere Usar subproceso de trabajo en Configuración mundial. La preparación automática de terrenos de cultivo funciona como de costumbre.",
+      "it": "Visualizza in anteprima percorsi stretti e larghi con Crea designazioni, anche in modalità AUTO. Accetta in anticipo o annulla mentre ATD migliora il percorso. Il percorso migliore viene applicato automaticamente al termine. Richiede Usa il thread di lavoro nelle Impostazioni del mondo. La preparazione automatica dei terreni agricoli prosegue come di consueto.",
+      "pt": "Veja uma prévia de rotas estreitas e largas ao usar Criar Designações, inclusive no modo AUTO. Aceite uma rota antecipadamente ou cancele enquanto o ATD a aprimora. A melhor rota é aplicada automaticamente ao fim da busca. Requer Usar thread de trabalho nas Configurações mundiais. A preparação automática de áreas agrícolas funciona normalmente.",
+      "ru": "При выборе «Создать разметку» показывает узкие и широкие пути, в том числе в режиме AUTO. Подтвердите маршрут досрочно или отмените поиск, пока ATD его уточняет. По окончании поиска лучший маршрут применяется автоматически. Требует включить «Использовать рабочий поток» в настройках мира. Автоматическая подготовка сельхозугодий работает как обычно.",
+      "sv": "Förhandsvisa smala och breda tillfartsvägar när du använder Skapa anvisningar, även i läget AUTO. Godkänn tidigt eller avbryt medan ATD förbättrar rutten. Den bästa rutten väljs automatiskt när sökningen är klar. Kräver att Använd arbetstråd är aktiverat under Världsinställningar. Automatisk beredning av odlingsmark påverkas inte.",
+      "zh": "使用“生成采矿区”时可预览窄道和宽道，包括 AUTO 模式。ATD 优化路线期间，可以提前接受路线或取消搜索。搜索结束时自动应用最佳路线。需要在“世界设定”中启用“使用工作线程”。自动农田整备照常运行。"
+    },
+    "AutoTerrainDesignations.HybridAccessRefining": {
+      "en": "Refining route · Auto-accepts when finished",
+      "context": "The current access preview can already be accepted.",
+      "de": "Route wird verbessert · Automatische Bestätigung nach Abschluss",
+      "es": "Mejorando la ruta · Se acepta automáticamente al terminar",
+      "it": "Miglioramento del percorso · Accettazione automatica al termine",
+      "pt": "Aprimorando a rota · Aceite automático ao concluir",
+      "ru": "Уточнение маршрута · Автоматическое подтверждение по завершении",
+      "sv": "Förbättrar rutten · Godkänns automatiskt när sökningen är klar",
+      "zh": "正在优化路线 · 完成后自动接受"
+    },
+    "AutoTerrainDesignations.HybridAccessStats": {
+      "en": "Cost {0:N0}   Travel {1:N0}   Landscaping {2:N0}",
+      "context": "Preview totals. {0} total route cost, {1} travel cost, {2} weighted work.",
+      "de": "Kosten {0:N0}   Fahrt {1:N0}   Erdarbeiten {2:N0}",
+      "es": "Coste {0:N0}   Desplazamiento {1:N0}   Movimiento de tierras {2:N0}",
+      "it": "Costo {0:N0}   Percorrenza {1:N0}   Lavori di terra {2:N0}",
+      "pt": "Custo {0:N0}   Deslocamento {1:N0}   Movimentação de terra {2:N0}",
+      "ru": "Стоимость {0:N0}   Проезд {1:N0}   Земляные работы {2:N0}",
+      "sv": "Kostnad {0:N0}   Körning {1:N0}   Markarbete {2:N0}",
+      "zh": "总成本 {0:N0}   行驶 {1:N0}   土方作业 {2:N0}"
+    },
+    "AutoTerrainDesignations.HybridAccessLegend": {
+      "en": "The cyan line follows the route. Yellow squares mark proposed terrain work and cleanup. Total cost also includes fixed charges.",
+      "context": "Legend and cost details for the access preview.",
+      "de": "Die türkise Linie zeigt die Route. Gelbe Quadrate markieren geplante Erd- und Räumarbeiten. Die Gesamtkosten enthalten auch feste Kosten.",
+      "es": "La línea cian muestra la ruta. Los cuadrados amarillos marcan las obras de terreno y despeje propuestas. El coste total también incluye los costes fijos.",
+      "it": "La linea ciano indica il percorso. I quadrati gialli indicano i lavori di terra e di sgombero proposti. Il costo totale include anche i costi fissi.",
+      "pt": "A linha ciano mostra a rota. Os quadrados amarelos marcam os trabalhos propostos de movimentação de terra e remoção de obstáculos. O custo total também inclui os custos fixos.",
+      "ru": "Бирюзовая линия показывает маршрут. Жёлтые квадраты обозначают планируемые земляные работы и расчистку. В общую стоимость входят и фиксированные затраты.",
+      "sv": "Den turkosa linjen visar rutten. Gula rutor visar föreslaget markarbete och röjning. Totalkostnaden inkluderar även fasta kostnader.",
+      "zh": "青色线条表示路线，黄色方格表示拟进行的土方作业和清障。总成本还包括固定费用。"
+    },
+    "AutoTerrainDesignations.HybridAccessAccept": {
+      "en": "Accept route",
+      "context": "Stop refinement and place the displayed access plan.",
+      "de": "Route bestätigen",
+      "es": "Aceptar ruta",
+      "it": "Accetta percorso",
+      "pt": "Aceitar rota",
+      "ru": "Подтвердить маршрут",
+      "sv": "Godkänn rutt",
+      "zh": "接受路线"
+    },
+    "AutoTerrainDesignations.HybridAccessCancel": {
+      "en": "Cancel search",
+      "context": "Discard the preview and stop this access request.",
+      "de": "Suche abbrechen",
+      "es": "Cancelar búsqueda",
+      "it": "Annulla ricerca",
+      "pt": "Cancelar busca",
+      "ru": "Отменить поиск",
+      "sv": "Avbryt sökning",
+      "zh": "取消搜索"
+    },
+    "AutoTerrainDesignations.FarmlandTool": {
+      "en": "Farmland designations",
+      "context": "Name of the Farmland tool in the toolbar, tower inspector and research unlock list.",
+      "de": "Ackerbaugebiete",
+      "es": "Designaciones de cultivo",
+      "it": "Designazioni agricole",
+      "pt": "Designações agrícolas",
+      "ru": "Разметка сельхозугодий",
+      "sv": "Odlingsanvisningar",
+      "zh": "农田指定"
+    },
+    "AutoTerrainDesignations.FarmlandToolResearchDescription": {
+      "en": "Mark a flat area at your chosen height. A mine control tower prepares the ground and fills it with farmable soil.",
+      "context": "Tooltip for the Farmland designations unlock in Terrain Leveling research.",
+      "de": "Markiere eine ebene Fläche auf der gewünschten Höhe. Ein Bergbauturm bereitet den Boden vor und füllt ihn mit fruchtbarer Erde auf.",
+      "es": "Marca una zona llana a la altura que elijas. Una torre minera prepara el terreno y lo rellena con tierra apta para el cultivo.",
+      "it": "Segna un'area pianeggiante all'altezza desiderata. Una torre mineraria prepara il terreno e lo riempie di terra coltivabile.",
+      "pt": "Marque uma área plana na altura desejada. Uma torre de mineração prepara o terreno e o preenche com terra cultivável.",
+      "ru": "Отметьте ровный участок на нужной высоте. Горная вышка подготовит участок и засыплет его плодородным грунтом.",
+      "sv": "Markera ett plant område på vald höjd. Ett gruvtorn bereder marken och fyller på med odlingsbar jord.",
+      "zh": "在所选高度标记一块平坦的区域。矿区控制塔会整备地面并填入可耕作的土壤。"
+    },
+    "AutoTerrainDesignations.FarmlandColors": {
+      "en": "Farmland colors",
+      "context": "Label for the live farmland designation color picker.",
+      "de": "Ackerlandfarben",
+      "es": "Colores del terreno de cultivo",
+      "it": "Colori dei terreni agricoli",
+      "pt": "Cores das áreas agrícolas",
+      "ru": "Цвета сельхозугодий",
+      "sv": "Färger för odlingsmark",
+      "zh": "农田颜色"
+    },
+    "AutoTerrainDesignations.PendingFarmlandColor": {
+      "en": "Pending farmland",
+      "context": "Color for farmland intent that still needs work.",
+      "de": "Ackerland in Vorbereitung",
+      "es": "Terreno de cultivo en preparación",
+      "it": "Terreno agricolo in preparazione",
+      "pt": "Área agrícola em preparação",
+      "ru": "Сельхозугодья в подготовке",
+      "sv": "Odlingsmark under beredning",
+      "zh": "待整备农田"
+    },
+    "AutoTerrainDesignations.ReadyFarmlandColor": {
+      "en": "Ready farmland",
+      "context": "Color for farmland intent that is ready to build on.",
+      "de": "Fertiges Ackerland",
+      "es": "Terreno de cultivo listo",
+      "it": "Terreno agricolo pronto",
+      "pt": "Área agrícola pronta",
+      "ru": "Готовые сельхозугодья",
+      "sv": "Färdig odlingsmark",
+      "zh": "已整备农田"
+    },
+    "AutoTerrainDesignations.FarmlandPlacementFailed": {
+      "en": "Farm placement cancelled",
+      "context": "Title of a toast when a deferred farm can no longer be placed.",
+      "de": "Platzierung des Bauernhofs abgebrochen",
+      "es": "Colocación de la granja cancelada",
+      "it": "Posizionamento della fattoria annullato",
+      "pt": "Posicionamento da fazenda cancelado",
+      "ru": "Размещение фермы отменено",
+      "sv": "Placeringen av gården avbröts",
+      "zh": "农场放置已取消"
+    },
+    "AutoTerrainDesignations.ExcavatorIdlePolicyLabel": {
+      "en": "Idle excavator behavior",
+      "context": "Label on the mine-tower excavator idle behavior dropdown.",
+      "de": "Verhalten unbeschäftigter Bagger",
+      "es": "Comportamiento de excavadoras inactivas",
+      "it": "Comportamento degli escavatori inattivi",
+      "pt": "Comportamento de escavadeiras ociosas",
+      "ru": "Поведение экскаваторов при простое",
+      "sv": "Beteende för lediga grävmaskiner",
+      "zh": "挖掘机空闲行为"
+    },
+    "AutoTerrainDesignations.ExcavatorIdlePolicyTip": {
+      "en": "Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in World settings.",
+      "context": "Tooltip on the idle excavator behavior dropdown.",
+      "de": "Lege fest, wo zugewiesene Bagger auf Arbeit warten. Sanfte Freigabe funktioniert am besten, wenn Freies Ausheben in den Welteinstellungen aktiviert ist.",
+      "es": "Elige dónde esperan las excavadoras asignadas cuando están inactivas. La liberación suave funciona mejor con Excavación libre activada en Configuración mundial.",
+      "it": "Scegli dove attendono gli escavatori assegnati quando sono inattivi. Il rilascio morbido funziona meglio con Scavo libero attivato nelle Impostazioni del mondo.",
+      "pt": "Escolha onde as escavadeiras atribuídas aguardam quando estão ociosas. A liberação suave funciona melhor com Escavação livre ativada nas Configurações mundiais.",
+      "ru": "Выберите, где будут ждать назначенные экскаваторы во время простоя. Мягкий выпуск лучше всего работает, когда в настройках мира включена «Свободная выемка грунта».",
+      "sv": "Välj var tilldelade grävmaskiner väntar när de är lediga. Mjuk släppning fungerar bäst när Fri schaktning är aktiverat under Världsinställningar.",
+      "zh": "选择已分配的挖掘机在空闲时如何等待。在“世界设定”中启用“自由挖掘”可更好地利用“软释放”。"
+    },
+    "AutoTerrainDesignations.ExcavatorIdleParkTip": {
+      "en": "Keep excavators assigned and send them back to the tower to park when idle.",
+      "context": "Tooltip for the Park at tower excavator option.",
+      "de": "Bagger bleiben zugewiesen und kehren zum Parken zum Turm zurück, wenn sie nichts zu tun haben.",
+      "es": "Mantiene las excavadoras asignadas y las envía a estacionar en la torre cuando están inactivas.",
+      "it": "Mantiene gli escavatori assegnati e li manda a parcheggiare alla torre quando sono inattivi.",
+      "pt": "Mantém as escavadeiras atribuídas e as envia de volta à torre para estacionar quando estão ociosas.",
+      "ru": "Экскаваторы остаются назначенными и при простое возвращаются на стоянку к вышке.",
+      "sv": "Behåll grävmaskinerna tilldelade och låt dem parkera vid tornet när de är lediga.",
+      "zh": "保留挖掘机的分配，空闲时返回控制塔停放。"
+    },
+    "AutoTerrainDesignations.ExcavatorIdleStayPutTip": {
+      "en": "Keep assigned excavators at their current location when idle.",
+      "context": "Tooltip for the Stay put excavator option.",
+      "de": "Zugewiesene Bagger warten an ihrem aktuellen Standort.",
+      "es": "Las excavadoras asignadas esperan en su ubicación actual.",
+      "it": "Gli escavatori assegnati attendono dove si trovano.",
+      "pt": "As escavadeiras atribuídas aguardam onde estão.",
+      "ru": "Назначенные экскаваторы ждут там, где находятся.",
+      "sv": "Låt lediga grävmaskiner stå kvar där de är och behålla sin tilldelning.",
+      "zh": "已分配的挖掘机在当前位置等待。"
+    },
+    "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip": {
+      "en": "Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in World settings so released excavators can work outside mine tower areas.",
+      "context": "Tooltip for the Soft release excavator option.",
+      "de": "Hebt die Zuweisung von Baggern vorübergehend auf, wenn der Turm keine Aushubarbeiten hat oder pausiert ist. Sobald wieder Arbeit ansteht, werden sie erneut zugewiesen. Aktiviere Freies Ausheben in den Welteinstellungen, damit diese Bagger außerhalb von Turmbereichen arbeiten können.",
+      "es": "Desasigna temporalmente las excavadoras cuando la torre no tiene trabajo de excavación o está en pausa. Vuelven a asignarse cuando se reanuda el trabajo. Activa Excavación libre en Configuración mundial para que las excavadoras liberadas puedan trabajar fuera de las áreas de las torres mineras.",
+      "it": "Rimuove temporaneamente l'assegnazione degli escavatori quando la torre non ha lavori di scavo o è in pausa. Gli escavatori vengono riassegnati quando il lavoro riprende. Attiva Scavo libero nelle Impostazioni del mondo affinché gli escavatori liberati possano lavorare fuori dalle aree delle torri minerarie.",
+      "pt": "Remove temporariamente a atribuição das escavadeiras quando a torre não tem trabalho de escavação ou está pausada. Elas são reatribuídas assim que o trabalho retorna. Ative Escavação livre nas Configurações mundiais para permitir que as escavadeiras liberadas trabalhem fora das áreas das torres de mineração.",
+      "ru": "Временно снимает назначение экскаваторов, когда у вышки нет работ по выемке или она приостановлена. При возобновлении работы экскаваторы назначаются обратно. Включите «Свободная выемка грунта» в настройках мира, чтобы освободившиеся экскаваторы могли работать вне зон горных вышек.",
+      "sv": "Frigör grävmaskiner tillfälligt när tornet saknar schaktarbete eller är pausat. De tilldelas tornet igen när arbetet återupptas. Aktivera Fri schaktning under Världsinställningar så att frigjorda grävmaskiner kan arbeta utanför gruvtornens områden.",
+      "zh": "控制塔没有挖掘工作或暂停时，临时解除挖掘机的分配。工作恢复时将其重新分配给控制塔。请在“世界设定”中启用“自由挖掘”，让解除分配的挖掘机可在矿区控制塔范围外工作。"
+    },
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping": {
+      "en": "Help dumping",
+      "context": "Option in the mine-tower truck idle behavior dropdown.",
+      "de": "Beim Kippen helfen",
+      "es": "Ayudar con el vertido",
+      "it": "Aiuta con lo scarico",
+      "pt": "Ajudar com o descarte",
+      "ru": "Помогать с отсыпкой",
+      "sv": "Hjälp till med tippning",
+      "zh": "协助倾倒"
+    },
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip": {
+      "en": "Helps with any eligible dumping jobs within the tower area.\nIf none can take the remaining cargo, trucks look for another eligible destination and wait there after unloading.\nPros: Dumping completes faster.\nCons: Trucks may take longer to return to excavation jobs.",
+      "context": "Tooltip for the Help dumping truck idle behavior option.",
+      "de": "Hilft bei geeigneten Kippaufträgen im Turmbereich.\nKann keiner davon die Restladung aufnehmen, suchen die Lkw ein anderes geeignetes Ziel und warten dort nach dem Entladen.\nVorteil: Die Kipparbeiten sind schneller fertig.\nNachteil: Die Lkw brauchen möglicherweise länger, bis sie wieder Aushubarbeiten unterstützen.",
+      "es": "Ayuda con los trabajos de vertido aptos dentro del área de la torre.\nSi ninguno puede recibir la carga restante, los camiones buscan otro destino apto y esperan allí después de descargar.\nVentaja: El vertido termina antes.\nDesventaja: Los camiones pueden tardar más en volver a los trabajos de excavación.",
+      "it": "Aiuta con i lavori di scarico idonei nell'area della torre.\nSe nessuno può accogliere il carico residuo, i camion cercano un'altra destinazione idonea e aspettano lì dopo aver scaricato.\nVantaggio: Lo scarico si conclude prima.\nSvantaggio: I camion potrebbero impiegare più tempo per tornare ai lavori di scavo.",
+      "pt": "Ajuda nos trabalhos de descarte adequados na área da torre.\nSe nenhum puder receber o restante da carga, os caminhões procuram outro destino adequado e aguardam ali após descarregar.\nVantagem: O descarte termina mais rápido.\nDesvantagem: Os caminhões podem demorar mais para voltar aos trabalhos de escavação.",
+      "ru": "Помогает выполнять подходящие задания по отсыпке в зоне вышки.\nЕсли остаток груза некуда выгрузить в этой зоне, грузовики ищут другое подходящее место и после разгрузки ждут там.\nПлюс: Отсыпка завершается быстрее.\nМинус: Грузовики могут позже вернуться к работам по выемке.",
+      "sv": "Hjälper till med tillgängliga tippjobb inom tornets område.\nOm inget sådant jobb kan ta emot resten av lasten söker lastbilarna en annan lämplig destination och väntar där efter lossning.\nFördel: Tippningen blir klar snabbare.\nNackdel: Det kan ta längre tid innan lastbilarna återgår till schaktarbetet.",
+      "zh": "协助完成控制塔范围内符合条件的倾倒工作。\n如果这些工作都无法接收剩余货物，卡车会寻找其他合适的目的地，并在卸货后就地等待。\n优点：更快完成倾倒。\n缺点：卡车可能需要更长时间才能返回挖掘作业。"
     }
   },
-  "keys_needing_translation": 4
+  "keys_needing_translation": 243
 }

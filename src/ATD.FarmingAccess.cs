@@ -165,7 +165,7 @@ namespace AutoTerrainDesignations
                 return cachedReady;
 
             Stopwatch accessSw = Stopwatch.StartNew();
-            if (!TryFindInaccessibleFarmingAccessClusters(tower, currentWork, isFilling, out List<FarmingAccessCluster> inaccessibleClusters))
+            if (!TryFindInaccessibleFarmingAccessClusters(tower, session, currentWork, isFilling, out List<FarmingAccessCluster> inaccessibleClusters))
             {
                 failureRetry.Clear();
                 accessSw.Stop();
@@ -239,6 +239,7 @@ namespace AutoTerrainDesignations
                 foreach (Tile2i otherOrigin in otherSession.Origins.Keys)
                     reservedRampTiles.Add(otherOrigin);
             }
+            reservedRampTiles.UnionWith(s_farmlandIntent.Keys);
 
             string mode = isFilling ? "dumping" : "excavation";
             HashSet<Tile2i> ownedRamps = GetOwnedFarmingAccessRamps(session, isFilling);
@@ -246,7 +247,7 @@ namespace AutoTerrainDesignations
             // still pending. Retain every compatible designation until the game fulfills or
             // replaces it; current-terrain BFS cannot invalidate a projected plan.
             bool retiredOwnedAccessway = PruneInactiveOwnedRamps(
-                ownedRamps, isFilling);
+                session, ownedRamps, isFilling);
             // Also reserve ramps already placed in previous ticks so we never double-stack.
             foreach (Tile2i existingRamp in ownedRamps)
                 reservedRampTiles.Add(existingRamp);
@@ -464,7 +465,7 @@ namespace AutoTerrainDesignations
                             failureRetry.Clear();
                             session.LastAccessRampDetail =
                                 $"Automatic farming access for {mode} was stopped by the user; "
-                                + "disable and re-enable farming automation to resume it.";
+                                + GetFarmingAccessResumeHint(session);
                         }
                         else if (retryImmediatelyAfterSave)
                         {
@@ -513,7 +514,7 @@ namespace AutoTerrainDesignations
             {
                 session.LastAccessRampDetail =
                     $"Automatic farming access for {mode} is stopped; "
-                    + "disable and re-enable farming automation to resume it.";
+                    + GetFarmingAccessResumeHint(session);
                 SetFarmingAccessCache(
                     session,
                     workKey,
@@ -600,6 +601,18 @@ namespace AutoTerrainDesignations
             contextOnlyTerrainWorkOrigins.ExceptWith(cluster.Origins);
             string ownerKey = (isFilling ? "farm-fill/tower:" : "farm-prep/tower:")
                 + towerId;
+            Action<IReadOnlyList<Tile2i>>? onRampCommitted = null;
+            HashSet<Tile2i>? excludedPlacementOrigins = null;
+            if (IsFarmlandAccessSession(session))
+            {
+                ownerKey = "farmland-intent/" + ownerKey;
+                onRampCommitted = origins => TrackFarmlandAccessRamps(session, isFilling, origins);
+                if (s_farmlandClearedSupportOrigins.Count > 0)
+                {
+                    excludedPlacementOrigins = new HashSet<Tile2i>(s_farmlandClearedSupportOrigins);
+                    reservedSnapshot.UnionWith(excludedPlacementOrigins);
+                }
+            }
             int requestWorldGeneration = CurrentWorldGeneration;
             int expectedRampWidth = towerSettings.RampWidth;
             AccessVehicleClearanceMode expectedClearanceMode =
@@ -626,10 +639,7 @@ namespace AutoTerrainDesignations
                         "WorldGenerationChanged");
                 if (!TryGetTowerEntityId(tower, out var liveTowerId)
                     || liveTowerId != towerId
-                    || !s_farmingPreparationSessions.TryGetValue(
-                        towerId, out FarmingPreparationSession liveSession)
-                    || !ReferenceEquals(liveSession, session)
-                    || !session.Enabled)
+                    || !IsLiveFarmingAccessSession(tower, towerId, session, isFilling))
                     return ATDAccesswayValidationResult.OwnerGone(
                         "FarmingOwnerGone");
 
@@ -709,7 +719,9 @@ namespace AutoTerrainDesignations
                         emitNoCandidateWarnings: false,
                         newPlannerOnly: true,
                         sliceControl: sliceControl,
-                        useWorkerSearch: UseWorkerThread),
+                        useWorkerSearch: UseWorkerThread,
+                        onRampCommitted: onRampCommitted,
+                        excludedPlacementOrigins: excludedPlacementOrigins),
                     () =>
                     {
                         var payload = new FarmingManagedAccessResult(
@@ -779,6 +791,11 @@ namespace AutoTerrainDesignations
                     continue;
                 var currentDesignation = s_desigManager.GetDesignationAt(
                     originState.Origin);
+                if (IsFarmlandAccessSession(session)
+                    && (!currentDesignation.HasValue
+                        || currentDesignation.Value.Prototype != (isFilling ? s_dumpingProto : s_levelingProto)
+                        || !currentDesignation.Value.Data.Equals(originState.OriginalData)))
+                    continue;
                 if (currentDesignation.HasValue
                     && IsFarmingAccessDesignationForCurrentPhase(
                         currentDesignation.Value,
@@ -1311,7 +1328,7 @@ namespace AutoTerrainDesignations
         /// reachability because its projected terrain does not exist yet.
         /// </summary>
         private static bool PruneInactiveOwnedRamps(
-            HashSet<Tile2i> ownedRamps, bool isFilling)
+            FarmingPreparationSession session, HashSet<Tile2i> ownedRamps, bool isFilling)
         {
             if (s_desigManager == null || ownedRamps.Count == 0) return false;
 
@@ -1327,11 +1344,12 @@ namespace AutoTerrainDesignations
                     ClassifyFarmingAccesswayOwnership(
                         desig.HasValue,
                         desig.HasValue
-                            && IsAccesswayDesignationProto(
-                                desig.Value.Prototype, accesswayProto));
+                            && IsOwnedFarmingAccessRamp(session, desig.Value, accesswayProto));
                 if (state == FarmingAccesswayOwnershipState.Retired)
                 {
                     ownedRamps.Remove(origin);
+                    if (IsFarmlandAccessSession(session))
+                        s_farmlandAccessRamps.Remove(origin);
                     retiredAny = true;
                     LogDebug(
                         $"[ATD Farming Access] Retired completed or replaced owned "
@@ -1524,13 +1542,15 @@ namespace AutoTerrainDesignations
             {
                 var currentDesignation = s_desigManager.GetDesignationAt(origin);
                 if (currentDesignation.HasValue
-                    && IsAccesswayDesignationProto(currentDesignation.Value.Prototype, accesswayProto))
+                    && IsOwnedFarmingAccessRamp(session, currentDesignation.Value, accesswayProto))
                 {
                     s_desigManager.RemoveDesignation(origin);
                     removed++;
                 }
 
                 ownedRamps.Remove(origin);
+                if (IsFarmlandAccessSession(session))
+                    s_farmlandAccessRamps.Remove(origin);
             }
 
             if (removed > 0)
@@ -1540,8 +1560,33 @@ namespace AutoTerrainDesignations
             return removed;
         }
 
+        private static bool IsOwnedFarmingAccessRamp(
+            FarmingPreparationSession session, TerrainDesignation live, TerrainDesignationProto accesswayProto)
+        {
+            if (IsFarmlandAccessSession(session))
+                return FarmlandAccessRampMatches(live);
+            return IsAccesswayDesignationProto(live.Prototype, accesswayProto);
+        }
+
+        private static bool IsLiveFarmingAccessSession(
+            IAreaManagingTower tower, Mafi.Core.EntityId towerId, FarmingPreparationSession session, bool isFilling)
+        {
+            if (IsFarmlandAccessSession(session))
+                return IsLiveFarmlandAccessOwner(tower, session, isFilling);
+            return session.Enabled && s_farmingPreparationSessions.TryGetValue(towerId, out var liveSession)
+                && ReferenceEquals(liveSession, session);
+        }
+
+        private static string GetFarmingAccessResumeHint(FarmingPreparationSession session)
+        {
+            if (IsFarmlandAccessSession(session))
+                return "paint or clear farmland to resume access planning.";
+            return "disable and re-enable farming automation to resume it.";
+        }
+
         private static bool TryFindInaccessibleFarmingAccessClusters(
             IAreaManagingTower tower,
+            FarmingPreparationSession session,
             List<TerrainDesignation> designations,
             bool isFilling,
             out List<FarmingAccessCluster> inaccessibleClusters)
@@ -1559,6 +1604,12 @@ namespace AutoTerrainDesignations
 
             IPathabilityProvider pathabilityProvider = s_vehiclePathFindingManager.PathabilityProvider;
             VehiclePathFindingParams pfParams = s_excavatorPathFindingParams;
+            int miningReach = 0;
+            if (!isFilling && IsFarmlandAccessSession(session))
+            {
+                pfParams = GetExcavatorPathFindingParamsForTower(tower, out _, out var prototype);
+                miningReach = prototype?.MaxMiningDistance.Value ?? 0;
+            }
 
             RefreshPathabilityAndInvalidateReachability();
 
@@ -1593,7 +1644,9 @@ namespace AutoTerrainDesignations
                     continue;
                 }
 
-                HashSet<Tile2i> targets = BuildFarmingAccessTargetTiles(designation.OriginTileCoord, pathabilityProvider, pfParams);
+                HashSet<Tile2i> targets = miningReach > 0
+                    ? BuildFarmlandMiningApproachTiles(designation, miningReach, pathabilityProvider, pfParams)
+                    : BuildFarmingAccessTargetTiles(designation.OriginTileCoord, pathabilityProvider, pfParams);
                 if (targets.Count > 0)
                 {
                     targetTilesByOrigin[designation.OriginTileCoord] = targets;
@@ -1611,7 +1664,7 @@ namespace AutoTerrainDesignations
                 }
                 else
                 {
-                    LogDebug($"[ATD Farming Access] origin=({designation.OriginTileCoord.X},{designation.OriginTileCoord.Y}) has no adjacent pathable target tiles.");
+                    LogDebug($"[ATD Farming Access] origin=({designation.OriginTileCoord.X},{designation.OriginTileCoord.Y}) has no pathable work approach (miningReach={miningReach}).");
                 }
             }
 
@@ -1863,6 +1916,41 @@ namespace AutoTerrainDesignations
             return isFilling
                 ? designation.IsReadyToDumpNonAmphibious()
                 : designation.IsReadyToMineNonAmphibious();
+        }
+
+        private static HashSet<Tile2i> BuildFarmlandMiningApproachTiles(
+            TerrainDesignation designation,
+            int miningReach,
+            IPathabilityProvider pathabilityProvider,
+            VehiclePathFindingParams pfParams)
+        {
+            // MiningJob can work a remaining corner within the excavator's reach.
+            // The stand tile can be outside the ring immediately around the designation.
+            var targets = new HashSet<Tile2i>();
+            int squaredReach = miningReach * miningReach;
+            for (int y = 0; y <= 4; y++)
+            {
+                for (int x = 0; x <= 4; x++)
+                {
+                    var offset = new RelTile2i(x, y);
+                    if (designation.IsMiningFulfilledAt(offset))
+                        continue;
+
+                    Tile2i corner = designation.OriginTileCoord + offset;
+                    for (int dy = -miningReach; dy <= miningReach; dy++)
+                    {
+                        for (int dx = -miningReach; dx <= miningReach; dx++)
+                        {
+                            if (dx * dx + dy * dy > squaredReach)
+                                continue;
+                            targets.Add(corner + new RelTile2i(dx, dy));
+                        }
+                    }
+                }
+            }
+
+            targets.RemoveWhere(tile => !pathabilityProvider.IsPathable(tile, pfParams.PathabilityQueryMask));
+            return targets;
         }
 
         private static HashSet<Tile2i> BuildFarmingAccessTargetTiles(

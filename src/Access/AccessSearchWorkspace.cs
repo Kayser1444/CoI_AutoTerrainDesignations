@@ -273,6 +273,14 @@ namespace AutoTerrainDesignations.Access
 
         public AccessSearchSnapshot Snapshot { get; }
         public IAccessSearchEvaluator Evaluator { get; }
+        internal Func<Tile2i, bool, int?, bool>? CorridorContains { get; set; }
+
+        // V1 stores origins at the corner of a 4x4 designation. The proposal
+        // and the displayed route both use its center. Keep fixed and ground
+        // travel unrestricted, including the ground suffix to the tower.
+        internal bool AllowsSingleLane(Tile2i origin, int? height2 = null)
+            => CorridorContains == null
+                || CorridorContains(origin + new RelTile2i(2, 2), false, height2);
 
         public AccessSearchWorkspace(
             AccessSearchSnapshot snapshot,

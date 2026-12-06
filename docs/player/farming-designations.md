@@ -1,8 +1,21 @@
 # Farmland preparation
 
-*Current as of: v0.7.1*
+## Paint farmland
 
-## What it does
+1. Research **Terrain Leveling** and open **Farmland designations** from the main toolbar or Mine Tower inspector.
+2. Drag to paint a flat plot. Use **+1** or **−1** to change the target height. The plot uses the first cell as the height reference while dragging.
+3. Make sure a Mine Tower covers the plot and has vehicles and access to farmable material. ATD coordinates excavation, vehicle access, edge work, and filling. By default, pending cells are clay-colored and ready cells are brown.
+4. Right-click or right-drag to clear farmland and terrain designations. **Shift-click Clear designations** in a tower clears farmland across its area.
+
+Farmland supports up to 256 painted designation cells (4×4 terrain tiles per cell). A plot can wait for tower coverage after painting.
+
+Farm Placement Assist can paint a farm's footprint when you confirm placement on ground that needs work. It holds the farm until the site is ready. This also applies to batches containing only farms.
+
+If a tower already uses **Farmland preparation automation**, finish that work or disable it before handing the same area over to painted farmland.
+
+## Existing tower automation sessions
+
+### What it does
 
 Flat level designations normally tell mine towers to move terrain to a target height, but the resulting top layer may contain rock, gravel, or other non-farmable material. Farmland preparation automates the full workflow so the final surface is ready for farming crops.
 
@@ -10,33 +23,23 @@ The mod works in two steps:
 
 1. **Preparation** — Temporarily lowers the dig target one layer below the farm height where needed, so excavators remove non-farmable material from the future topsoil band. The original designation is restored once the band is clear.
 
-2. **Filling** — Once preparation is complete, restricts the tower's dump rules to farmable products (dirt, compost, and similar) so trucks fill the topsoil band with farmable material only. With a dumping priority from **1** through **15**, ATD advertises active vanilla input demand for eligible dumping work, so a storage does not need to be configured as an exporter just to supply this fill. With **Passive** selected, ATD temporarily uses active priority **14** during this restricted fill window; outside it, Passive leaves the tower on vanilla passive dumping and only imports from active exporters. When all origins are done the dump rules are restored automatically.
+2. **Filling** — Once preparation is complete, ATD restricts the tower's dump rules to farmable products such as dirt and compost. Active import can pull those materials from neutral storage. Rim dumping designations repair depressions where the edge of the excavation meets ground at the target height. The tower uses the selected dumping priority from **1** to **15**. With **Passive** selected, the dropdown shows a yellow **15** with an info icon during filling. When filling ends, ATD restores the tower's usual dump rules and any tower set to **Passive** returns to vanilla dumping.
 
 Vehicle access ramps are added automatically when excavators or trucks cannot reach a work area.
 
 While farming access is being prepared, ATD shows a progress toast with the current phase, visited and queued work, and processing time. Use **Stop automatic farming access** to cancel the active request, or **Hide** to suppress the toast for that request without cancelling it.
 
-## How to use it
+### Manage an existing session
 
-1. Draw one or more **flat level designations** inside a mine tower's area. All four corners of each 4×4 designation tile must be at the same target height.
+Open the tower inspector to see the **Farmland preparation automation** toggle for a tower already using it. Turn it off to restore the normal level designations and dumping rules.
 
-2. Select the mine tower and open its inspector panel. Scroll down to **Farmland preparation**.
-
-3. Enable the **Farmland preparation automation** toggle. The mod takes it from there.
-
-4. Optionally enable **Auto-release when idle** if this tower should release assigned excavators and trucks while it has no pending mining or leveling work.
-
-5. You can close the inspector — automation continues running in the background.
-
-6. To pause, disable the toggle. All temporary modifications are restored immediately: original level designations reappear and dump rules return to their previous state.
-
-## Farm Placement Assist
+### Farm Placement Assist in an existing session
 
 When **Farmland preparation automation** is enabled for a mine tower, farms placed fully inside that tower's area can be placed on uneven or non-farmable ground. ATD intercepts the placement, prepares the covered terrain cells, then places the farm automatically once the site is ready.
 
 If the placement came from a blueprint, ATD holds the whole placement batch until the farm cells are ready, so related blueprint pieces are placed together instead of appearing early and blocking vehicle access.
 
-## Status phases
+### Status phases
 
 | Phase | Meaning |
 |---|---|
@@ -48,13 +51,13 @@ If the placement came from a blueprint, ATD holds the whole placement batch unti
 | `Done` | Top layer is already farmable at the target height. No work needed. |
 | `Blocked` | Something prevented normal progress (e.g. a designation was externally removed). |
 
-## Things to know
+### Things to know
 
 - Only **flat** level designations participate. Designations with different corner heights are ignored.
 - The tower's dump rules are modified only during filling, and only for that tower.
 - The mod never changes global (cross-tower) dump rules.
-- Active dumping uses ordinary available trucks, including trucks temporarily soft-released by ATD. Tower-assigned trucks continue to escort excavators; they are not used for dumping.
-- Active dumping follows the tower's live dumping priority and the workflow's managed designations. It includes preparation, final filling, and accessways created by farmland automation; unrelated mining or interactive accessways are included when they are managed by the same tower. **Passive** disables ATD's active demand outside the farm-fill window; during restricted farm filling, ATD uses active priority 14 to avoid requiring a player priority override.
+- Active dumping uses available trucks, including trucks temporarily soft-released by ATD. Towers set to **Help dumping** can also use their own trucks once excavation work is clear.
+- Active dumping follows the tower's live dumping priority for all its dumping and leveling designations that the game marks ready to accept fill. This includes farmland accessways and ordinary leveling work.
 - If the tower has explicit storage-to-tower routes, only those storages can supply active dumping. Otherwise normal vanilla storage route and truck-filter rules still apply. A neutral storage with export disabled can therefore supply the farm only through the tower's active request, not ordinary global dumping.
 - The initial filling product set is all farmable products. If you do not want a product such as compost dumped into this farm, disable that product on the tower before the relevant import is dispatched.
 - If no eligible soil source or reachable truck exists, filling remains pending silently and retries on later farming ticks.
@@ -68,15 +71,18 @@ If the placement came from a blueprint, ATD holds the whole placement batch unti
 
 ### Idle vehicle behavior
 
-The tower panel has an **Auto-release excavators when idle** toggle and an **Idle truck behavior** dropdown.
+The **Mining designations** panel has separate **Idle excavator behavior** and **Idle truck behavior** dropdowns.
+Excavators can park at the tower, stay put, or use **Soft release**. Soft release works best when **Free excavation** is enabled under **World settings > Additional features**.
 
 When enabled, the selected vehicle class is automatically unassigned while none of the tower's managed mining or leveling designations have pending excavation work, while the tower is paused, or while the tower has no unpaused assigned excavator. The last condition also covers towers where every assigned excavator is paused.
 
 - Released vehicles are tracked. When pending excavation work returns, ATD re-assigns those vehicles back to the tower.
 - Useful when trucks can assist with general hauling and construction while this tower is idle. They can also be assigned to another tower, but may not be available when this tower's work resumes, especially if that tower is not using Soft release.
-- Excavator auto-release defaults to off. The global excavator default is controlled by **autoReleaseExcavatorsWhenIdle** in `ATDsettings.json`.
-- Truck behavior options are **Park at tower** (vanilla behavior), **Stay put** (the ATD default; keeps trucks assigned without sending them back), and **Soft release** (temporarily unassigns trucks and reassigns them when work returns).
-- The global truck default is controlled by **truckIdlePolicy** in `ATDsettings.json`: `0` = Park at tower, `1` = Stay put, `2` = Soft release.
+- Excavators default to **Stay put**. Set a different default in ATD's **Tower defaults** tab.
+- **Park at tower** sends idle trucks back to their tower. **Stay put** keeps them assigned where they are.
+- **Help dumping** is the default. When excavation work is clear, trucks stay assigned and take eligible dumping jobs within their tower's area. If none can take their remaining cargo, they look for another eligible destination, unload there, and wait for work. If excavation work returns, they finish their current trip before taking another excavation job.
+- **Soft release** temporarily unassigns idle trucks so they can work anywhere and recalls them when excavation work returns.
+- The global default is controlled by **truckIdlePolicy** in `ATDsettings.json`. Values are `0` for Park at tower, `1` for Stay put, `2` for Soft release, and `3` for Help dumping.
 
 ### `farmingPanelCollapsed` (ATDsettings.json)
 

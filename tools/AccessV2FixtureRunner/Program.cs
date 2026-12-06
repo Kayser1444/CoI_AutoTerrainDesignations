@@ -25,13 +25,23 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                 && string.Equals(args[0], "trace-candidate", StringComparison.OrdinalIgnoreCase);
             bool benchmark = args.Length == 5
                 && string.Equals(args[0], "benchmark", StringComparison.OrdinalIgnoreCase);
+            bool corridorExperiment = args.Length == 6
+                && string.Equals(args[0], "corridor-experiment", StringComparison.OrdinalIgnoreCase);
+            bool corridorOverlay = args.Length == 5
+                && string.Equals(args[0], "corridor-overlay", StringComparison.OrdinalIgnoreCase);
+            bool bandTraining = args.Length == 5 && args[0] == "neural-samples";
+            bool miningTerrain = args.Length == 5 && args[0] == "mining-terrain";
+            bool neuralExperiment = (args.Length == 7 || args.Length == 8)
+                && args[0] == "neural-experiment";
             bool auditCase = args.Length == 4
                 && string.Equals(args[0], "audit-case", StringComparison.OrdinalIgnoreCase);
+            bool reviewFixture = args.Length == 5 && args[0] == "review-fixture";
+            bool captureFixture = args.Length == 3 && args[0] == "capture-fixture";
             bool reductionFixture = args.Length == 3
                 && string.Equals(args[0], "reduction-fixture", StringComparison.OrdinalIgnoreCase);
-            bool caseMode = replay || benchmarkCodec || candidateReplay
+            bool caseMode = replay || benchmarkCodec || candidateReplay || reviewFixture
                 || compatibleReplay || traceCandidate || benchmark || auditCase
-                || reductionFixture;
+                || captureFixture || reductionFixture || corridorExperiment || corridorOverlay || bandTraining || neuralExperiment || miningTerrain;
             if (!caseMode && args.Length != 2)
             {
                 Console.Error.WriteLine(
@@ -41,9 +51,16 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                     + "  AccessV2FixtureRunner candidate-replay <ATD assembly> <CoI Managed directory> <case directory>\n"
                     + "  AccessV2FixtureRunner compatible-replay <ATD assembly> <CoI Managed directory> <case directory>\n"
                     + "  AccessV2FixtureRunner audit-case <ATD assembly> <CoI Managed directory> <case directory>\n"
+                    + "  AccessV2FixtureRunner review-fixture <ATD assembly> <CoI Managed directory> <case directory or .mine> <accept|refine|cancel>\n"
+                    + "  AccessV2FixtureRunner capture-fixture <ATD assembly> <CoI Managed directory>\n"
                     + "  AccessV2FixtureRunner reduction-fixture <ATD assembly> <CoI Managed directory>\n"
                     + "  AccessV2FixtureRunner trace-candidate <ATD assembly> <CoI Managed directory> <case directory> <trace.csv>\n"
                     + "  AccessV2FixtureRunner benchmark <ATD assembly> <CoI Managed directory> <case directory> <repetitions>\n"
+                    + "  AccessV2FixtureRunner corridor-experiment <ATD assembly> <CoI Managed directory> <case directory> <budget seconds> <ordinary|guided|multi>\n"
+                    + "  AccessV2FixtureRunner corridor-overlay <ATD assembly> <CoI Managed directory> <case directory> <overlay.csv>\n"
+                    + "  AccessV2FixtureRunner mining-terrain <ATD assembly> <CoI Managed directory> <mining directory> <terrain.bin>\n"
+                    + "  AccessV2FixtureRunner neural-samples <ATD assembly> <CoI Managed directory> <case directory or .mine> <samples.csv>\n"
+                    + "  AccessV2FixtureRunner neural-experiment <ATD assembly> <CoI Managed directory> <case directory or .mine> <budget seconds> <model> <ordinary|geometry|neural|hybrid> [padding cells]\n"
                     + "  AccessV2FixtureRunner codec-benchmark <ATD assembly> <CoI Managed directory> <case directory>");
                 return 2;
             }
@@ -55,8 +72,8 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
             try
             {
                 Assembly assembly = Assembly.LoadFrom(assemblyPath);
-                if (reductionFixture)
-                    return RunReductionFixture(assembly);
+                if (reductionFixture || captureFixture)
+                    return RunIsolatedFixture(assembly, captureFixture);
                 Type? replayFixtures = assembly.GetType(
                     "AutoTerrainDesignations.Access.AccessSearchReplayFixtures");
                 if (caseMode && replayFixtures == null)
@@ -84,6 +101,68 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                 if (benchmarkCodec)
                     return BenchmarkCodec(
                         assembly, Path.GetFullPath(args[3]));
+                if (reviewFixture)
+                {
+                    PrintAssemblyIdentity(assembly);
+                    var facade = assembly.GetType(
+                        "AutoTerrainDesignations.Access.AccessSearchReplayFacade", true);
+                    var run = facade.GetMethod("RunReviewFixture", BindingFlags.Static | BindingFlags.NonPublic)
+                        ?? throw new MissingMethodException(facade.FullName, "RunReviewFixture");
+                    Console.WriteLine(run.Invoke(null, new object[] { Path.GetFullPath(args[3]), args[4] }));
+                    return 0;
+                }
+                if (neuralExperiment)
+                {
+                    PrintAssemblyIdentity(assembly);
+                    Type facade = assembly.GetType(
+                        "AutoTerrainDesignations.Access.AccessSearchReplayFacade", true);
+                    MethodInfo run = facade.GetMethod("RunNeuralExperiment",
+                        BindingFlags.Static | BindingFlags.NonPublic)
+                        ?? throw new MissingMethodException(facade.FullName, "RunNeuralExperiment");
+                    object[] parameters = {
+                        Path.GetFullPath(args[3]), int.Parse(args[4]), Path.GetFullPath(args[5]),
+                        args[6], args.Length == 8 ? int.Parse(args[7]) : 3 };
+                    // Archived replay builds predate the live improvement callback.
+                    if (run.GetParameters().Length == 6)
+                        parameters = parameters.Concat(new object[] { (Action<string>)Console.WriteLine }).ToArray();
+                    Console.WriteLine(run.Invoke(null, parameters));
+                    return 0;
+                }
+                if (bandTraining || miningTerrain)
+                {
+                    PrintAssemblyIdentity(assembly);
+                    Type facade = assembly.GetType(
+                        miningTerrain ? "AutoTerrainDesignations.Access.AccessMiningScenario"
+                            : "AutoTerrainDesignations.Access.AccessSearchReplayFacade", true);
+                    string method = miningTerrain ? "Export" : "ExportBandTrainingExamples";
+                    MethodInfo export = facade.GetMethod(method,
+                        BindingFlags.Static | BindingFlags.NonPublic)
+                        ?? throw new MissingMethodException(facade.FullName, method);
+                    Console.WriteLine(export.Invoke(null, new object[] {
+                        Path.GetFullPath(args[3]), Path.GetFullPath(args[4]) }));
+                    return 0;
+                }
+                if (corridorOverlay)
+                    return ExportCorridorOverlay(assembly, Path.GetFullPath(args[3]),
+                        Path.GetFullPath(args[4]));
+                if (corridorExperiment)
+                {
+                    int corridorCount = args[5] switch
+                    {
+                        "ordinary" => 0,
+                        "guided" => 1,
+                        "multi" => 4,
+                        _ => -1,
+                    };
+                    if (!int.TryParse(args[4], out int budgetSeconds)
+                        || corridorCount < 0)
+                    {
+                        Console.Error.WriteLine("Specify a budget in seconds and one of ordinary, guided, or multi.");
+                        return 2;
+                    }
+                    return RunCorridorExperiment(assembly, Path.GetFullPath(args[3]),
+                        budgetSeconds, corridorCount);
+                }
                 if (benchmark)
                 {
                     if (!int.TryParse(args[4], out int repetitions))
@@ -342,26 +421,27 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
             }
         }
 
-        private static int RunReductionFixture(Assembly assembly)
+        private static int RunIsolatedFixture(Assembly assembly, bool capture)
         {
             var timer = System.Diagnostics.Stopwatch.StartNew();
             Type fixtures = assembly.GetType(
-                "AutoTerrainDesignations.Access.Reduction.ReducedAccessDomainFixtures",
+                capture ? "AutoTerrainDesignations.Access.AccessCaptureFixtures"
+                    : "AutoTerrainDesignations.Access.Reduction.ReducedAccessDomainFixtures",
                 true);
+            string method = capture ? "ValidateCaptureLifecycleAndProjection" : "ValidateAll";
             MethodInfo validate = fixtures.GetMethod(
-                "ValidateAll",
-                BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-                ?? throw new MissingMethodException(fixtures.FullName, "ValidateAll");
+                method, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                ?? throw new MissingMethodException(fixtures.FullName, method);
             object[] args = { string.Empty };
             bool success = (bool)(validate.Invoke(null, args) ?? false);
             timer.Stop();
             Console.WriteLine(
-                $"Reduced access fixtures: success={success} failure={args[0]} "
+                $"{fixtures.Name}.{method}: success={success} failure={args[0]} "
                 + $"elapsedMs={timer.Elapsed.TotalMilliseconds:0.##}");
             if (success && timer.Elapsed > TimeSpan.FromSeconds(5))
             {
                 Console.Error.WriteLine(
-                    "Reduced access fixtures exceeded the 5 second ceiling.");
+                    $"{fixtures.Name} exceeded the 5 second ceiling.");
                 return 1;
             }
             return success ? 0 : 1;
@@ -461,6 +541,36 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
             bool success = (bool)(replay.Invoke(null, invokeArgs) ?? false);
             Console.WriteLine("Access search candidate replay: "
                 + (invokeArgs[2] as string ?? string.Empty));
+            return success ? 0 : 1;
+        }
+
+        private static int ExportCorridorOverlay(
+            Assembly assembly, string caseDirectory, string outputPath)
+        {
+            PrintAssemblyIdentity(assembly);
+            Type facade = assembly.GetType(
+                "AutoTerrainDesignations.Access.AccessSearchReplayFacade", true);
+            MethodInfo method = facade.GetMethod("TryExportCorridorOverlay",
+                BindingFlags.Static | BindingFlags.NonPublic)
+                ?? throw new MissingMethodException(facade.FullName, "TryExportCorridorOverlay");
+            object[] args = { caseDirectory, outputPath, string.Empty };
+            bool success = (bool)(method.Invoke(null, args) ?? false);
+            Console.WriteLine("Access corridor overlay: " + args[2]);
+            return success ? 0 : 1;
+        }
+
+        private static int RunCorridorExperiment(
+            Assembly assembly, string caseDirectory, int budgetSeconds, int corridorCount)
+        {
+            PrintAssemblyIdentity(assembly);
+            Type facade = assembly.GetType(
+                "AutoTerrainDesignations.Access.AccessSearchReplayFacade", true);
+            MethodInfo method = facade.GetMethod("TryRunCorridorExperiment",
+                BindingFlags.Static | BindingFlags.NonPublic)
+                ?? throw new MissingMethodException(facade.FullName, "TryRunCorridorExperiment");
+            object[] args = { caseDirectory, budgetSeconds, corridorCount, string.Empty };
+            bool success = (bool)(method.Invoke(null, args) ?? false);
+            Console.WriteLine("Access corridor experiment: " + args[3]);
             return success ? 0 : 1;
         }
 

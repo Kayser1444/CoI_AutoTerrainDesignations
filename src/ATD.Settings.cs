@@ -24,12 +24,17 @@ namespace AutoTerrainDesignations
         private static float[] s_minBottomOreDensityByLevel = Array.Empty<float>();
         private static float[] s_minOrePurityByLevel = Array.Empty<float>();
         private static int[] s_minComponentSizeByLevel = Array.Empty<int>();
+        private static readonly ColorRgba s_defaultFarmlandColor = new(227, 170, 132);
+        private static readonly ColorRgba s_defaultReadyFarmlandColor = new(188, 136, 102);
+        private static ColorRgba s_farmlandColor = s_defaultFarmlandColor;
+        private static ColorRgba s_readyFarmlandColor = s_defaultReadyFarmlandColor;
         private const string SETTINGS_FILE_NAME = "ATDsettings.json";
         private const string LEGACY_SETTINGS_FILE_NAME = "settings.json";
         // Increment when a built-in setting default changes in a way that must
         // migrate an older generated settings file. This is separate from the
         // mod version because packages can be rebuilt without changing it.
-        private const int SETTINGS_DEFAULTS_REVISION = 5;
+        private const int HELP_DUMPING_DEFAULT_REVISION = 6;
+        private const int SETTINGS_DEFAULTS_REVISION = HELP_DUMPING_DEFAULT_REVISION;
 
         private static bool s_settingsLoadAttempted;
         private static string? s_savedSettingsPath;
@@ -68,6 +73,19 @@ namespace AutoTerrainDesignations
             ResetWorldPathfinderSettingsToDefaults();
             s_batchSize = BATCH_SIZE;
             ResetPurityLevelDefaults();
+            ResetFarmlandColors();
+        }
+
+        internal static ColorRgba FarmlandColor => s_farmlandColor;
+        internal static ColorRgba ReadyFarmlandColor => s_readyFarmlandColor;
+
+        internal static void SetFarmlandColor(ColorRgba color) => s_farmlandColor = color.SetA(255);
+        internal static void SetReadyFarmlandColor(ColorRgba color) => s_readyFarmlandColor = color.SetA(255);
+
+        private static void ResetFarmlandColors()
+        {
+            SetFarmlandColor(s_defaultFarmlandColor);
+            SetReadyFarmlandColor(s_defaultReadyFarmlandColor);
         }
 
         internal static bool TrySetMinOreHeightForLevel(int level, float value)
@@ -271,6 +289,12 @@ namespace AutoTerrainDesignations
                 }
 
                 // Top-level scalar settings
+                string? farmlandColor = ParseString(json, "farmlandColor");
+                if (farmlandColor != null && ColorRgba.TryParseHex(farmlandColor, out var color))
+                    SetFarmlandColor(color);
+                string? readyFarmlandColor = ParseString(json, "readyFarmlandColor");
+                if (readyFarmlandColor != null && ColorRgba.TryParseHex(readyFarmlandColor, out var readyColor))
+                    SetReadyFarmlandColor(readyColor);
                 string? diagnosticLevel = ParseString(json, "diagnosticLevel");
                 if (diagnosticLevel != null
                     && !AtdDiagnostics.TryApplyConfiguredLevel(
@@ -348,9 +372,13 @@ namespace AutoTerrainDesignations
                 bool? autoReleaseExcavatorsWhenIdle = ParseBool(json, "autoReleaseExcavatorsWhenIdle");
                 if (autoReleaseExcavatorsWhenIdle.HasValue && ShouldPreserveBool(autoReleaseExcavatorsWhenIdle.Value, migrateGeneratedDefaults, false))
                     AutoTerrainDesignationsMod.SetAutoReleaseExcavatorsWhenIdle(autoReleaseExcavatorsWhenIdle.Value);
+                int? excavatorIdlePolicy = ParseInt(json, "excavatorIdlePolicy");
+                if (excavatorIdlePolicy.HasValue)
+                    AutoTerrainDesignationsMod.SetExcavatorIdlePolicy((ExcavatorIdleBehavior)excavatorIdlePolicy.Value);
 
                 int? truckIdlePolicy = ParseInt(json, "truckIdlePolicy");
-                if (truckIdlePolicy.HasValue && ShouldPreserveInt(truckIdlePolicy.Value, migrateGeneratedDefaults, (int)TruckIdleBehavior.StayPut))
+                if (truckIdlePolicy.HasValue && (parsedDefaultsRevision >= HELP_DUMPING_DEFAULT_REVISION
+                    || truckIdlePolicy.Value != (int)TruckIdleBehavior.StayPut))
                     AutoTerrainDesignationsMod.SetTruckIdlePolicy((TruckIdleBehavior)truckIdlePolicy.Value);
                 else if (!truckIdlePolicy.HasValue)
                 {
@@ -467,6 +495,9 @@ namespace AutoTerrainDesignations
                 if (useWorkerThread.HasValue
                     && ShouldPreserveBool(useWorkerThread.Value, migrateGeneratedDefaults, true))
                     AutoTerrainDesignationsMod.SetUseWorkerThread(useWorkerThread.Value);
+
+                if (ParseBool(json, "experimentalHybridAccess") is bool hybridAccess)
+                    AutoTerrainDesignationsMod.SetExperimentalHybridAccess(hybridAccess);
 
                 bool? reduceOversizedAreas = ParseBool(json, "reduceOversizedAreas");
                 if (reduceOversizedAreas.HasValue
@@ -934,6 +965,8 @@ namespace AutoTerrainDesignations
             sb.AppendLine();
             sb.AppendLine("  \"_comment_diagnosticLevel\": \"Controls ATD diagnostic output. Default selects Debug in Debug builds and Info in Release builds. Warning keeps only warnings/errors; Info adds concise operational messages; Debug adds search summaries and timings; Trace adds full paths, plan tiles, successors, and handoffs. The atd_diagnostic_level command overrides this for the current session. Allowed: Default, Warning, Info, Debug, Trace.\",");
             sb.AppendLine($"  \"diagnosticLevel\": \"{AtdDiagnostics.ConfiguredLevel}\",");
+            sb.AppendLine($"  \"farmlandColor\": \"{FarmlandColor.ToHexRgb()}\",");
+            sb.AppendLine($"  \"readyFarmlandColor\": \"{ReadyFarmlandColor.ToHexRgb()}\",");
             sb.AppendLine();
             sb.AppendLine("  \"_comment\": \"AutoTerrainDesignations settings. These values set the defaults loaded at game start. Most parameters below can also be changed per mine tower directly in-game via the tower inspector \u2014 this file is for your convenience so you don't have to adjust them every new save.\",");
             sb.AppendLine();
@@ -981,13 +1014,13 @@ namespace AutoTerrainDesignations
             sb.AppendLine("  \"_comment_farmingPanelCollapsed\": \"Default collapsed state for the Farming panel when a mine tower inspector is created. false = expanded by default, true = collapsed by default. Default: true.\",");
             sb.AppendLine($"  \"farmingPanelCollapsed\": {BoolToJsonStr(AutoTerrainDesignationsMod.FarmingPanelCollapsed)},");
             sb.AppendLine();
-            sb.AppendLine("  \"_comment_autoReleaseExcavatorsWhenIdle\": \"Default starting value for the Auto-release excavators when idle toggle on each mine tower. When enabled, ATD automatically unassigns excavators from the tower once no managed designation has pending excavation work, or while the tower is paused. Vehicles are tracked and re-assigned when excavation work returns. Can be toggled per tower in-game. Default: false.\",");
-            sb.AppendLine($"  \"autoReleaseExcavatorsWhenIdle\": {BoolToJsonStr(AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle)},");
+            sb.AppendLine("  \"_comment_excavatorIdlePolicy\": \"Default idle behavior for assigned excavators. 0 = Park at tower, 1 = Stay put, 2 = Soft release. Default is 1.\",");
+            sb.AppendLine($"  \"excavatorIdlePolicy\": {(int)AutoTerrainDesignationsMod.ExcavatorIdlePolicy},");
             sb.AppendLine();
-            sb.AppendLine("  \"_comment_truckIdlePolicy\": \"Default starting behavior for trucks assigned to a mine tower when no managed designation has pending excavation work, or while the tower is paused. 0 = Park at tower (vanilla), 1 = Stay put (keeps trucks assigned without sending them back), 2 = Soft release (temporarily unassigns trucks and reassigns them when work returns). Default: 1.\",");
+            sb.AppendLine("  \"_comment_truckIdlePolicy\": \"Default idle behavior for trucks assigned to a mine tower. 0 = Park at tower, 1 = Stay put, 2 = Soft release, 3 = Help dumping within the tower area. Default is 3.\",");
             sb.AppendLine($"  \"truckIdlePolicy\": {(int)AutoTerrainDesignationsMod.TruckIdlePolicy},");
             sb.AppendLine();
-            sb.AppendLine("  \"_comment_dumpingPriority\": \"Default Dumping priority for new worlds and previously unconfigured Mine Towers. Priorities 1-15 actively request tower-approved terrain products; lower numbers are more urgent. Passive uses vanilla dumping and only imports from active exporters. During ATD farmland fill, Passive temporarily uses active priority 14 while farmable dump rules are active. Existing towers retain their concrete priority. Default: Passive.\",");
+            sb.AppendLine("  \"_comment_dumpingPriority\": \"Default Dumping priority for new worlds and previously unconfigured Mine Towers. Priorities 1-15 actively request tower-approved terrain products. Lower numbers are more urgent. Passive uses vanilla dumping outside farmland filling and temporary active priority 15 during filling. Existing towers retain their concrete priority. Default is Passive.\",");
             sb.AppendLine($"  \"dumpingPriority\": {AutoTerrainDesignationsMod.DumpingPriority},");
             sb.AppendLine();
             sb.AppendLine("  \"_comment_suppressLegacyAccessRamps\": \"Disable the legacy straight-ramp generator so routed accessway results and failures can be tested directly. Leave false for normal fallback behavior. Default: false.\",");
@@ -1022,6 +1055,8 @@ namespace AutoTerrainDesignations
             sb.AppendLine();
             sb.AppendLine("  \"_comment_useWorkerThread\": \"New-world default for Use worker thread. Disable to run access and mining planning on the game thread for compatibility troubleshooting; large mines may cause pauses. Changes apply to new planning requests. Default: true.\",");
             sb.AppendLine($"  \"useWorkerThread\": {BoolToJsonStr(AutoTerrainDesignationsMod.UseWorkerThread)},");
+            sb.AppendLine("  \"_comment_experimentalHybridAccess\": \"Preview and refine narrow and wide routes on the worker thread. The best route is accepted at completion. Default: false.\",");
+            sb.AppendLine($"  \"experimentalHybridAccess\": {BoolToJsonStr(AutoTerrainDesignationsMod.ExperimentalHybridAccess)},");
             sb.AppendLine();
             sb.AppendLine("  \"_comment_reduceOversizedAreas\": \"New-world default for Reduce oversized areas. When a full access snapshot exceeds its memory ceiling, try one deterministic geometry-only corridor around the current starts and goals. This may find a different route, and failure is inconclusive. Default: true.\",");
             sb.AppendLine($"  \"reduceOversizedAreas\": {BoolToJsonStr(AutoTerrainDesignationsMod.ReduceOversizedAreas)},");

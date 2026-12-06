@@ -149,6 +149,8 @@ namespace AutoTerrainDesignations
             ExperimentalAccessSliceControl sliceControl,
             IEnumerator routine)
         {
+            // Only interactive access jobs offer early route acceptance.
+            sliceControl.HybridRequested = ExperimentalHybridAccess && UseWorkerThread;
             try
             {
                 while (!sliceControl.CancellationRequested)
@@ -1783,7 +1785,8 @@ namespace AutoTerrainDesignations
             VehiclePathFindingParams pfParams =
                 GetExcavatorPathFindingParamsForTower(tower,
                     out string pathParamsSource,
-                    out int miningApproachRadius);
+                    out var prototype);
+            int miningApproachRadius = prototype == null ? 1 : GetPropMiningApproachRadius(prototype);
 
             Tile2i bbMin = tower.Area.BoundingBoxMin;
             Tile2i bbMax = tower.Area.BoundingBoxMax;

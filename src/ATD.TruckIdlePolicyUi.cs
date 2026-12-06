@@ -15,6 +15,9 @@ internal static class TruckIdlePolicyUi
             case TruckIdleBehavior.ParkAtTower:
                 return new Label(AtdLocalization.FarmingTruckIdlePolicyParkAtTower.AsFormatted)
                     .Tooltip(AtdLocalization.FarmingTruckIdlePolicyParkAtTowerTip.AsFormatted);
+            case TruckIdleBehavior.HelpDumping:
+                return new Label(AtdLocalization.FarmingTruckIdlePolicyHelpDumping.AsFormatted)
+                    .Tooltip(AtdLocalization.FarmingTruckIdlePolicyHelpDumpingTip.AsFormatted);
             case TruckIdleBehavior.SoftRelease:
                 return new Label(AtdLocalization.FarmingTruckIdlePolicySoftRelease.AsFormatted)
                     .Tooltip(AtdLocalization.FarmingTruckIdlePolicySoftReleaseTip.AsFormatted);

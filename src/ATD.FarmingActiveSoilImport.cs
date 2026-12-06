@@ -13,6 +13,7 @@ using Mafi;
 using Mafi.Collections;
 using Mafi.Core;
 using Mafi.Core.Buildings.Mine;
+using Mafi.Core.Buildings.Towers;
 using Mafi.Core.Entities;
 using Mafi.Core.Entities.Static;
 using Mafi.Core.Products;
@@ -28,7 +29,6 @@ public static partial class AutoDepthDesignation
     internal const int DumpingPriorityMinimum = 1;
     internal const int DumpingPriorityMaximum = 15;
     internal const int DumpingPriorityPassive = DumpingPriorityMaximum + 1;
-    private const int FarmingActiveDumpingPriorityMaximum = DumpingPriorityMaximum - 1;
 
     private static IVehicleBuffersRegistry? s_activeDumpingBuffersRegistry;
     private static UnreachableTerrainDesignationsManager? s_activeDumpingUnreachables;
@@ -351,7 +351,7 @@ public static partial class AutoDepthDesignation
 
     private static bool HasEligibleActiveDumpingOrigin(MineTower tower, LooseProductProto product)
     {
-        foreach (TerrainDesignation designation in tower.ManagedDesignations)
+        foreach (TerrainDesignation designation in tower.ManagedDumpingDesignations)
         {
             if (IsEligibleActiveDumpingOrigin(tower, designation, product, null))
                 return true;
@@ -364,7 +364,7 @@ public static partial class AutoDepthDesignation
         LooseProductProto product)
     {
         int count = 0;
-        foreach (TerrainDesignation designation in tower.ManagedDesignations)
+        foreach (TerrainDesignation designation in tower.ManagedDumpingDesignations)
         {
             if (IsEligibleActiveDumpingOrigin(tower, designation, product, null))
                 count++;
@@ -376,13 +376,14 @@ public static partial class AutoDepthDesignation
         MineTower tower,
         TerrainDesignation designation,
         LooseProductProto product,
-        Truck? truck)
+        Truck? truck) =>
+        tower.DumpableProducts.Contains(product) && IsAvailableDumpingOrigin(tower, designation, truck);
+
+    private static bool IsAvailableDumpingOrigin(MineTower tower, TerrainDesignation designation, Truck? truck)
     {
         if (tower.IsDestroyed || !tower.IsEnabled
             || designation == null || designation.IsDestroyed
             || designation.IsDumpingFulfilled
-            || !IsDumpingDesignation(designation)
-            || !tower.DumpableProducts.Contains(product)
             || s_activeDumpingClaims.ContainsKey(designation.OriginTileCoord)
             || designation.NumberOfJobsAssigned > 0
             || !designation.CanBeAssigned(tryIgnoreReservations: false))
@@ -412,7 +413,7 @@ public static partial class AutoDepthDesignation
         out TerrainDesignation designation)
     {
         designation = null!;
-        IEnumerable<TerrainDesignation> candidates = demand.Tower.ManagedDesignations
+        IEnumerable<TerrainDesignation> candidates = demand.Tower.ManagedDumpingDesignations
             .Where(item => IsEligibleActiveDumpingOrigin(demand.Tower, item, demand.Product, truck))
             .OrderBy(item => item.CenterTileCoord.DistanceSqrTo(truck.GroundPositionTile2i));
 
@@ -444,7 +445,7 @@ public static partial class AutoDepthDesignation
         // Vanilla checks this even for a loaded truck following an explicit
         // export route. Refuse the virtual input before vanilla commits to it:
         // its delivery callers assume EnqueueJob actually puts a job on the truck.
-        foreach (TerrainDesignation designation in demand.Tower.ManagedDesignations)
+        foreach (TerrainDesignation designation in demand.Tower.ManagedDumpingDesignations)
         {
             if (IsEligibleActiveDumpingOrigin(demand.Tower, designation, demand.Product, truck))
                 return true;
@@ -559,23 +560,19 @@ public static partial class AutoDepthDesignation
     internal static int ClampDumpingPriority(int value) =>
         Math.Max(DumpingPriorityMinimum, Math.Min(DumpingPriorityPassive, value));
 
-    /// <summary>
-    /// A tower's configured priority is normally authoritative. During ATD's
-    /// farmland fill window, however, the tower's dumpable products are narrowed
-    /// to farmable materials, so the old active-import behavior remains useful
-    /// without making ordinary tower dumping globally active by default.
-    /// </summary>
-    private static int GetEffectiveTowerDumpingPriority(MineTower tower)
-    {
-        int configuredPriority = GetTowerDumpingPriority(tower);
-        if (!IsTowerInFarmingFillWindow(tower))
-            return configuredPriority;
+    private static int GetEffectiveTowerDumpingPriority(MineTower tower) =>
+        UsesFarmlandDumpingPriority(tower) ? DumpingPriorityMaximum : GetTowerDumpingPriority(tower);
 
-        return Math.Min(FarmingActiveDumpingPriorityMaximum, configuredPriority);
-    }
+    internal static bool UsesFarmlandDumpingPriority(IAreaManagingTower? tower) =>
+        s_activeDumpingCompatibilityAvailable
+        && tower is MineTower { IsEnabled: true, IsDestroyed: false } mineTower
+        && GetTowerDumpingPriority(mineTower) == DumpingPriorityPassive
+        && IsTowerInFarmingFillWindow(mineTower);
 
     private static bool IsTowerInFarmingFillWindow(MineTower tower)
     {
+        if (Array.IndexOf(s_farmlandFillTowers, tower) >= 0)
+            return true;
         if (!TryGetTowerEntityId(tower, out EntityId towerId)
             || !towerId.IsValid
             || !s_farmingPreparationSessions.TryGetValue(towerId, out FarmingPreparationSession? session)
