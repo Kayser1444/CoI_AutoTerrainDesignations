@@ -80,7 +80,8 @@ $filesToInclude = @(
     'Thumbnail.png',
     'changelog.txt',
     'readme.md',
-    'LICENSE'
+    'LICENSE',
+    'assets/KPIE/LICENSE.md'
 )
 
 foreach ($file in $filesToInclude) {

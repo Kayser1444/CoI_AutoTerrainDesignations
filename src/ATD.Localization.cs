@@ -201,12 +201,20 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.SettingsHeadingExperimentalAccess", "Accessways", "Settings section heading for accessway settings.");
         public static LocStr SettingsHeadingWorldSafety =
             Loc.Str("AutoTerrainDesignations.SettingsHeadingWorldSafety", "Terrain safety", "Settings section heading for world terrain-safety settings.");
-        public static LocStr SettingsHeadingMiningVisualization =
-            Loc.Str("AutoTerrainDesignations.SettingsHeadingMiningVisualization", "Mining visualization", "Settings section heading for mining hazard visualization.");
-        public static LocStr SettingsMiningHazardOverlayLabel =
-            Loc.Str("AutoTerrainDesignations.SettingsMiningHazardOverlayLabel", "Show predicted mining collapse area", "Toggle label for the predicted collapse overlay around live mining designations.");
-        public static LocStr SettingsMiningHazardOverlayTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip", "Show a striped overlay on terrain ATD predicts may be affected by collapse from live Mining designations. Visible only while the game's terrain designation overlay is shown.", "Tooltip for the predicted mining collapse overlay toggle.");
+        public static readonly LocStr SettingsHeadingMiningVisualization =
+            Loc.Str("AutoTerrainDesignations.SettingsHeadingMiningVisualization", "Terrain disturbance", "Settings for predicted terrain changes near designations.");
+        public static readonly LocStr SettingsMiningHazardOverlayLabel =
+            Loc.Str("AutoTerrainDesignations.SettingsMiningHazardOverlayLabel", "Show predicted collapse", "Toggle for the cut layer.");
+        public static readonly LocStr SettingsMiningHazardOverlayTooltip =
+            Loc.Str("AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip", "When terrain designations are visible, black and yellow stripes mark where ground may collapse during mining or leveling. Enable both layers to see conflicts in red and yellow.", "Tooltip for the cut layer.");
+        public static readonly LocStr SettingsDumpingHazardOverlayLabel =
+            Loc.Str("AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel", "Show predicted dumping spread", "Toggle for the fill layer.");
+        public static readonly LocStr SettingsHazardFenceLabel =
+            Loc.Str("AutoTerrainDesignations.SettingsHazardFenceLabel", "Show hazard fence", "World setting for warning posts and tape.");
+        public static readonly LocStr SettingsHazardFenceTooltip =
+            Loc.Str("AutoTerrainDesignations.SettingsHazardFenceTooltip", "Place warning posts and tape around predicted collapse and dumping spread. The fence remains visible when terrain designations are hidden.", "Tooltip for the independent hazard fence.");
+        public static readonly LocStr SettingsDumpingHazardOverlayTooltip =
+            Loc.Str("AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip", "When terrain designations are visible, brown and yellow stripes mark where dumped material may spread during dumping or leveling. Enable both layers to see conflicts in red and yellow.", "Tooltip for the fill layer.");
         public static LocStr SettingsHeadingVanillaIssueCorrection =
             Loc.Str("AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection", "Vanilla fixes", "Settings section heading for fixes to known vanilla terrain-generation issues.");
         public static LocStr SettingsFilterOreSpikesLabel =
@@ -547,6 +555,8 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.CornerInnerTip", "Corner (inner): place concave corner ramps.", "Tooltip on the inner corner toolbox item.");
         public static LocStr CornerPlanarTip =
             Loc.Str("AutoTerrainDesignations.CornerPlanarTip", "Planar corner: place a diagonal plane ramp.", "Tooltip on the planar corner toolbox item.");
+        public static readonly LocStr CornerSaddleTip =
+            Loc.Str("AutoTerrainDesignations.CornerSaddleTip", "Saddle corner. Raise two opposite corners.", "Tooltip on the saddle corner toolbox item.");
 
         // ------------------------------------------------------------------ //
         // Notifications

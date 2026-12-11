@@ -110,6 +110,10 @@ namespace AutoTerrainDesignations
             AppendJsonBool(sb, AccessAllowDigToRemoveDebris);
             sb.Append(",\"miningHazardOverlayEnabled\":");
             AppendJsonBool(sb, MiningHazardOverlayEnabled);
+            sb.Append(",\"dumpingHazardOverlayEnabled\":");
+            AppendJsonBool(sb, DumpingHazardOverlayEnabled);
+            sb.Append(",\"hazardFenceEnabled\":");
+            AppendJsonBool(sb, HazardFenceEnabled);
             sb.Append(",\"miningHazardFencePreviewEnabled\":");
             AppendJsonBool(sb, MiningHazardFencePreviewEnabled);
             sb.Append(",\"defaultMineEnabled\":");
@@ -287,6 +291,10 @@ namespace AutoTerrainDesignations
                     SetAccessAllowDigToRemoveDebris(allowDigToRemoveDebris);
                 if (TryGetBool(worldSettings, "miningHazardOverlayEnabled", out bool miningHazardOverlayEnabled))
                     SetMiningHazardOverlayEnabled(miningHazardOverlayEnabled);
+                // Existing worlds predate the optional fill layer.
+                SetDumpingHazardOverlayEnabled(
+                    TryGetBool(worldSettings, "dumpingHazardOverlayEnabled", out bool fill) && fill);
+                SetHazardFenceEnabled(TryGetBool(worldSettings, "hazardFenceEnabled", out bool fence) && fence);
                 if (TryGetBool(worldSettings, "miningHazardFencePreviewEnabled", out bool miningHazardFencePreviewEnabled))
                     SetMiningHazardFencePreviewEnabled(miningHazardFencePreviewEnabled);
                 if (TryGetInt(worldSettings, "quickRemoveDebrisPolicy", out int quickRemovePolicy))

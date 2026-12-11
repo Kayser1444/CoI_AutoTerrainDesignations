@@ -305,15 +305,31 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
-    "Visualização da mineração"
+    "Alterações no terreno"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
-    "Mostrar área prevista de desmoronamento da mineração"
+    "Mostrar possíveis desmoronamentos"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
-    "Mostra uma sobreposição listrada no terreno que a ATD prevê que possa ser afetado por desmoronamentos causados por designações de mineração ativas. Visível apenas quando a sobreposição de designações de terreno do jogo estiver aberta."
+    "Quando as designações de terreno estão visíveis, listras pretas e amarelas indicam onde o terreno pode ceder durante a escavação ou o nivelamento. Ative as duas camadas para ver conflitos em vermelho e amarelo."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "Mostrar o alcance previsto do despejo"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Quando as designações de terreno estão visíveis, listras marrons e amarelas indicam até onde o material pode se espalhar durante o despejo ou o nivelamento. Ative as duas camadas para ver conflitos em vermelho e amarelo."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "Mostrar cerca de segurança"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "Coloca postes e fita ao redor das áreas onde pode haver desmoronamentos ou onde o material despejado pode se espalhar. A cerca continua visível quando as designações de terreno estão ocultas."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -898,6 +914,10 @@
   [
     "AutoTerrainDesignations.CornerPlanarTip",
     "Canto plano: coloque uma rampa de plano diagonal."
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "Canto em sela. Eleva dois cantos opostos."
   ],
   [
     "AutoTerrainDesignations.NotifRampFailed",

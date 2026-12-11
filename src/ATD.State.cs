@@ -303,6 +303,8 @@ namespace AutoTerrainDesignations
         private static bool s_accessHarvestDisruptedTrees = true;
         private static bool s_accessAllowDigToRemoveDebris = true;
         private static bool s_miningHazardOverlayEnabled;
+        private static bool s_dumpingHazardOverlayEnabled;
+        private static bool s_hazardFenceEnabled;
         private static bool s_miningHazardFencePreviewEnabled;
         private static QuickRemoveDebrisPolicy s_accessQuickRemoveDebrisPolicy =
             QuickRemoveDebrisPolicy.Restrictive;
@@ -326,6 +328,9 @@ namespace AutoTerrainDesignations
         internal static bool AccessHarvestDisruptedTrees => s_accessHarvestDisruptedTrees;
         internal static bool AccessAllowDigToRemoveDebris => s_accessAllowDigToRemoveDebris;
         internal static bool MiningHazardOverlayEnabled => s_miningHazardOverlayEnabled;
+        internal static bool DumpingHazardOverlayEnabled => s_dumpingHazardOverlayEnabled;
+        internal static bool HazardFenceEnabled => s_hazardFenceEnabled;
+        internal static void SetHazardFenceEnabled(bool value) => s_hazardFenceEnabled = value;
         internal static bool MiningHazardFencePreviewEnabled =>
             s_miningHazardFencePreviewEnabled;
         internal static QuickRemoveDebrisPolicy AccessQuickRemoveDebrisPolicy =>
@@ -374,15 +379,20 @@ namespace AutoTerrainDesignations
             if (s_miningHazardOverlayEnabled == value)
                 return;
             s_miningHazardOverlayEnabled = value;
-            s_miningHazardOverlay?.SetEnabled(value);
-            LogInfo($"Mining hazard overlay setting changed: enabled={value}.");
+            LogInfo($"Predicted cut overlay setting changed: enabled={value}.");
+        }
+        internal static void SetDumpingHazardOverlayEnabled(bool value)
+        {
+            if (s_dumpingHazardOverlayEnabled == value)
+                return;
+            s_dumpingHazardOverlayEnabled = value;
+            LogInfo($"Predicted fill overlay setting changed: enabled={value}.");
         }
         internal static void SetMiningHazardFencePreviewEnabled(bool value)
         {
             if (s_miningHazardFencePreviewEnabled == value)
                 return;
             s_miningHazardFencePreviewEnabled = value;
-            s_miningHazardOverlay?.SetFencePointPreviewEnabled(value);
             LogInfo($"Mining hazard fence-point preview setting changed: enabled={value}.");
         }
         internal static void SetAccessQuickRemoveDebrisPolicy(
@@ -404,11 +414,10 @@ namespace AutoTerrainDesignations
             s_accessHarvestDisruptedTrees = AutoTerrainDesignationsMod.AccessHarvestDisruptedTrees;
             s_accessAllowDigToRemoveDebris = AutoTerrainDesignationsMod.AccessAllowDigToRemoveDebris;
             s_miningHazardOverlayEnabled = AutoTerrainDesignationsMod.MiningHazardOverlayEnabled;
+            s_dumpingHazardOverlayEnabled = AutoTerrainDesignationsMod.DumpingHazardOverlayEnabled;
+            s_hazardFenceEnabled = AutoTerrainDesignationsMod.HazardFenceEnabled;
             s_miningHazardFencePreviewEnabled =
                 AutoTerrainDesignationsMod.MiningHazardFencePreviewEnabled;
-            s_miningHazardOverlay?.SetEnabled(s_miningHazardOverlayEnabled);
-            s_miningHazardOverlay?.SetFencePointPreviewEnabled(
-                s_miningHazardFencePreviewEnabled);
             s_accessQuickRemoveDebrisPolicy =
                 AutoTerrainDesignationsMod.AccessQuickRemoveDebrisPolicy;
             s_dumpingPriorityWorldDefault =
@@ -464,6 +473,8 @@ namespace AutoTerrainDesignations
             AutoTerrainDesignationsMod.SetAccessHarvestDisruptedTrees(s_accessHarvestDisruptedTrees);
             AutoTerrainDesignationsMod.SetAccessAllowDigToRemoveDebris(s_accessAllowDigToRemoveDebris);
             AutoTerrainDesignationsMod.SetMiningHazardOverlayEnabled(s_miningHazardOverlayEnabled);
+            AutoTerrainDesignationsMod.SetDumpingHazardOverlayEnabled(s_dumpingHazardOverlayEnabled);
+            AutoTerrainDesignationsMod.SetHazardFenceEnabled(s_hazardFenceEnabled);
             AutoTerrainDesignationsMod.SetMiningHazardFencePreviewEnabled(
                 s_miningHazardFencePreviewEnabled);
             AutoTerrainDesignationsMod.SetAccessQuickRemoveDebrisPolicy(

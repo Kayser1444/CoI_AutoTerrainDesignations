@@ -106,7 +106,7 @@ namespace AutoTerrainDesignations
                 () => AutoDepthDesignation.DefaultMineEnabled,
                 AutoDepthDesignation.SetDefaultMineEnabled,
                 refreshers));
-            AddMiningVisualizationSection(content, refreshers);
+            AddTerrainDisturbanceSection(content, refreshers);
             AddNotificationsSection(content, refreshers);
 
             content.Add(BuildFooter(refreshers));
@@ -495,7 +495,7 @@ namespace AutoTerrainDesignations
                 refreshers));
         }
 
-        private static void AddMiningVisualizationSection(Column content, List<Action> refreshers)
+        private static void AddTerrainDisturbanceSection(Column content, List<Action> refreshers)
         {
             content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingMiningVisualization.AsFormatted));
             content.Add(BuildToggleRow(
@@ -503,6 +503,18 @@ namespace AutoTerrainDesignations
                 AtdLocalization.SettingsMiningHazardOverlayTooltip.AsFormatted,
                 () => AutoDepthDesignation.MiningHazardOverlayEnabled,
                 AutoDepthDesignation.SetMiningHazardOverlayEnabled,
+                refreshers));
+            content.Add(BuildToggleRow(
+                AtdLocalization.SettingsDumpingHazardOverlayLabel.AsFormatted,
+                AtdLocalization.SettingsDumpingHazardOverlayTooltip.AsFormatted,
+                () => AutoDepthDesignation.DumpingHazardOverlayEnabled,
+                AutoDepthDesignation.SetDumpingHazardOverlayEnabled,
+                refreshers));
+            content.Add(BuildToggleRow(
+                AtdLocalization.SettingsHazardFenceLabel.AsFormatted,
+                AtdLocalization.SettingsHazardFenceTooltip.AsFormatted,
+                () => AutoDepthDesignation.HazardFenceEnabled,
+                AutoDepthDesignation.SetHazardFenceEnabled,
                 refreshers));
         }
 

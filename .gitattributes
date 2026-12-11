@@ -8,5 +8,6 @@
 *.md text eol=lf
 
 *.png binary
+*.rgb binary
 *.dll binary
 *.zip binary

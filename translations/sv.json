@@ -305,15 +305,31 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
-    "Gruvvisualisering"
+    "Terrängpåverkan"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
-    "Visa förutsett rasområde vid brytning"
+    "Visa risk för ras"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
-    "Visar ett randigt överlägg på terräng som ATD förutser kan påverkas av ras från aktiva gruvmarkeringar. Syns bara när spelets terrängmarkeringsöverlägg visas."
+    "När terrängmarkeringarna visas anger svarta och gula ränder var marken kan rasa vid grävning eller utjämning. Aktivera båda lagren för att se konflikter i rött och gult."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "Visa hur tippmassor kan spridas"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "När terrängmarkeringarna visas anger bruna och gula ränder var tippmassor kan spridas vid tippning eller utjämning. Aktivera båda lagren för att se konflikter i rött och gult."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "Visa varningsstängsel"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "Visa stolpar och avspärrningsband runt områden där marken kan rasa eller tippmassor kan sprida sig. Stängslet syns även när terrängmarkeringarna är dolda."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -898,6 +914,10 @@
   [
     "AutoTerrainDesignations.CornerPlanarTip",
     "Planar hörna: placera en diagonal planramp."
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "Sadelhörn. Höjer två diagonalt motsatta hörn."
   ],
   [
     "AutoTerrainDesignations.NotifRampFailed",

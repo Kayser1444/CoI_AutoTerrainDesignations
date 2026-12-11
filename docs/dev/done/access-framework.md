@@ -372,7 +372,7 @@ Routing today emits **straight, single-segment** corridors only. It does not:
 
 * **turn or switchback** - there is no L-shaped or zig-zag ramp, so a cluster that can only be reached by a bend is routed as separate segments across passes (closest-first re-flooding lets one straight segment attach onto a previously placed one) rather than as a single planned dog-leg;
 * **route a multi-bend chain in one pass** - chaining is an emergent product of closest-first generation, not a path ATD plans end-to-end;
-* **prefer simpler geometry** - a saddle and a long ramp compete purely on the cost criteria in *Candidate Selection*.
+* **prefer simpler geometry** - route alternatives compete purely on the cost criteria in *Candidate Selection*.
 
 Turning/switchback routing is a known follow-up (the roadmap's "make ramps turn?" item). The planned least-work corridor search in [accessway-pathfinding.md](../planned/accessway-pathfinding.md) removes all three limitations at once - turns, dog-legs, and cheaper-geometry preference are inherent to a path search. Construction Assist deliberately relies on this section: it states the work type and lets the framework route the accessway, rather than picking a ramp shape itself.
 
@@ -386,7 +386,7 @@ Criteria, in priority order:
 2. **Useless material moved.** Prefer the candidate that moves the least useless terrain volume (dig + fill) to build the accessway. For digging, any excavated volume of useful products is discounted.
 3. **Mouth distance.** Prefer the shorter distance from the candidate's mouth to the upstream provider edge it attaches to (the next provider toward the tower, or tower-reachable ground directly). Shorter connections are cheaper and less fragile.
 
-Geometry simplicity is deliberately **not** a ranking criterion: a compact saddle and a long straight ramp compete purely on the cost criteria above, so ATD may pick a saddle when it genuinely moves less material or covers less distance.
+The ranking criteria prioritize material movement and mouth distance regardless of geometric complexity.
 
 These criteria rank candidates *for a single cluster*. The **order in which clusters are processed** is separate and matters because each placed provider becomes a candidate target for later clusters: clusters are generated **closest-to-tower first**, re-flooding after each placement (see Provision Pipeline step 8). The two interact constructively - once the near cluster's ramp exists, the *Mouth distance* and *Useless material moved* criteria naturally make "connect to that ramp" the winning candidate for farther clusters.
 
@@ -662,14 +662,7 @@ Implementation order:
   vehicle uses `SteepnessPathability.SlightSlopeAllowed` (`<= 0.5` tiles per
   step); it is a global constant, not a per-proto climb angle.
 * **Ramp Slope Budget**: The game's hard cap is `0.5` tiles per step (`MAX_STEEPNESS_DELTA`), but ATD's generated ramps target a more conservative **`0.25` tiles per step (1 height per 4 tiles, a 25% grade)**, matching vanilla ramp slope. Early ATD allowed `2` per 4 tiles (`0.5`/step); that proved too aggressive for mining operations and was tightened to `1` per 4 tiles. This slope budget is currently a hidden state parameter; keep it overridable but default it to `0.25`/step. The budget must never exceed the `0.5`/step hard cap.
-* **Saddle Designation (future, not implemented)**: A possible future *manual* designation is a "saddle": a single 4x4 designation whose corner heights are
-
-  ```text
-  [2][1]
-  [1][0]
-  ```
-
-  bilinearly interpolated over the footprint. Because the diagonals sum equally (`2+0 = 1+1`), this interpolates to a flat tilted plane `h = 1 + (y - x)/4`, giving two figures: each **orthogonal step is `0.25` tiles** (so it satisfies the game's per-step check and ATD's `0.25`/step budget), while the **steepest diagonal grade is `sqrt(2)/4 ~ 0.354` (~35%, ~19.5 degrees)**. Its value is compactness: it gains `2` height within one 4x4 footprint diagonally instead of the 8 tiles a straight `0.25`/step ramp would need, while keeping every orthogonal step legal. This remains out of scope for automatic access generation and would be a player-driven tool only; the automatic ramp generator must stay within the `0.25`/step budget above.
+* **Manual corner designations**: Planar corners form a tilted plane with corner heights `[2,1;1,0]`. Saddles alternate high and low vertices with corner heights `[0,1;1,0]`. See [Corner Designations](../../player/corner-designations.md) for placement controls and drag behavior.
 * **Existing Unbuilt Accessways**: Treat as `WaitingForProviderCompletion`, not current access.
 * **Provider Chain Staging**: Generate and place the full provider chain. Every link must be edge-compatible by definition; if a link cannot be formed, search for another solution, such as a separate accessway to ground.
 * **Ground Pathability**: Terrain with an active terrain designation does not count as plain pathable ground when evaluating access. It must be evaluated as an origin cluster, accessway, or planned provider.

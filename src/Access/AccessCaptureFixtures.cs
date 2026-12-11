@@ -11,7 +11,8 @@ namespace AutoTerrainDesignations.Access
     {
         internal static bool ValidateCaptureLifecycleAndProjection(out string failure)
             => ValidateCaptureCancellation(out failure)
-                && ValidateMiningCutProjection(out failure);
+                && ValidateMiningCutProjection(out failure)
+                && AutoDepthDesignation.ValidateDisturbanceCorners(out failure);
 
         private static bool ValidateMiningCutProjection(out string failure)
         {

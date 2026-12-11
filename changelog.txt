@@ -1,3 +1,15 @@
+v0.11.1 | 2026-12-11
+
+* Added **Show hazard fence** in **World Settings → Terrain disturbance**. The optional fence follows the exposed edges of predicted pits and piles with warning signs and remains visible when terrain designations are hidden
+* Added a separate **Show predicted dumping spread** overlay and extended collapse predictions to ordinary Leveling work. With both overlays enabled, red-and-yellow checks highlight conflicts
+* Improved terrain warnings on large maps. Predictions refresh after changes to terrain designations, tower areas, or dumping permissions
+* Fixed: Predicted terrain warnings now reach the edge of the map
+* Added **Saddle** to the corner tools. Raise two opposite corners, rotate to swap diagonals, or drag to extend a checkerboard pattern
+* Changed the default **Farmland designations** shortcut to **J** and added the current binding to the toolbar and Mine Tower tooltips
+* Removed the legacy **Farmland preparation automation** toggle. Ordinary Leveling stays as leveling work when upgrading. Use Farmland designations or Farm Placement Assist for new farm work
+* Moved the scanning filter nearer the top of the Mine Tower panel and grouped dumping priority with the farmland controls
+* Fixed: The Farmland unlock in Terrain Leveling research shows its own tooltip
+
 v0.11.0 | 2026-12-06
 
 * Added Farmland designations after researching Terrain Leveling. Paint a plot at your chosen height and let covering Mine Towers prepare and fill it with farmable soil

@@ -475,6 +475,12 @@ namespace AutoTerrainDesignations
                     AutoTerrainDesignationsMod.SetMiningHazardOverlayEnabled(
                         miningHazardOverlayEnabled.Value);
 
+                bool? dumpingHazardOverlayEnabled = ParseBool(json, "dumpingHazardOverlayEnabled");
+                if (ParseBool(json, "hazardFenceEnabled") is bool fence)
+                    AutoTerrainDesignationsMod.SetHazardFenceEnabled(fence);
+                if (dumpingHazardOverlayEnabled.HasValue)
+                    AutoTerrainDesignationsMod.SetDumpingHazardOverlayEnabled(dumpingHazardOverlayEnabled.Value);
+
                 bool? miningHazardFencePreviewEnabled = ParseBool(
                     json, "miningHazardFencePreviewEnabled");
                 if (miningHazardFencePreviewEnabled.HasValue
@@ -652,6 +658,13 @@ namespace AutoTerrainDesignations
             }
 
             string json = BuildSettingsJson();
+            if (ParseBool(json, "miningHazardOverlayEnabled") != AutoTerrainDesignationsMod.MiningHazardOverlayEnabled
+                || ParseBool(json, "dumpingHazardOverlayEnabled") != AutoTerrainDesignationsMod.DumpingHazardOverlayEnabled
+                || ParseBool(json, "hazardFenceEnabled") != AutoTerrainDesignationsMod.HazardFenceEnabled)
+            {
+                failure = "Terrain disturbance defaults did not round-trip independently.";
+                return false;
+            }
             if (json.IndexOf(
                     "turningRampsExperimental",
                     StringComparison.Ordinal) >= 0
@@ -1041,8 +1054,12 @@ namespace AutoTerrainDesignations
             sb.AppendLine("  \"_comment_accessAvoidOcean\": \"New-game default for the per-world option that avoids ocean in accessways and Mining Designations. Mining cells directly overlapping ocean are excluded and projected underwater cutting is avoided. Default: true.\",");
             sb.AppendLine($"  \"accessAvoidOcean\": {BoolToJsonStr(AutoTerrainDesignationsMod.AccessAvoidOcean)},");
             sb.AppendLine();
-            sb.AppendLine("  \"_comment_miningHazardOverlayEnabled\": \"New-world default for Show predicted mining collapse area. The per-world option is saved in the current save. Default: false.\",");
+            sb.AppendLine("  \"_comment_miningHazardOverlayEnabled\": \"Show predicted collapse from Mining and Leveling in new worlds. Default: false.\",");
             sb.AppendLine($"  \"miningHazardOverlayEnabled\": {BoolToJsonStr(AutoTerrainDesignationsMod.MiningHazardOverlayEnabled)},");
+            sb.AppendLine("  \"_comment_dumpingHazardOverlayEnabled\": \"Show predicted spread from Dumping and Leveling in new worlds. Default: false.\",");
+            sb.AppendLine($"  \"dumpingHazardOverlayEnabled\": {BoolToJsonStr(AutoTerrainDesignationsMod.DumpingHazardOverlayEnabled)},");
+            sb.AppendLine("  \"_comment_hazardFenceEnabled\": \"Show world-space hazard posts and tape in new worlds. Default: false.\",");
+            sb.AppendLine($"  \"hazardFenceEnabled\": {BoolToJsonStr(AutoTerrainDesignationsMod.HazardFenceEnabled)},");
             sb.AppendLine();
             sb.AppendLine("  \"_comment_miningHazardFencePreviewEnabled\": \"Developer-only new-world default for the mining hazard fence-point preview. Toggle the current world with atd_mining_hazard_fence_preview. Default: false.\",");
             sb.AppendLine($"  \"miningHazardFencePreviewEnabled\": {BoolToJsonStr(AutoTerrainDesignationsMod.MiningHazardFencePreviewEnabled)},");

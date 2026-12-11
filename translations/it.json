@@ -305,15 +305,31 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
-    "Visualizzazione mineraria"
+    "Modifiche al terreno"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
-    "Mostra l'area prevista di crollo minerario"
+    "Mostra i possibili cedimenti"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
-    "Mostra una sovrapposizione tratteggiata sul terreno che ATD prevede possa essere interessato da crolli dovuti a designazioni minerarie attive. Visibile solo quando è mostrata la sovrapposizione delle designazioni del terreno del gioco."
+    "Quando le designazioni del terreno sono visibili, le strisce nere e gialle indicano dove il terreno potrebbe cedere durante lo scavo o il livellamento. Attiva entrambi i livelli per vedere i conflitti in rosso e giallo."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "Mostra la possibile dispersione del materiale"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Quando le designazioni del terreno sono visibili, le strisce marroni e gialle indicano dove potrebbe espandersi il materiale durante lo scarico o il livellamento. Attiva entrambi i livelli per vedere i conflitti in rosso e giallo."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "Mostra la recinzione di sicurezza"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "Colloca paletti e nastro attorno alle zone in cui il terreno può franare o il materiale scaricato può espandersi. La recinzione resta visibile quando le designazioni del terreno sono nascoste."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -898,6 +914,10 @@
   [
     "AutoTerrainDesignations.CornerPlanarTip",
     "Angolo planare: posizionare una rampa a piano diagonale."
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "Angolo a sella. Alza due angoli opposti."
   ],
   [
     "AutoTerrainDesignations.NotifRampFailed",

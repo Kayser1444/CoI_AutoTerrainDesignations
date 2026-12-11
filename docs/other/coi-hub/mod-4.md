@@ -20,7 +20,7 @@ All tower settings are persisted in the vanilla save file. The mod can be added 
 
 [🚜 **Free excavators**](#free-excavators)
 
-[👁️ **Predicted collapse overlay**](#predicted-collapse-overlay)
+[👁️ **Terrain disturbance**](#terrain-disturbance)
 
 [🛠️ **Vanilla fixes**](#vanilla-fixes)
 
@@ -86,9 +86,11 @@ Each excavator requests an available global truck to collect its scoops and deli
 
 Truck pickup and delivery respect Logistics Zones.
 
-### 👁️ Predicted collapse overlay
+### 👁️ Terrain disturbance
 
-Enable **Show predicted mining collapse area** in **World Settings → Mining visualization** to see a striped overlay on terrain ATD predicts may be affected by collapse around live Mining designations. It is **off by default** and visible only while the game's terrain designation overlay is shown. This is a prediction to help inspect mining work, rather than a simulation of the eventual collapse.
+In **World Settings → Terrain disturbance**, turn on **Show predicted collapse** or **Show predicted dumping spread** and open the terrain designation overlay. Black-and-yellow stripes mark possible collapse and brown-and-yellow stripes mark possible spread. With both layers enabled, red-and-yellow checks highlight conflicting work. Ordinary Leveling contributes to either layer where applicable. Farmland work is excluded.
+
+Enable **Show hazard fence** to follow the exposed rim of a predicted pit or pile with timber posts, striped tape, and warning signs. The fence updates as designations change, bridges small bays, and stops at water and map edges. It remains visible with terrain designations hidden, and vehicles can pass through it. The fence and dumping spread are off by default.
 
 ### 🛠️ Vanilla fixes
 
@@ -161,7 +163,7 @@ Request removal of reachable debris in the tower area without spending Unity on 
 
 *Manual corner designations create smooth, connected surfaces in 3D.*
 
-Place outer, inner, and planar corner profiles with four rotations using mining, dumping, or leveling designations. The tools support preview, drag placement, and keyboard cycling for fast terrain shaping.
+Place outer, inner, Planar, and Saddle profiles with the Mining, Dumping, and Leveling tools. Press **K** to cycle shapes and **R** to rotate. Saddle raises two opposite corners. Drag from a matching cell to extend the pattern across the terrain.
 
 ### 🌾 Farmland preparation
 
@@ -169,13 +171,13 @@ Place outer, inner, and planar corner profiles with four rotations using mining,
 
 *Farmland preparation automatically excavates, fills, and reconnects a level area with fertile material.*
 
-Research **Terrain Leveling**, then open **Farmland designations** from the main toolbar or Mine Tower inspector. Drag to paint a flat plot and use the **+1** and **−1** controls to adjust its target height. Right-click or right-drag to clear work.
+Research **Terrain Leveling**, then open **Farmland designations** from the main toolbar, Mine Tower inspector, or with **J**. Drag to paint a flat plot and use the **+1** and **−1** controls to adjust its target height. Right-click or right-drag to clear work.
 
 A Mine Tower covering the plot prepares the ground, clears unsuitable material, and brings in farmable soil. ATD can arrange vehicle access and repair ground along the plot edges. Pending tiles appear light clay and turn brown when ready.
 
 **Farm Placement Assist** can mark the footprint of a Farm (family) and hold construction until the ground is ready.
 
-> Upgrading from an earlier version? The old **Farmland preparation automation** toggle appears only on towers where it was already enabled. Turn it off before switching that area to painted farmland.
+> When upgrading from an earlier version, ordinary Leveling designations stay as leveling work. Paint a Farmland designation or use Farm Placement Assist to prepare the ground for farming.
 
 ### ⚙️ Additional settings
 
@@ -183,7 +185,7 @@ A Mine Tower covering the plot prepares the ground, clears unsuitable material, 
 
 Open ATD in the Mod Settings window for controls that are not available directly from an individual Mine Tower:
 
-- **Mining visualization** — Optionally show the predicted mining-collapse area with the terrain designation overlay. Off by default.
+- **Terrain disturbance** — Control the collapse overlay, dumping spread overlay, and hazard fence independently.
 - **Terrain safety** — Choose how cautiously ATD predicts landslides and keeps generated work away from oceans and buildings.
 - **Vanilla fixes** — Keep the ore-spike correction enabled, or disable it for exact unfiltered vanilla deposit geometry.
 - **Ramps outside tower areas** — Allow a bounded retry just beyond the tower boundary when no valid in-area accessway can be found.

@@ -358,29 +358,16 @@ namespace AutoTerrainDesignations
             accesswayModeRow.Add(accesswayModeDropdown);
             panel.BodyAdd(accesswayModeRow);
 
-            // --- Dumping priority ---
-            int initDumpingPriority = initialTower != null
-                ? AutoDepthDesignation.GetTowerDumpingPriority(initialTower)
-                : AutoDepthDesignation.DumpingPriorityWorldDefault;
-            var dumpingPriorityDropdown = new DumpingPriorityDropdown();
-            dumpingPriorityDropdown.SetValue(initDumpingPriority);
-            dumpingPriorityDropdown.SetFarmlandPriorityActive(AutoDepthDesignation.UsesFarmlandDumpingPriority(initialTower));
-            dumpingPriorityDropdown.OnValueChanged((priority, _) =>
-                {
-                    var tower = getTower(); if (tower == null) return;
-                    int displayedPriority = DumpingPriorityFromOption(priority);
-                    AutoDepthDesignation.SetTowerDumpingPriority(tower, displayedPriority);
-                    dumpingPriorityDropdown.SetValue(displayedPriority);
-                    dumpingPriorityDropdown.SetFarmlandPriorityActive(AutoDepthDesignation.UsesFarmlandDumpingPriority(tower));
-                });
-            var dumpingPriorityRow = new Row().MarginTop(1.pt());
-            dumpingPriorityRow.Add(new Label(AtdLocalization.DumpingPriorityLabel.AsFormatted)
-                .Tooltip(AtdLocalization.DumpingPriorityDescription.AsFormatted));
-            dumpingPriorityRow.Add(new UiComponent().FlexGrow(1f));
-            dumpingPriorityRow.Add(dumpingPriorityDropdown);
-            panel.BodyAdd(dumpingPriorityRow);
-            dumpingPriorityRow.Observe(() => AutoDepthDesignation.UsesFarmlandDumpingPriority(getTower()))
-                .DoOnSync(dumpingPriorityDropdown.SetFarmlandPriorityActive);
+            // --- Ore picker row ---
+            if (orePicker != null)
+            {
+                var oreRow = new Row().MarginTop(1.pt());
+                oreRow.Add(new Label(AtdLocalization.DesigScanningFilterLabel)
+                    .Tooltip(AtdLocalization.DesigScanningFilterTip));
+                oreRow.Add(new UiComponent().FlexGrow(1f));
+                oreRow.Add(orePicker);
+                panel.BodyAdd(oreRow);
+            }
 
             // --- Max layers ---
             int initLayers = initialTower != null
@@ -465,18 +452,32 @@ namespace AutoTerrainDesignations
             orePurityRow.Add(orePuritySlider);
             panel.BodyAdd(orePurityRow);
 
-            // --- Ore picker row ---
-            if (orePicker != null)
-            {
-                var oreRow = new Row().MarginTop(1.pt());
-                oreRow.Add(new Label(AtdLocalization.DesigScanningFilterLabel)
-                    .Tooltip(AtdLocalization.DesigScanningFilterTip));
-                oreRow.Add(new UiComponent().FlexGrow(1f));
-                oreRow.Add(orePicker);
-                panel.BodyAdd(oreRow);
-            }
-
             FarmingAnalysisPanel.AddSettings(panel, getTower, key);
+
+            // --- Dumping priority ---
+            int initDumpingPriority = initialTower != null
+                ? AutoDepthDesignation.GetTowerDumpingPriority(initialTower)
+                : AutoDepthDesignation.DumpingPriorityWorldDefault;
+            var dumpingPriorityDropdown = new DumpingPriorityDropdown();
+            dumpingPriorityDropdown.SetValue(initDumpingPriority);
+            dumpingPriorityDropdown.SetFarmlandPriorityActive(AutoDepthDesignation.UsesFarmlandDumpingPriority(initialTower));
+            dumpingPriorityDropdown.OnValueChanged((priority, _) =>
+                {
+                    var tower = getTower(); if (tower == null) return;
+                    int displayedPriority = DumpingPriorityFromOption(priority);
+                    AutoDepthDesignation.SetTowerDumpingPriority(tower, displayedPriority);
+                    dumpingPriorityDropdown.SetValue(displayedPriority);
+                    dumpingPriorityDropdown.SetFarmlandPriorityActive(AutoDepthDesignation.UsesFarmlandDumpingPriority(tower));
+                });
+            var dumpingPriorityRow = new Row().MarginTop(1.pt());
+            dumpingPriorityRow.Add(new Label(AtdLocalization.DumpingPriorityLabel.AsFormatted)
+                .Tooltip(AtdLocalization.DumpingPriorityDescription.AsFormatted));
+            dumpingPriorityRow.Add(new UiComponent().FlexGrow(1f));
+            dumpingPriorityRow.Add(dumpingPriorityDropdown);
+            panel.BodyAdd(dumpingPriorityRow);
+            dumpingPriorityRow.Observe(() => AutoDepthDesignation.UsesFarmlandDumpingPriority(getTower()))
+                .DoOnSync(dumpingPriorityDropdown.SetFarmlandPriorityActive);
+
             s_bindings[key] = new Bindings(getTower, panel, accesswayModeDropdown,
                 dumpingPriorityDropdown,
                 maxLayersDisplay, minElevDisplay, orePuritySlider, clearBtn);

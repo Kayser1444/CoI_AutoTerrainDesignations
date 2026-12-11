@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='AutoTerrainDesignations' and '$(Configuration)'=='Debug'">
+    <Compile Include="$(MSBuildThisFileDirectory)Calibration.cs" />
+  </ItemGroup>
+</Project>

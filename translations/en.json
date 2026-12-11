@@ -305,15 +305,31 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
-    "Mining visualization"
+    "Terrain disturbance"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
-    "Show predicted mining collapse area"
+    "Show predicted collapse"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
-    "Show a striped overlay on terrain ATD predicts may be affected by collapse from live Mining designations. Visible only while the game's terrain designation overlay is shown."
+    "When terrain designations are visible, black and yellow stripes mark where ground may collapse during mining or leveling. Enable both layers to see conflicts in red and yellow."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "Show predicted dumping spread"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "When terrain designations are visible, brown and yellow stripes mark where dumped material may spread during dumping or leveling. Enable both layers to see conflicts in red and yellow."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "Show hazard fence"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "Place warning posts and tape around predicted collapse and dumping spread. The fence remains visible when terrain designations are hidden."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -898,6 +914,10 @@
   [
     "AutoTerrainDesignations.CornerPlanarTip",
     "Planar corner: place a diagonal plane ramp."
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "Saddle corner. Raise two opposite corners."
   ],
   [
     "AutoTerrainDesignations.NotifRampFailed",

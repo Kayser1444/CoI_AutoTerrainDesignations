@@ -305,15 +305,31 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
-    "채굴 시각화"
+    "지형 변화"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
-    "채굴 붕괴 예상 영역 표시"
+    "예상 붕괴 범위 표시"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
-    "실시간 채굴 지정으로 인해 ATD가 산사태의 영향을 받을 수 있다고 예측한 지형에 줄무늬 오버레이를 표시합니다. 게임의 지형 지정 오버레이가 표시된 동안에만 나타납니다."
+    "지형 작업 지정이 표시될 때 채굴이나 평탄화로 지반이 무너질 수 있는 곳에 검은색과 노란색 줄무늬가 나타납니다. 두 레이어를 모두 켜면 작업이 충돌하는 구역이 빨간색과 노란색 격자로 표시됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "투기물의 예상 확산 범위 표시"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "지형 작업 지정이 표시될 때 투기나 평탄화로 자재가 퍼질 수 있는 곳에 갈색과 노란색 줄무늬가 나타납니다. 두 레이어를 모두 켜면 작업이 충돌하는 구역이 빨간색과 노란색 격자로 표시됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "위험 구역 울타리 표시"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "지반이 무너지거나 투기한 자재가 퍼질 수 있는 구역 둘레에 말뚝과 경고 테이프를 설치합니다. 지형 작업 지정을 숨겨도 울타리는 계속 표시됩니다."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -898,6 +914,10 @@
   [
     "AutoTerrainDesignations.CornerPlanarTip",
     "평면 모서리: 대각선 평면 램프를 배치합니다."
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "안장형 모서리. 서로 마주 보는 두 모서리를 높입니다."
   ],
   [
     "AutoTerrainDesignations.NotifRampFailed",

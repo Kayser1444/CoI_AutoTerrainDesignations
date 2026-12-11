@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectName)'=='AutoTerrainDesignations' and '$(Configuration)'=='Debug'">
+    <DefineConstants>$(DefineConstants);ATD_DISTURBANCE_LAB</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='AutoTerrainDesignations' and '$(Configuration)'=='Debug'">
+    <Compile Include="$(MSBuildThisFileDirectory)Lab.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Coverage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Perimeters.cs" />
+  </ItemGroup>
+</Project>

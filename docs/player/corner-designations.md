@@ -1,10 +1,8 @@
 # Corner Designations
 
-*Current as of: v0.4.0j*
-
 ## What it does
 
-Corner Designations add a manual terrain-shaping mode to the vanilla terrain designation tools. Instead of placing only flat or ramp-style 4×4 designations, you can place outer, inner, or diagonal Planar designations.
+Corner Designations add four manual 4×4 shapes to the terrain designation tools. You can place outer corners, inner corners, diagonal Planar corners, and Saddles.
 
 This is useful for manual construction work such as:
 
@@ -30,26 +28,23 @@ ATD uses the currently active tool's normal designation type, so a corner placed
 ### Entering and leaving corner mode
 
 - `K` enters corner mode while a terrain designation tool is active.
-- Press `K` again to cycle through outer, inner, and Planar corner shapes.
+- Press `K` again to cycle through Outer, Inner, Planar, and Saddle. The toolbar buttons follow the same order and select each shape directly.
 - `F` exits corner mode.
 
 Corner mode also exits automatically if you switch back to one of the vanilla flat/ramp modes or deactivate the terrain designation tool.
 
 ### Shape controls
 
-- `R` rotates the active corner or Planar orientation.
+- `R` rotates the active shape. Saddle has two orientations.
 - The normal designation height offset controls still apply.
 - Corner mode snaps to neighboring designations when possible.
 
-## Outer vs inner shapes
-
-Corner mode supports three shape families:
+## Corner shapes
 
 - **Outer** corners raise one corner above the other three.
 - **Inner** corners lower one corner below the other three.
 - **Planar** corners keep two diagonal corners at the baseline, raise one of the other diagonal corners by one level, and lower the opposite corner by one level.
-
-Press `K` again while already in corner mode to cycle between them. The toolbar buttons select the corresponding family directly; the buttons are ordered Outer, Inner, Planar, with the Planar button using a dedicated diagonal-plane icon.
+- **Saddle** corners raise two opposite corners by one level and keep the other two at the baseline.
 
 ### Planar shape
 
@@ -62,11 +57,22 @@ The default Planar orientation has corner heights like this, relative to its bas
 
 Rotate with `R` to move the high/low diagonal pair. Planar designations are supported by the same mining, dumping, and leveling tools as the other corner shapes, and preview and drag placement work the same way.
 
+### Saddle shape
+
+The default Saddle has the following corner heights relative to its baseline.
+
+```text
+[ 0][+1]
+[+1][ 0]
+```
+
+Press `R` to swap the high and low diagonals. Next to existing terrain designations, the Saddle adjusts its height and turns if needed to fit. The preview appears only when all shared corners can match, including corners touched by diagonal neighbors.
+
 ## Drag placement
 
 Corner mode supports drag placement across multiple 4×4 cells.
 
-When dragging, ATD fills the area with a checkerboard-compatible pattern so adjacent cells share matching edge heights. In practice, this makes it much easier to sketch continuous slopes and stepped transitions without correcting every tile by hand.
+Start the drag on a cell where the Saddle can fit. ATD extends that cell's height and orientation as a checkerboard, so the new cells line up with one another. The drag can continue past a mismatch with an existing designation farther along its boundary.
 
 ## Practical uses
 
@@ -84,7 +90,7 @@ Corner mode is useful after ATD has already created automatic mining designation
 
 ## Things to know
 
-- Corner Designations are a manual shaping tool. They are separate from ATD's automatic mining scan and from farmland preparation automation.
+- Corner Designations shape individual terrain cells. Use Farmland designations to prepare plots for farms.
 - Vanilla designations can snap to existing corner designations, and corner designations snap to neighboring terrain/designations when possible.
 - Because corner mode lives inside the normal terrain designation tools, it follows the behavior of the active tool type.
 

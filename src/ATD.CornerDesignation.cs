@@ -27,15 +27,15 @@ using Mafi.Unity.UiStatic;
 using Mafi.Unity.UiStatic.Cursors;
 using Mafi.Localization;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UIElements;
 
 namespace AutoTerrainDesignations
 {
     public static partial class AutoDepthDesignation
     {
-        // Corner-family rotation index (0-3) encodes NW, NE, SE, SW.
-        // Outer and inner variants offset one corner from a level baseline;
-        // planar variants offset opposite diagonal corners in opposite directions.
+        // Each family has four slots for NW, NE, SE, SW. Saddles only
+        // use the first two because a half turn leaves their heights unchanged.
         internal enum CornerVariant
         {
             // Outer: one corner at base+1
@@ -53,6 +53,9 @@ namespace AutoTerrainDesignations
             PlusXHighPlusYLow   = 9,
             PlusXyHighOriginLow = 10,
             PlusYHighPlusXLow   = 11,
+            // Saddle: high corners at base+1 and low corners at base.
+            SaddleOriginLow     = 12,
+            SaddleOriginHigh    = 13,
         }
 
         private static bool s_cornerModeActive;
@@ -88,6 +91,7 @@ namespace AutoTerrainDesignations
 
         // Toolbar buttons injected into the game's designation toolboxes (one per ToolType).
         private static ToolboxItem? s_cornerModeButtonPlanar; // Embedded vector icon
+        private static ToolboxItem? s_cornerModeButtonSaddle;
         private static ToolboxItem? s_cornerModeButtonOuter;  // ExpandScreen as-is
         private static ToolboxItem? s_cornerModeButtonInner;  // ExpandScreen rotated 180°
         private static AreaToolbox? s_activeAreaToolbox;
@@ -101,7 +105,8 @@ namespace AutoTerrainDesignations
         private static class CornerToolboxes
         {
             internal static readonly Dictionary<int, (AreaToolbox toolbox, ToolboxItem planarBtn,
-                ToolboxItem outerBtn, ToolboxItem innerBtn, FieldInfo? buttonsField)> ByToolType;
+                ToolboxItem saddleBtn, ToolboxItem outerBtn, ToolboxItem innerBtn,
+                FieldInfo? buttonsField)> ByToolType;
 
             static CornerToolboxes() => ByToolType = new();
         }
@@ -133,8 +138,7 @@ namespace AutoTerrainDesignations
         // Called every frame from AutoTerrainDesignationsTicker.Update().
         internal static void HandleCornerModeInput()
         {
-            // K (or configured key): only activates when the player is in M-mode (mining designation tool active).
-            // If already in corner mode, K toggles inner/outer regardless.
+            // K (or configured key) enters corner mode or cycles the family.
             if (AutoTerrainDesignationsMod.IsPressed(AutoTerrainDesignationsMod.CornerDesignationMode))
             {
                 if (s_cornerModeActive)
@@ -158,7 +162,7 @@ namespace AutoTerrainDesignations
                 return;
             }
 
-            // R (or remapped rotate key): rotate among the 4 orientations within the current type.
+            // R (or remapped rotate key): rotate within the current family.
             if (s_shortcutsManager != null
                     ? s_shortcutsManager.IsDown(Shortcuts.Rotate)
                     : Input.GetKeyDown(KeyCode.R))
@@ -221,6 +225,7 @@ namespace AutoTerrainDesignations
             {
                 s_activeAreaToolbox       = entry.toolbox;
                 s_cornerModeButtonPlanar = entry.planarBtn;
+                s_cornerModeButtonSaddle = entry.saddleBtn;
                 s_cornerModeButtonOuter  = entry.outerBtn;
                 s_cornerModeButtonInner  = entry.innerBtn;
                 s_areaToolboxButtonsField = entry.buttonsField;
@@ -243,6 +248,7 @@ namespace AutoTerrainDesignations
                 ExitCornerMode();
             s_activeAreaToolbox       = null;
             s_cornerModeButtonPlanar = null;
+            s_cornerModeButtonSaddle = null;
             s_cornerModeButtonOuter   = null;
             s_cornerModeButtonInner   = null;
             s_activeCornerProto       = null;
@@ -307,7 +313,7 @@ namespace AutoTerrainDesignations
         // -- Shape helpers --
 
         /// <summary>
-        /// Builds DesignationData for an outer, inner, or planar shape.
+        /// Builds vanilla designation data from the four corner heights.
         /// </summary>
         internal static DesignationData BuildCornerDesignationData(
             Tile2i origin, int baseHeight, CornerVariant variant)
@@ -353,12 +359,13 @@ namespace AutoTerrainDesignations
         }
 
         /// <summary>
-        /// Syncs the selected state of the three corner mode buttons to the current active variant.
+        /// Syncs the corner mode buttons to the current active variant.
         /// </summary>
         private static void UpdateCornerButtonSelection()
         {
             int family = GetCornerVariantFamily(s_activeCornerVariant);
             s_cornerModeButtonPlanar?.Selected(s_cornerModeActive && family == 2);
+            s_cornerModeButtonSaddle?.Selected(s_cornerModeActive && family == 3);
             s_cornerModeButtonOuter?.Selected(s_cornerModeActive && family == 0);
             s_cornerModeButtonInner?.Selected(s_cornerModeActive && family == 1);
         }
@@ -371,31 +378,47 @@ namespace AutoTerrainDesignations
 
         private static void TryBeginDrag()
         {
-            if (s_terrainCursor == null) return;
-            if (!s_terrainCursor.TryComputeTerrainPosition(Input.mousePosition, out Tile3f pos3f)) return;
+            if (s_desigManager == null ||
+                !TryGetCornerCursorOrigin(out Tile2i origin) ||
+                GetCornerAnchor(origin) is not { } anchor)
+                return;
 
-            s_dragOrigin = SnapToDesignationGrid(pos3f.Xy.Tile2i);
-            var snap = TrySnapToNeighbors(s_dragOrigin);
-            if (snap.HasValue)
-            {
-                s_dragBaseHeight = snap.Value.baseHeight;
-                s_dragEffectiveVariant = snap.Value.variant;
-            }
-            else
-            {
-                s_dragBaseHeight = GetSurfaceHeight(s_desigManager!.TerrainManager, s_dragOrigin) + GetHeightBias();
-                s_dragEffectiveVariant = s_activeCornerVariant;
-            }
+            s_dragOrigin = origin;
+            (s_dragEffectiveVariant, s_dragBaseHeight) = anchor;
             s_dragging = true;
+        }
+
+        private static bool TryGetCornerCursorOrigin(out Tile2i origin)
+        {
+            origin = default;
+            if (s_terrainCursor == null ||
+                (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) ||
+                !s_terrainCursor.TryComputeTerrainPosition(Input.mousePosition, out Tile3f position))
+                return false;
+
+            origin = SnapToDesignationGrid(position.Xy.Tile2i);
+            return true;
+        }
+
+        private static (CornerVariant variant, int baseHeight)? GetCornerAnchor(Tile2i origin)
+        {
+            CornerVariant variant = s_activeCornerVariant;
+            bool isSaddle = IsSaddleVariant(variant);
+            if (!isSaddle && TrySnapToNeighbors(origin) is { } snap)
+                return snap;
+
+            int baseHeight = GetSurfaceHeight(s_desigManager!.TerrainManager, origin) + GetHeightBias();
+            if (isSaddle && !TryFitSaddleAt(origin, ref variant, ref baseHeight))
+                return null;
+
+            return (variant, baseHeight);
         }
 
         private static void TryCommitDrag()
         {
             s_dragging = false;
-            if (s_terrainCursor == null || s_desigManager == null) return;
-            if (!s_terrainCursor.TryComputeTerrainPosition(Input.mousePosition, out Tile3f pos3f)) return;
+            if (s_desigManager == null || !TryGetCornerCursorOrigin(out Tile2i end)) return;
 
-            Tile2i end = SnapToDesignationGrid(pos3f.Xy.Tile2i);
             ClearAllPreviews();
             bool anyPlaced = false;
             foreach (var (tile, v, absHeight) in ComputeCornerFill(s_dragOrigin, end, s_dragBaseHeight, s_dragEffectiveVariant))
@@ -460,33 +483,25 @@ namespace AutoTerrainDesignations
                 return;
             }
 
-            if (s_terrainCursor == null) return;
-            if (!s_terrainCursor.TryComputeTerrainPosition(Input.mousePosition, out Tile3f pos3f)) return;
+            if (!TryGetCornerCursorOrigin(out Tile2i cursorTile))
+            {
+                ClearAllPreviews();
+                s_cornerCursor?.Hide();
+                return;
+            }
 
-            Tile2i cursorTile = SnapToDesignationGrid(pos3f.Xy.Tile2i);
             List<(Tile2i tile, CornerVariant v, int absHeight)> fill;
 
             if (s_dragging)
             {
                 fill = ComputeCornerFill(s_dragOrigin, cursorTile, s_dragBaseHeight, s_dragEffectiveVariant);
             }
-            else
+            else if (GetCornerAnchor(cursorTile) is { } anchor)
             {
-                var snap = TrySnapToNeighbors(cursorTile);
-                CornerVariant hoverVariant;
-                int hoverHeight;
-                if (snap.HasValue)
-                {
-                    hoverVariant = snap.Value.variant;
-                    hoverHeight = snap.Value.baseHeight;
-                }
-                else
-                {
-                    hoverVariant = s_activeCornerVariant;
-                    hoverHeight = GetSurfaceHeight(s_desigManager.TerrainManager, cursorTile) + GetHeightBias();
-                }
-                fill = ComputeCornerFill(cursorTile, cursorTile, hoverHeight, hoverVariant);
+                fill = ComputeCornerFill(cursorTile, cursorTile, anchor.baseHeight, anchor.variant);
             }
+            else
+                fill = new();
 
             // Build new tile set.
             var newTiles = new HashSet<Tile2i>(fill.Count);
@@ -532,6 +547,8 @@ namespace AutoTerrainDesignations
             int minY = Math.Min(start.Y, end.Y);
             int maxY = Math.Max(start.Y, end.Y);
 
+            var result = new List<(Tile2i, CornerVariant, int)>();
+            bool isSaddle = IsSaddleVariant(effectiveVariant);
             int originGridX = start.X / 4;
             int originGridY = start.Y / 4;
             int originParity = ((originGridX + originGridY) % 2 + 2) % 2;
@@ -542,8 +559,6 @@ namespace AutoTerrainDesignations
             int outerRot = isPlanar
                 ? rot
                 : (IsOuterVariant(effectiveVariant) ? rot : (rot + 2) % 4);
-
-            var result = new List<(Tile2i, CornerVariant, int)>();
 
             for (int gx = minX; gx <= maxX; gx += 4)
             {
@@ -574,7 +589,9 @@ namespace AutoTerrainDesignations
                     }
 
                     int zOffset;
-                    if (isPlanar)
+                    if (isSaddle)
+                        zOffset = 0;
+                    else if (isPlanar)
                         zOffset = -slopeSum;
                     else if (isSameParity)
                         zOffset = -(slopeSum / 2);
@@ -583,7 +600,14 @@ namespace AutoTerrainDesignations
                     else
                         zOffset = -(slopeSum + 1) / 2;
 
-                    result.Add((new Tile2i(gx, gy), v, baseHeight + zOffset));
+                    var tile = new Tile2i(gx, gy);
+                    int height = baseHeight + zOffset;
+                    if (isSaddle && !s_desigManager!.IsDesignationAllowed(BuildCornerDesignationData(tile, height, v), out _))
+                    {
+                        result.Clear();
+                        return result;
+                    }
+                    result.Add((tile, v, height));
                 }
             }
 
@@ -591,11 +615,65 @@ namespace AutoTerrainDesignations
         }
 
         /// <summary>
-        /// Reads the height constraints imposed by existing neighbor designations at all 4 corner
-        /// points of <paramref name="origin"/> and finds the (variant, baseHeight) pair that satisfies
-        /// the greatest number of them. Ties are broken by variant index order (arbitrary but stable).
-        /// Returns null when no neighbors are present at any corner (no snap needed).
+        /// Fits the starting cell to its edge and diagonal neighbors. Each diagonal pair
+        /// constrains one height, and the drag extends the resulting orientation and baseline.
         /// </summary>
+        private static bool TryFitSaddleAt(Tile2i start, ref CornerVariant variant, ref int baseHeight)
+        {
+            Tile2i maxCorner = start.AddXy(4);
+            var designations = s_desigManager!.DesignationsDict;
+            int? evenHeight = null;
+            int? oddHeight = null;
+
+            bool MatchCorner(Tile2i corner, int height)
+            {
+                if (corner.X < start.X || corner.X > maxCorner.X ||
+                    corner.Y < start.Y || corner.Y > maxCorner.Y)
+                    return true;
+
+                int parity = ((corner.X - start.X) / 4 + (corner.Y - start.Y) / 4) & 1;
+                ref int? requiredHeight = ref (parity == 0 ? ref evenHeight : ref oddHeight);
+                requiredHeight ??= height;
+                return requiredHeight == height;
+            }
+
+            bool MatchNeighbor(Tile2i origin)
+            {
+                if (!designations.TryGetValue(origin, out TerrainDesignation neighbor))
+                    return true;
+
+                DesignationData data = neighbor.Data;
+                return MatchCorner(origin, data.OriginTargetHeight.Value)
+                    && MatchCorner(data.PlusXTileCoord, data.PlusXTargetHeight.Value)
+                    && MatchCorner(data.PlusXyTileCoord, data.PlusXyTargetHeight.Value)
+                    && MatchCorner(data.PlusYTileCoord, data.PlusYTargetHeight.Value);
+            }
+
+            for (int dx = -4; dx <= 4; dx += 4)
+            {
+                for (int dy = -4; dy <= 4; dy += 4)
+                {
+                    if ((dx != 0 || dy != 0) && !MatchNeighbor(start.AddX(dx).AddY(dy)))
+                        return false;
+                }
+            }
+
+            if (evenHeight is int even && oddHeight is int odd)
+            {
+                if (Math.Abs(even - odd) != 1)
+                    return false;
+
+                baseHeight = Math.Min(even, odd);
+                variant = even < odd ? CornerVariant.SaddleOriginLow : CornerVariant.SaddleOriginHigh;
+            }
+            else if (evenHeight is int evenOnly)
+                baseHeight = evenOnly - GetCornerHeightOffset(variant, 0);
+            else if (oddHeight is int oddOnly)
+                baseHeight = oddOnly - GetCornerHeightOffset(variant, 1);
+
+            return true;
+        }
+
         /// <summary>
         /// Reads the heights that the 4 direct neighbor designations impose on the new tile's corners,
         /// then picks the (variant, baseHeight) that best satisfies those constraints.
@@ -778,6 +856,9 @@ namespace AutoTerrainDesignations
         /// </summary>
         private static CornerVariant CheckerboardComplement(CornerVariant v)
         {
+            if (IsSaddleVariant(v))
+                return RotateCornerVariant(v);
+
             if (IsPlanarVariant(v))
                 return v;
 
@@ -812,32 +893,31 @@ namespace AutoTerrainDesignations
 
         private static CornerVariant RotateCornerVariant(CornerVariant v)
         {
-            int typeOffset = (int)v / 4 * 4; // 0 outer, 4 inner, 8 planar
-            int rot        = (int)v % 4;
-            return (CornerVariant)(typeOffset + (rot + 3) % 4);
+            return CornerVariantForFamily(GetCornerVariantFamily(v), ((int)v + 3) % 4);
         }
 
         private static CornerVariant CycleCornerVariantFamily(CornerVariant v)
         {
-            int rot        = (int)v % 4;
-            int family = GetCornerVariantFamily(v) switch
-            {
-                0 => 1, // outer -> inner
-                1 => 2, // inner -> planar
-                _ => 0, // planar -> outer
-            };
-            return (CornerVariant)(family * 4 + rot);
+            return CornerVariantForFamily((GetCornerVariantFamily(v) + 1) % 4, (int)v % 4);
         }
+
+        private static CornerVariant CornerVariantForFamily(int family, int rotation)
+            => (CornerVariant)(family * 4 + rotation % (family == 3 ? 2 : 4));
 
         private static bool IsOuterVariant(CornerVariant v) => (int)v < 4;
 
-        private static bool IsPlanarVariant(CornerVariant v) => (int)v >= 8;
+        private static bool IsPlanarVariant(CornerVariant v) => GetCornerVariantFamily(v) == 2;
+
+        private static bool IsSaddleVariant(CornerVariant v) => GetCornerVariantFamily(v) == 3;
 
         private static int GetCornerVariantFamily(CornerVariant v) => (int)v / 4;
 
         private static int GetCornerHeightOffset(CornerVariant variant, int cornerIndex)
         {
             int rotation = (int)variant % 4;
+            if (IsSaddleVariant(variant))
+                return (cornerIndex + rotation) % 2;
+
             if (IsPlanarVariant(variant))
             {
                 if (cornerIndex == rotation) return +1;
@@ -869,21 +949,9 @@ namespace AutoTerrainDesignations
             // The family buttons do not choose a rotation; preserve the current
             // orientation when switching family from the toolbar.
             int rotation = (int)s_activeCornerVariant % 4;
-            s_activeCornerVariant = (CornerVariant)(requestedFamily * 4 + rotation);
+            s_activeCornerVariant = CornerVariantForFamily(requestedFamily, rotation);
             UpdateCornerButtonSelection();
             PlaySwitchSound();
-        }
-
-        private static string GetCornerRotationLabel(CornerVariant v)
-        {
-            switch ((int)v % 4)
-            {
-                case 0: return "NW";
-                case 1: return "NE";
-                case 2: return "SE";
-                case 3: return "SW";
-                default: return "?";
-            }
         }
 
         public static void AreaToolboxCtorPostfix(object __instance, AreaToolbox.ToolType toolType)
@@ -924,7 +992,15 @@ namespace AutoTerrainDesignations
                         () => SelectCornerButton(CornerVariant.OriginHighPlusXyLow));
 
                     if (planarItem.m_btn is ButtonIcon planarBtnIcon)
-                        PlanarCornerIcon.Install(planarBtnIcon.Icon.Element);
+                        CornerIcons.InstallPlanar(planarBtnIcon.Icon.Element);
+
+                    var saddleItem = new ToolboxItem(
+                        () => AutoTerrainDesignationsMod.CornerDesignationMode,
+                        (string)null!,
+                        () => SelectCornerButton(CornerVariant.SaddleOriginLow));
+
+                    if (saddleItem.m_btn is ButtonIcon saddleBtnIcon)
+                        CornerIcons.InstallSaddle(saddleBtnIcon.Icon.Element);
 
                     // Outer corner button — ExpandScreen as-is, keybind K.
                     var outerItem = new ToolboxItem(
@@ -945,16 +1021,22 @@ namespace AutoTerrainDesignations
                     outerItem.Tooltip(AtdLocalization.Tip(AtdLocalization.CornerOuterTip));
                     innerItem.Tooltip(AtdLocalization.Tip(AtdLocalization.CornerInnerTip));
                     planarItem.Tooltip(AtdLocalization.Tip(AtdLocalization.CornerPlanarTip));
+                    saddleItem.Tooltip(AtdLocalization.Tip(AtdLocalization.CornerSaddleTip));
 
                     var divider = new VerticalDivider().AlignSelfStretch().MarginTopBottom(2.pt());
                     body.InsertAt(0, outerItem);
                     body.InsertAt(1, innerItem);
                     body.InsertAt(2, planarItem);
-                    body.InsertAt(3, divider);
-                    planarItem.Update(); outerItem.Update(); innerItem.Update();
+                    body.InsertAt(3, saddleItem);
+                    body.InsertAt(4, divider);
+                    outerItem.Update();
+                    innerItem.Update();
+                    planarItem.Update();
+                    saddleItem.Update();
 
-                    CornerToolboxes.ByToolType[(int)capturedToolType] = (toolbox, planarItem, outerItem, innerItem, buttonsField);
-                    LogDebug($"K-mode buttons (outer+inner+planar) injected into {capturedToolType} toolbox.");
+                    CornerToolboxes.ByToolType[(int)capturedToolType] =
+                        (toolbox, planarItem, saddleItem, outerItem, innerItem, buttonsField);
+                    LogDebug($"K-mode buttons (outer+inner+planar+saddle) injected into {capturedToolType} toolbox.");
                 }
                 else
                 {

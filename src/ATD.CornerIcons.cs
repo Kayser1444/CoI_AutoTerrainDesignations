@@ -18,21 +18,23 @@ using UnityEngine.UIElements;
 namespace AutoTerrainDesignations
 {
     /// <summary>
-    /// Provides the Planar icon from embedded SVG markup.
+    /// Provides the Planar and Saddle icons from embedded SVG markup.
     ///
     /// The game can render its catalogued SVG assets, but does not expose a
     /// runtime loader for mod-relative SVG files. The markup is therefore
     /// parsed and rasterized once into a tintable Sprite, following the same
     /// runtime-generated icon pattern used by AFD.
     /// </summary>
-    internal static class PlanarCornerIcon
+    internal static class CornerIcons
     {
         private const int RenderSize = 128;
         private const float ViewBoxSize = 32f;
 
-        private const string SvgMarkup =
+        private const string SvgFrame =
             "<svg viewBox=\"0 0 32 32\" xmlns=\"http://www.w3.org/2000/svg\">" +
-            "<path d=\"M3.85 2.25H28.15Q29.75 2.25 29.75 3.85V28.15Q29.75 29.75 28.15 29.75H3.85Q2.25 29.75 2.25 28.15V3.85Q2.25 2.25 3.85 2.25Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.25\"/>" +
+            "<path d=\"M3.85 2.25H28.15Q29.75 2.25 29.75 3.85V28.15Q29.75 29.75 28.15 29.75H3.85Q2.25 29.75 2.25 28.15V3.85Q2.25 2.25 3.85 2.25Z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.25\"/>";
+
+        private const string PlanarSvg = SvgFrame +
             "<path d=\"M6.5 25.5L13.32 18.68\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.25\" stroke-linecap=\"butt\"/>" +
             "<path d=\"M13.32 24.34L13.32 18.68L7.66 18.68\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.25\" stroke-linecap=\"butt\"/>" +
             "<path d=\"M13.32 17.555Q14.445 17.555 14.445 18.68Q14.445 19.805 13.32 19.805Q12.195 19.805 12.195 18.68Q12.195 17.555 13.32 17.555Z\" fill=\"#fff\"/>" +
@@ -41,34 +43,50 @@ namespace AutoTerrainDesignations
             "<path d=\"M24.32 6.555Q25.445 6.555 25.445 7.68Q25.445 8.805 24.32 8.805Q23.195 8.805 23.195 7.68Q23.195 6.555 24.32 6.555Z\" fill=\"#fff\"/>" +
             "</svg>";
 
+        private const string SaddleSvg = SvgFrame +
+            // Inward from NW and SE, outward toward NE and SW.
+            "<path d=\"M6.5 6.5L12.5 12.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>" +
+            "<path d=\"M8.25 12.5H12.5V8.25\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>" +
+            "<path d=\"M25.5 25.5L19.5 19.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>" +
+            "<path d=\"M23.75 19.5H19.5V23.75\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>" +
+            "<path d=\"M18.5 13.5L24.5 7.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>" +
+            "<path d=\"M20.25 7.5H24.5V11.75\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>" +
+            "<path d=\"M13.5 18.5L7.5 24.5\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>" +
+            "<path d=\"M11.75 24.5H7.5V20.25\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\"/>" +
+            "</svg>";
+
         private static readonly Regex PathTokenRegex = new Regex(
             @"[MLHVQZ]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?",
             RegexOptions.Compiled);
 
-        private static Sprite? s_sprite;
+        private static Sprite? s_planarSprite;
+        private static Sprite? s_saddleSprite;
 
-        internal static void Install(VisualElement element)
+        internal static void InstallPlanar(VisualElement element)
+            => Install(element, s_planarSprite ??= CreateSprite(PlanarSvg, "ATD_PlanarCornerIcon"));
+
+        internal static void InstallSaddle(VisualElement element)
+            => Install(element, s_saddleSprite ??= CreateSprite(SaddleSvg, "ATD_SaddleCornerIcon"));
+
+        private static void Install(VisualElement element, Sprite sprite)
         {
-            element.style.backgroundImage = new StyleBackground(GetSprite());
+            element.style.backgroundImage = new StyleBackground(sprite);
             element.MarkDirtyRepaint();
         }
 
-        private static Sprite GetSprite()
+        private static Sprite CreateSprite(string markup, string name)
         {
-            if (s_sprite != null)
-                return s_sprite;
-
-            Texture2D texture = RasterizeSvg(SvgMarkup);
-            texture.name = "ATD_PlanarCornerIconTexture";
+            Texture2D texture = RasterizeSvg(markup);
+            texture.name = name + "Texture";
             texture.filterMode = FilterMode.Bilinear;
 
-            s_sprite = Sprite.Create(
+            Sprite sprite = Sprite.Create(
                 texture,
                 new Rect(0f, 0f, RenderSize, RenderSize),
                 new Vector2(0.5f, 0.5f),
                 RenderSize);
-            s_sprite.name = "ATD_PlanarCornerIcon";
-            return s_sprite;
+            sprite.name = name;
+            return sprite;
         }
 
         private static Texture2D RasterizeSvg(string markup)

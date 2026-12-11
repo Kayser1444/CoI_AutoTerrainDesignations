@@ -305,15 +305,31 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
-    "Abbauvisualisierung"
+    "Geländeveränderungen"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
-    "Voraussichtlichen Abbaueinsturzbereich anzeigen"
+    "Mögliche Erdrutsche anzeigen"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
-    "Zeigt ein gestreiftes Overlay auf Gelände, das laut ATD durch Einstürze aus aktiven Abbau-Markierungen betroffen sein könnte. Nur sichtbar, wenn das Geländemarkierungs-Overlay des Spiels angezeigt wird."
+    "Bei sichtbaren Geländemarkierungen zeigen schwarz-gelbe Streifen, wo beim Abbau oder Einebnen Erdreich abrutschen kann. Aktiviere beide Ebenen, um Konflikte in Rot und Gelb zu sehen."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "Ausbreitung von Schüttgut anzeigen"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Bei sichtbaren Geländemarkierungen zeigen braun-gelbe Streifen, wohin sich Material beim Aufschütten oder Einebnen ausbreiten kann. Aktiviere beide Ebenen, um Konflikte in Rot und Gelb zu sehen."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "Gefahrenzaun anzeigen"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "Markiert Bereiche, in denen der Boden abrutschen oder sich Schüttgut ausbreiten kann, mit Pfosten und Absperrband. Der Zaun bleibt sichtbar, wenn Geländemarkierungen ausgeblendet sind."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -898,6 +914,10 @@
   [
     "AutoTerrainDesignations.CornerPlanarTip",
     "Planare Ecke: Platzieren Sie eine diagonale Ebenenrampe."
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "Sattelecke. Zwei gegenüberliegende Ecken anheben."
   ],
   [
     "AutoTerrainDesignations.NotifRampFailed",

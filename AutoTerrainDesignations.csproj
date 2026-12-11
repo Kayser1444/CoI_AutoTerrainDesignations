@@ -29,6 +29,10 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="assets\KPIE\RoughTimber128.rgb" LogicalName="AutoTerrainDesignations.RoughTimber128" />
+    <EmbeddedResource Include="assets\Fence\WarningSigns.rgb.gz" LogicalName="AutoTerrainDesignations.WarningSigns" />
+    <EmbeddedResource Include="assets\Fence\Board.*.gz" WithCulture="false" LogicalName="AutoTerrainDesignations.%(Filename)" />
+    <EmbeddedResource Include="assets\KPIE\LICENSE.md" LogicalName="AutoTerrainDesignations.RoughTimberLicense" />
     <EmbeddedResource Include="tools\AccessV2FixtureRunner\single-lane-cost.model"
                       LogicalName="AutoTerrainDesignations.SingleLaneCost" />
     <EmbeddedResource Include="tools\AccessV2FixtureRunner\deep-band-cost.model"

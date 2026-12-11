@@ -25,6 +25,16 @@ namespace AutoTerrainDesignations;
 public sealed class AtdConsoleCommands
 {
 #if DEBUG
+    [ConsoleCommand(true, true, "Time terrain overlay jobs with on or off. Use cold to discard cached views and status to check timing.", "atd_terrain_benchmark")]
+    private string atdTerrainBenchmark(string action = "status") => AutoDepthDesignation.BenchmarkDisturbance(action);
+
+    [ConsoleCommand(true, true, "Compare adjacent terrain work in the overlay and access projector on detached flat ground.", "atd_disturbance_fixture")]
+    private string atdDisturbanceFixture() => AutoDepthDesignation.CheckDisturbanceBoundaries();
+
+    [ConsoleCommand(true, true, "Use on for both layers, off for world settings, baseline for the original Mining overlay or status for prediction counts.", "atd_terrain_disturbance")]
+    private string atdTerrainDisturbance(string action = "status") =>
+        AutoDepthDesignation.InspectTerrainDisturbance(action);
+
     [ConsoleCommand(false, true, "Explain the current Help dumping blockers for a mine tower by entity ID.", "atd_idle_dumping_status")]
     private string atdIdleDumpingStatus(int towerId) => AutoDepthDesignation.DescribeIdleTruckDumping(towerId);
 
@@ -149,6 +159,8 @@ public sealed class AtdConsoleCommands
         sb.AppendLine($"  FilterOreSpikesDefault = {AutoTerrainDesignationsMod.FilterOreSpikes}");
         sb.AppendLine($"  FilterOreSpikesWorld   = {AutoDepthDesignation.FilterOreSpikes}");
         sb.AppendLine($"  MiningHazardOverlay    = {AutoDepthDesignation.MiningHazardOverlayEnabled}");
+        sb.AppendLine($"  DumpingHazardOverlay   = {AutoDepthDesignation.DumpingHazardOverlayEnabled}");
+        sb.AppendLine($"  HazardFence           = {AutoDepthDesignation.HazardFenceEnabled}");
         sb.AppendLine($"  HazardFencePreview     = {AutoDepthDesignation.MiningHazardFencePreviewEnabled}");
         sb.AppendLine($"  MinCorridorClearance  = {AutoTerrainDesignationsMod.MinCorridorClearance}");
         sb.AppendLine($"  TerrainPanelCollapsed = {AutoTerrainDesignationsMod.TerrainDesignationsPanelCollapsed}");

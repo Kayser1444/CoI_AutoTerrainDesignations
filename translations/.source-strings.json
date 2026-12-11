@@ -173,9 +173,9 @@
   "AutoTerrainDesignations.SettingsFilterOreSpikesTooltip": "Ignore isolated ultra-thin ore spikes that extend far below the surrounding deposit when creating Mining Designations. This correction runs before Ore quality and bottom flattening. Raw terrain and existing designations are unchanged.",
   "AutoTerrainDesignations.SettingsHarvestDisruptedTreesLabel": "Harvest disrupted trees",
   "AutoTerrainDesignations.SettingsHarvestDisruptedTreesTooltip": "Mark trees in finalized accessway and mining-designation disturbance zones for harvest. When disabled, ATD creates no tree harvest orders. Harvest orders placed by ATD are removed by either Clear action; unrelated player harvest orders are preserved.",
-  "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel": "Show predicted mining collapse area",
-  "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip": "Show a striped overlay on terrain ATD predicts may be affected by collapse from live Mining designations. Visible only while the game's terrain designation overlay is shown.",
-  "AutoTerrainDesignations.SettingsHeadingMiningVisualization": "Mining visualization",
+  "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel": "Show predicted collapse",
+  "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip": "When terrain designations are visible, black and yellow stripes mark where ground may collapse during mining or leveling. Enable both layers to see conflicts in red and yellow.",
+  "AutoTerrainDesignations.SettingsHeadingMiningVisualization": "Terrain disturbance",
   "AutoTerrainDesignations.SettingsHeadingPerformance": "PERFORMANCE",
   "AutoTerrainDesignations.SettingsQuickRemoveDebrisAlways": "Always",
   "AutoTerrainDesignations.SettingsQuickRemoveDebrisAlwaysTooltip": "Use Quick remove for all accessway debris except props that the planned dumping designation will sufficiently bury. This speeds up landscaping but spends Unity.",
@@ -202,6 +202,7 @@
   "AutoTerrainDesignations.CornerInnerTip": "Corner (inner): place concave corner ramps.",
   "AutoTerrainDesignations.CornerOuterTip": "Corner (outer): place convex corner ramps.",
   "AutoTerrainDesignations.CornerPlanarTip": "Planar corner: place a diagonal plane ramp.",
+  "AutoTerrainDesignations.CornerSaddleTip": "Saddle corner. Raise two opposite corners.",
   "AutoTerrainDesignations.EnqueueConfirmBtnText": "Order",
   "AutoTerrainDesignations.EnqueueConfirmPromptPlural": "Order {0} new {1}s for {3} at {2}?",
   "AutoTerrainDesignations.EnqueueConfirmPromptSingular": "Order a new {0} for {2} at {1}?",
@@ -247,5 +248,9 @@
   "AutoTerrainDesignations.ReadyFarmlandColor": "Ready farmland",
   "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures": "ADDITIONAL FEATURES",
   "AutoTerrainDesignations.SettingsHybridAccessLabel": "Hybrid access search (experimental)",
-  "AutoTerrainDesignations.SettingsHybridAccessTooltip": "Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in World settings. Automatic farming is unchanged."
+  "AutoTerrainDesignations.SettingsHybridAccessTooltip": "Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in World settings. Automatic farming is unchanged.",
+  "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel": "Show predicted dumping spread",
+  "AutoTerrainDesignations.SettingsHazardFenceLabel": "Show hazard fence",
+  "AutoTerrainDesignations.SettingsHazardFenceTooltip": "Place warning posts and tape around predicted collapse and dumping spread. The fence remains visible when terrain designations are hidden.",
+  "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip": "When terrain designations are visible, brown and yellow stripes mark where dumped material may spread during dumping or leveling. Enable both layers to see conflicts in red and yellow."
 }

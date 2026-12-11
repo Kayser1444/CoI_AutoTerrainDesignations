@@ -305,15 +305,31 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
-    "采矿可视化"
+    "地形扰动"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
-    "显示预计采矿塌方区域"
+    "显示预计塌方范围"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
-    "在 ATD 预测可能受现有采矿标记引发的塌方影响的地形上显示条纹叠加层。仅在游戏的地形标记叠加层显示时可见。"
+    "显示地形作业标记时，黑黄条纹表示开挖或平整时可能发生塌方的区域。同时启用两个图层后，作业冲突区域将以红黄方格显示。"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "显示预计倾倒扩散范围"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "显示地形作业标记时，棕黄条纹表示倾倒或平整时物料可能扩散到的区域。同时启用两个图层后，作业冲突区域将以红黄方格显示。"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "显示警戒围栏"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "在可能发生坍塌或倾倒物料可能扩散的区域周围设置警示柱和警戒带。隐藏地形作业标记后，围栏仍然可见。"
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -898,6 +914,10 @@
   [
     "AutoTerrainDesignations.CornerPlanarTip",
     "平面拐角：放置对角平面坡道。"
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "鞍形转角。抬高两个对角。"
   ],
   [
     "AutoTerrainDesignations.NotifRampFailed",

@@ -305,15 +305,31 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
-    "Визуализация добычи"
+    "Изменения рельефа"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
-    "Показывать предполагаемую зону обрушения"
+    "Показывать возможные обвалы"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
-    "Показывает полосатую область на местности, которая, по прогнозу ATD, может пострадать от обрушения из-за активных горных заданий. Видна только при включённом игровом слое обозначений местности."
+    "Когда видна разметка земляных работ, чёрно-жёлтые полосы показывают, где грунт может обрушиться при выемке или выравнивании. Включите оба слоя, чтобы увидеть конфликтующие участки красным и жёлтым."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "Показывать зону распространения насыпи"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Когда видна разметка земляных работ, коричнево-жёлтые полосы показывают, куда может осыпаться материал при отсыпке или выравнивании. Включите оба слоя, чтобы увидеть конфликтующие участки красным и жёлтым."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "Показывать сигнальное ограждение"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "Ограждает столбиками с лентой участки, где возможен обвал или осыпание отсыпаемого материала. Ограждение остаётся видимым, когда разметка земляных работ скрыта."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -898,6 +914,10 @@
   [
     "AutoTerrainDesignations.CornerPlanarTip",
     "Плоский угол: разместите диагональный скат плоскости."
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "Седловидный угол. Поднимает два противоположных угла."
   ],
   [
     "AutoTerrainDesignations.NotifRampFailed",

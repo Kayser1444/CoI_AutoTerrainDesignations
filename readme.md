@@ -6,8 +6,9 @@ Kayser’s Automatic Terrain Designations is a quality-of-life mod for Captain o
 
 ## :gear: Features
 - **Create Designations** — Scan and plan on a dedicated worker thread, then place the complete mine in one fast batch
-- **Excavation without a Mine Tower** — An off-by-default World Settings option lets unassigned excavators work Mining designations outside all tower areas using compatible global trucks
-- **Predicted collapse overlay** — An off-by-default overlay helps inspect possible collapse around live Mining designations while the game's terrain designation overlay is visible
+- **Excavation without a Mine Tower** — Free excavation is on by default in new worlds and lets unassigned excavators work eligible Mining designations outside tower areas using compatible global trucks
+- **Terrain disturbance** — In World Settings, enable predicted collapse (black and yellow), dumping spread (brown and yellow), or both. Open the terrain designation overlay to see the predictions. Leveling can contribute to either layer. With both enabled, checks mark overlap and red-and-yellow checks warn where dumping and digging may undo each other. Farm work is excluded. Terrain movement alone can leave a prediction out of date.
+- **Hazard fence** — Enable **Show hazard fence** under **World Settings → Terrain disturbance** to mark the exposed rim of a pit or pile with upright timber stakes and warning tape. Taller posts carry alternating stop-hand and falling-rock signs above the boards, facing people approaching from outside the hazard. The fence bridges small bays and stops at shorelines and map edges. A larger wooden post marks each open end. This per-world setting starts off. The fence stays visible when terrain designations are hidden and vehicles can pass through it.
 - **Filter ore spikes** — Correct isolated ultra-thin vanilla ore tails before they drag a mine deep into high-yield bedrock
 - **Generate Ramps** — Generate access ramps to connect new dig areas to the surface
 - **Clear Designations** — Easily clear ATD mining designations within a tower's area
@@ -16,7 +17,7 @@ Kayser’s Automatic Terrain Designations is a quality-of-life mod for Captain o
 - **Ore Sorting Plant exports** — Route output to compatible storages and Mine Towers, set export priority, and assign trucks
 - **Settings** to fine tune the designations
 - **Corner Designations** for manual placement
-- **Farmland preparation** for preparing flat level designations into farmable ground
+- **Farmland designations** and **Farm Placement Assist** prepare plots and farm footprints with farmable soil
 
 ## :zap: Quick Start Guide
 1. Select a mine tower
@@ -65,7 +66,7 @@ Update 4.3 compatibility remains **technical and experimental**, with extensive 
 - The release zip is created in the project root
 
 ## License
-MIT. See [LICENSE](LICENSE).
+ATD code is licensed under the [MIT License](LICENSE). The fence posts use a reduced copy of Kayser1444's Rough Timber albedo from Kayser's Pre-Industrial Era, licensed under the [Captain of Industry Open License 1.0](assets/KPIE/LICENSE.md).
 
 ## Attribution and trademarks
 
@@ -73,7 +74,7 @@ Auto Terrain Designations is an unofficial, community-made mod for Captain of In
 
 Captain of Industry, MaFi Games, and related names, trademarks, game code, and assets are the property of MaFi Games. This mod is not affiliated with, endorsed by, or sponsored by MaFi Games.
 
-This repository is intended to contain only original mod code and configuration, licensed under the MIT License. It does not intentionally include Captain of Industry game code, game assets, or other MaFi Games intellectual property. If any such material is found to have been included by mistake, I intend to correct it promptly upon discovery or notice.
+This repository does not intentionally include Captain of Industry game code, game assets, or other MaFi Games intellectual property. If any such material is found to have been included by mistake, I intend to correct it promptly upon discovery or notice.
 
 ## Credits
 @moriarty8501 for encouragement, testing, and general support

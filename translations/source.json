@@ -1,0 +1,1049 @@
+{
+"metadata":{
+	"generator":"Captain of Industry v0.8.8d b633",
+	"export_time_utc":"2026-12-11 08:43:42Z",
+	"count":260
+},
+"strings":{
+	"ATD_DebrisCleanupNoneFound__name":{
+		"translation":["{entity}"],
+		"description":"notification, any strings in curly braces { } must be preserved and non-translated"
+	},
+	"ATD_DebrisCleanupNoneReachable__name":{
+		"translation":["{entity}"],
+		"description":"notification, any strings in curly braces { } must be preserved and non-translated"
+	},
+	"ATD_ExcavatorCompleted__name":{
+		"translation":["{entity}"],
+		"description":"notification, any strings in curly braces { } must be preserved and non-translated"
+	},
+	"ATD_FarmingComplete__name":{
+		"translation":["{entity}"],
+		"description":"notification, any strings in curly braces { } must be preserved and non-translated"
+	},
+	"ATD_RampAccessFailed__name":{
+		"translation":["{entity}"],
+		"description":"notification, any strings in curly braces { } must be preserved and non-translated"
+	},
+	"ATD_RampAccessNotAccessible__name":{
+		"translation":["{entity}"],
+		"description":"notification, any strings in curly braces { } must be preserved and non-translated"
+	},
+	"ATD_RampAccessSnapshotTooLarge__name":{
+		"translation":["{entity}"],
+		"description":"notification, any strings in curly braces { } must be preserved and non-translated"
+	},
+	"ATD_RampAccessTruncated__name":{
+		"translation":["{entity}"],
+		"description":"notification, any strings in curly braces { } must be preserved and non-translated"
+	},
+	"AutoTerrainDesignations.AccesswayModeAutoTip":{
+		"translation":["Use the largest excavator assigned or pre-assigned to this tower, then the largest excavator present on the map. With no excavators, AUTO behaves as OFF."],
+		"description":"Tooltip for the AUTO accessway mode."
+	},
+	"AutoTerrainDesignations.AccesswayModeLegacy3":{
+		"translation":["Legacy 3"],
+		"description":"Accessway mode option for a legacy straight ramp three designation cells wide."
+	},
+	"AutoTerrainDesignations.AccesswayModeLegacy3Tip":{
+		"translation":["Generate only a legacy straight ramp three designation cells wide, validated for T3/Mega excavators."],
+		"description":"Tooltip for legacy ramp width 3."
+	},
+	"AutoTerrainDesignations.AccesswayModeLegacy4":{
+		"translation":["Legacy 4"],
+		"description":"Accessway mode option for a legacy straight ramp four designation cells wide."
+	},
+	"AutoTerrainDesignations.AccesswayModeLegacy4Tip":{
+		"translation":["Generate only a legacy straight ramp four designation cells wide, validated for T3/Mega excavators."],
+		"description":"Tooltip for legacy ramp width 4."
+	},
+	"AutoTerrainDesignations.AccesswayModeLegacy5":{
+		"translation":["Legacy 5"],
+		"description":"Accessway mode option for a legacy straight ramp five designation cells wide."
+	},
+	"AutoTerrainDesignations.AccesswayModeLegacy5Tip":{
+		"translation":["Generate only a legacy straight ramp five designation cells wide, validated for T3/Mega excavators."],
+		"description":"Tooltip for legacy ramp width 5."
+	},
+	"AutoTerrainDesignations.AccesswayModeOffTip":{
+		"translation":["Disable generated accessways and ramps."],
+		"description":"Tooltip for the OFF accessway mode."
+	},
+	"AutoTerrainDesignations.AccesswayModeT1Tip":{
+		"translation":["Generate routed accessways using T1 excavator pathability."],
+		"description":"Tooltip for the T1 accessway mode."
+	},
+	"AutoTerrainDesignations.AccesswayModeT2Tip":{
+		"translation":["Generate routed accessways using T2 excavator pathability."],
+		"description":"Tooltip for the T2 accessway mode."
+	},
+	"AutoTerrainDesignations.AccesswayModeT3Tip":{
+		"translation":["Generate two-lane routed accessways using T3/Mega excavator pathability."],
+		"description":"Tooltip for the T3 accessway mode."
+	},
+	"AutoTerrainDesignations.CornerInnerTip":{
+		"translation":["Corner (inner): place concave corner ramps."],
+		"description":"Tooltip on the inner corner toolbox item."
+	},
+	"AutoTerrainDesignations.CornerOuterTip":{
+		"translation":["Corner (outer): place convex corner ramps."],
+		"description":"Tooltip on the outer corner toolbox item."
+	},
+	"AutoTerrainDesignations.CornerPlanarTip":{
+		"translation":["Planar corner: place a diagonal plane ramp."],
+		"description":"Tooltip on the planar corner toolbox item."
+	},
+	"AutoTerrainDesignations.CornerSaddleTip":{
+		"translation":["Saddle corner. Raise two opposite corners."],
+		"description":"Tooltip on the saddle corner toolbox item."
+	},
+	"AutoTerrainDesignations.DesigAccesswayModeLabel":{
+		"translation":["Accessway mode"],
+		"description":"Label for the accessway mode selector."
+	},
+	"AutoTerrainDesignations.DesigClearTip":{
+		"translation":["Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations."],
+		"description":"Tooltip on the Clear button."
+	},
+	"AutoTerrainDesignations.DesigClearTipWithShiftClick":{
+		"translation":["Clear this tower's ATD-generated terrain and tree-harvest designations. Shift-click to clear all terrain and farmland designations in the tower's area, plus this tower's generated tree-harvest designations."],
+		"description":"Tooltip on the Clear button when generated designations exist."
+	},
+	"AutoTerrainDesignations.DesigCorridorClearanceLabel":{
+		"translation":["Corridor clearance"],
+		"description":"Label for the corridor clearance setting row."
+	},
+	"AutoTerrainDesignations.DesigCorridorClearanceTip":{
+		"translation":["Minimum corridor width for connecting ore regions and enforcing passability.\n0 = disabled (regions left separate, no corridors or hole-filling).\n1 = 1-tile corridors (small and medium vehicles).\n2 = 2-tile corridors (mega vehicles).\n"],
+		"description":"Tooltip for the corridor clearance setting."
+	},
+	"AutoTerrainDesignations.DesigCreateBtn":{
+		"translation":["Create Designations"],
+		"description":"Label on the Create Designations button."
+	},
+	"AutoTerrainDesignations.DesigCreateTip":{
+		"translation":["Scan and place mining designations in this tower's area."],
+		"description":"Tooltip on the Create Designations button."
+	},
+	"AutoTerrainDesignations.DesigDebrisTip":{
+		"translation":["Request excavator removal of reachable debris through ATD's prop-removal manager. Existing designations are temporarily suspended and restored after removal. This button never spends Unity on Quick remove and follows Landscape to remove debris. Ctrl-click includes unreachable debris."],
+		"description":"Tooltip on the Debris button."
+	},
+	"AutoTerrainDesignations.DesigDescription":{
+		"translation":["Create automatic terrain designations for this tower."],
+		"description":"Tooltip on the terrain designations panel title."
+	},
+	"AutoTerrainDesignations.DesigElevLimitLabel":{
+		"translation":["Elevation limit"],
+		"description":"Label for the elevation limit setting row."
+	},
+	"AutoTerrainDesignations.DesigElevLimitTip":{
+		"translation":["Maximum (absolute) excavation depth (-∞ = no limit.)"],
+		"description":"Tooltip for the elevation limit setting."
+	},
+	"AutoTerrainDesignations.DesigMaxLayersLabel":{
+		"translation":["Max layers to excavate"],
+		"description":"Label for the max layers setting row."
+	},
+	"AutoTerrainDesignations.DesigMaxLayersTip":{
+		"translation":["Maximum layers to excavate from the surface. (∞ = no limit.)"],
+		"description":"Tooltip for the max layers setting."
+	},
+	"AutoTerrainDesignations.DesigOrePurityLabel":{
+		"translation":["Ore quality"],
+		"description":"Label for the ore quality setting row."
+	},
+	"AutoTerrainDesignations.DesigOrePurityTip":{
+		"translation":["How strictly the scan filters terrain columns for ore quality. This does not predict the material mix excavators will produce.\nOff: include all tiles, dig to full depth.\nLow: exclude very sparse tiles, trim thin trailing ore at the bottom.\nMed: moderate quality — skip tiles with heavy overburden or little ore.\nHigh: only rich tiles with a clean ore column.\nMax: apply the strictest overburden, depth, and ore-density filters."],
+		"description":"Tooltip for the ore purity setting."
+	},
+	"AutoTerrainDesignations.DesigScanningFilterLabel":{
+		"translation":["Scanning filter:"],
+		"description":"Label for the scanning filter ore picker row."
+	},
+	"AutoTerrainDesignations.DesigScanningFilterTip":{
+		"translation":["Mixed mined material scans for useful products even when designations already exist. None only plans accessways to existing work or a planned Mine Tower. Select an individual product to scan for it."],
+		"description":"Tooltip for the scanning filter ore picker."
+	},
+	"AutoTerrainDesignations.DesigTitle":{
+		"translation":["Mining designations"],
+		"description":"Title of the mining designations inspector panel."
+	},
+	"AutoTerrainDesignations.DumpingPriorityDescription":{
+		"translation":["Use vanilla import priorities 1–15 for active dumping; lower numbers are more urgent. Passive uses vanilla passive dumping and only imports from active exporters. Default: Passive. Farmland topsoil will always dump actively."],
+		"description":"Tooltip for the tower dumping priority control."
+	},
+	"AutoTerrainDesignations.DumpingPriorityFarmlandTooltip":{
+		"translation":["Priority is temporarily 15 due to farmland dumping in progress."],
+		"description":"Tooltip on the info icon next to a mine tower's temporary dumping priority."
+	},
+	"AutoTerrainDesignations.DumpingPriorityLabel":{
+		"translation":["Dumping priority"],
+		"description":"Label for the tower dumping priority control."
+	},
+	"AutoTerrainDesignations.DumpingPriorityPassiveLabel":{
+		"translation":["Passive"],
+		"description":"Option that disables active dumping demand."
+	},
+	"AutoTerrainDesignations.DumpingPriorityPassiveTooltip":{
+		"translation":["Only import from active exporters."],
+		"description":"Tooltip for the passive dumping priority option."
+	},
+	"AutoTerrainDesignations.EnqueueConfirmBtnText":{
+		"translation":["Order"],
+		"description":"Vehicle construction confirmation button."
+	},
+	"AutoTerrainDesignations.EnqueueConfirmPromptPlural":{
+		"translation":["Order {0} new {1}s for {3} at {2}?"],
+		"description":"Vehicle construction confirmation. Count, vehicle, depot, tower."
+	},
+	"AutoTerrainDesignations.EnqueueConfirmPromptSingular":{
+		"translation":["Order a new {0} for {2} at {1}?"],
+		"description":"Vehicle construction confirmation. Vehicle, depot, tower."
+	},
+	"AutoTerrainDesignations.ExcavatorIdleParkTip":{
+		"translation":["Keep excavators assigned and send them back to the tower to park when idle."],
+		"description":"Tooltip for the Park at tower excavator option."
+	},
+	"AutoTerrainDesignations.ExcavatorIdlePolicyLabel":{
+		"translation":["Idle excavator behavior"],
+		"description":"Label on the mine-tower excavator idle behavior dropdown."
+	},
+	"AutoTerrainDesignations.ExcavatorIdlePolicyTip":{
+		"translation":["Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in World settings."],
+		"description":"Tooltip on the idle excavator behavior dropdown."
+	},
+	"AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip":{
+		"translation":["Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in World settings so released excavators can work outside mine tower areas."],
+		"description":"Tooltip for the Soft release excavator option."
+	},
+	"AutoTerrainDesignations.ExcavatorIdleStayPutTip":{
+		"translation":["Keep assigned excavators at their current location when idle."],
+		"description":"Tooltip for the Stay put excavator option."
+	},
+	"AutoTerrainDesignations.FarmingDescription":{
+		"translation":["Automates the preparation and final filling of flat level designations so their top layer becomes farmable."],
+		"description":"Tooltip on the farmland preparation panel title."
+	},
+	"AutoTerrainDesignations.FarmingSoftReleasedExcavatorsLabel":{
+		"translation":["Soft released excavators: "],
+		"description":"Label for the soft-released excavator card in the excavator idle-release tooltip."
+	},
+	"AutoTerrainDesignations.FarmingSoftReleasedTrucksLabel":{
+		"translation":["Soft released trucks: "],
+		"description":"Label for the soft-released truck card in the idle truck behavior tooltip."
+	},
+	"AutoTerrainDesignations.FarmingTitle":{
+		"translation":["Farmland preparation"],
+		"description":"Title of the farmland preparation inspector panel."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping":{
+		"translation":["Help dumping"],
+		"description":"Option in the mine-tower truck idle behavior dropdown."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip":{
+		"translation":["Helps with any eligible dumping jobs within the tower area.\nIf none can take the remaining cargo, trucks look for another eligible destination and wait there after unloading.\nPros: Dumping completes faster.\nCons: Trucks may take longer to return to excavation jobs."],
+		"description":"Tooltip for the Help dumping truck idle behavior option."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicyLabel":{
+		"translation":["Idle truck behavior"],
+		"description":"Label on the mine-tower truck idle behavior dropdown."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicyParkAtTower":{
+		"translation":["Park at tower"],
+		"description":"Option in the mine-tower truck idle behavior dropdown."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicyParkAtTowerTip":{
+		"translation":["Vanilla behavior: keep trucks assigned and send them back to the tower when idle.\nPros: trucks stay close and ready for the next job.\nCons: idle trucks can occupy the tower area and make unnecessary return trips."],
+		"description":"Tooltip for the Park at tower truck idle behavior option."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease":{
+		"translation":["Soft release"],
+		"description":"Option in the mine-tower truck idle behavior dropdown."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip":{
+		"translation":["Temporarily unassign idle trucks so they can assist with general hauling and construction jobs. Trucks are simply re-assigned to this tower when excavation work returns.\nPros: released trucks can help with general hauling and construction while idle.\nCons: if assigned to another tower, especially one not using Soft release, they may be unavailable when this tower's work resumes."],
+		"description":"Tooltip for the Soft release truck idle behavior option."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicyStayPut":{
+		"translation":["Stay put"],
+		"description":"Option in the mine-tower truck idle behavior dropdown."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicyStayPutTip":{
+		"translation":["Keep trucks assigned without sending them back to the tower when idle.\nPros: avoids unnecessary return trips and keeps trucks near their last work area.\nCons: trucks may be scattered across the work area."],
+		"description":"Tooltip for the Stay put truck idle behavior option."
+	},
+	"AutoTerrainDesignations.FarmingTruckIdlePolicyTip":{
+		"translation":["Choose what assigned trucks do when this tower has no pending excavation work, or while the tower is paused."],
+		"description":"Tooltip on the mine-tower truck idle behavior dropdown."
+	},
+	"AutoTerrainDesignations.FarmingVehicleStatusAssigned":{
+		"translation":["Assigned: {0}"],
+		"description":"Prefix for the mine-tower assigned-vehicle status summary. {0} is the vehicle list or the localized none value."
+	},
+	"AutoTerrainDesignations.FarmingVehicleStatusDestroyed":{
+		"translation":["<destroyed>"],
+		"description":"Title shown for a destroyed vehicle in the mine-tower status summary."
+	},
+	"AutoTerrainDesignations.FarmingVehicleStatusNone":{
+		"translation":["none"],
+		"description":"Value shown when no vehicles are assigned to a mine tower."
+	},
+	"AutoTerrainDesignations.FarmingVehicleStatusReleased":{
+		"translation":["ATD-released: "],
+		"description":"Prefix for vehicles temporarily released by ATD."
+	},
+	"AutoTerrainDesignations.FarmlandColors":{
+		"translation":["Farmland colors"],
+		"description":"Label for the live farmland designation color picker."
+	},
+	"AutoTerrainDesignations.FarmlandFootprintConflict":{
+		"translation":["The farm footprint overlaps a building, conflicts with painted farmland, or exceeds the farmland limit."],
+		"description":"Farm placement error when its footprint is incompatible with the world or current farmland."
+	},
+	"AutoTerrainDesignations.FarmlandPlacementFailed":{
+		"translation":["Farm placement cancelled"],
+		"description":"Title of a toast when a deferred farm can no longer be placed."
+	},
+	"AutoTerrainDesignations.FarmlandPlacementUnconfirmed":{
+		"translation":["The game did not confirm placement."],
+		"description":"Deferred farm placement failed because the game did not confirm the command."
+	},
+	"AutoTerrainDesignations.FarmlandSiteOccupied":{
+		"translation":["A building now occupies the farm site."],
+		"description":"Deferred farm placement failed after a building occupied its site."
+	},
+	"AutoTerrainDesignations.FarmlandTool":{
+		"translation":["Farmland designations"],
+		"description":"Name of the Farmland tool in the toolbar, tower inspector and research unlock list."
+	},
+	"AutoTerrainDesignations.FarmlandToolResearchDescription":{
+		"translation":["Mark a flat area at your chosen height. A mine control tower prepares the ground and fills it with farmable soil."],
+		"description":"Tooltip for the Farmland designations unlock in Terrain Leveling research."
+	},
+	"AutoTerrainDesignations.FreeExcavationLabel":{
+		"translation":["Free excavation"],
+		"description":"World setting for automatic excavation outside mine tower areas."
+	},
+	"AutoTerrainDesignations.FreeExcavationTooltip":{
+		"translation":["Unassigned excavators work eligible designations outside mine tower areas. They request the nearest available compatible unassigned truck. Trucks deliver the load through normal storage, sorting, dumping, or surface placement and then return to the general vehicle pool."],
+		"description":"World setting tooltip for free excavation and its truck jobs."
+	},
+	"AutoTerrainDesignations.HideUnownedVehicles":{
+		"translation":["Hide vehicle types you do not own. Owned vehicles and this tower's queued orders remain visible."],
+		"description":"Tooltip for the intersection symbol button in vehicle panel headers, when unowned types are shown."
+	},
+	"AutoTerrainDesignations.HybridAccessAccept":{
+		"translation":["Accept route"],
+		"description":"Stop refinement and place the displayed access plan."
+	},
+	"AutoTerrainDesignations.HybridAccessCancel":{
+		"translation":["Cancel search"],
+		"description":"Discard the preview and stop this access request."
+	},
+	"AutoTerrainDesignations.HybridAccessLegend":{
+		"translation":["The cyan line follows the route. Yellow squares mark proposed terrain work and cleanup. Total cost also includes fixed charges."],
+		"description":"Legend and cost details for the access preview."
+	},
+	"AutoTerrainDesignations.HybridAccessRefining":{
+		"translation":["Refining route · Auto-accepts when finished"],
+		"description":"The current access preview can already be accepted."
+	},
+	"AutoTerrainDesignations.HybridAccessStats":{
+		"translation":["Cost {0:N0}   Travel {1:N0}   Landscaping {2:N0}"],
+		"description":"Preview totals. {0} total route cost, {1} travel cost, {2} weighted work."
+	},
+	"AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__label":{
+		"translation":["Corner designations mode"],
+		"description":"Mod shortcut label"
+	},
+	"AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip":{
+		"translation":["Enters and toggles corner designation mode"],
+		"description":"Mod shortcut tooltip"
+	},
+	"AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label":{
+		"translation":["Farmland designations"],
+		"description":"Mod shortcut label"
+	},
+	"AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip":{
+		"translation":["Opens or closes the farmland designation tool"],
+		"description":"Mod shortcut tooltip"
+	},
+	"AutoTerrainDesignations.LevelHigh":{
+		"translation":["High"],
+		"description":"Common level setting label: high."
+	},
+	"AutoTerrainDesignations.LevelLow":{
+		"translation":["Low"],
+		"description":"Common level setting label: low."
+	},
+	"AutoTerrainDesignations.LevelMax":{
+		"translation":["Max"],
+		"description":"Common level setting label: maximum."
+	},
+	"AutoTerrainDesignations.LevelMed":{
+		"translation":["Med"],
+		"description":"Common level setting label: medium."
+	},
+	"AutoTerrainDesignations.LevelOff":{
+		"translation":["Off"],
+		"description":"Common level setting label: off/disabled."
+	},
+	"AutoTerrainDesignations.MineCaptureSafety":{
+		"translation":["Capturing safety terrain"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineCaptureTerrain":{
+		"translation":["Capturing mine terrain"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineCheckAccess":{
+		"translation":["Checking existing access"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineCheckProtected":{
+		"translation":["Checking protected terrain"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineCheckSlopes":{
+		"translation":["Checking excavation slopes"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineDraft":{
+		"translation":["Drafting the mine"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineFilterOre":{
+		"translation":["Filtering ore deposits"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MinePassProgress":{
+		"translation":["Mine pass {0} · {1}"],
+		"description":"Progress toast. {0} is the mining pass number, {1} is the current action."
+	},
+	"AutoTerrainDesignations.MineRefine":{
+		"translation":["Refining the mine"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineScanOre":{
+		"translation":["Scanning ore"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineShape":{
+		"translation":["Shaping the mine"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineSmoothCorners":{
+		"translation":["Smoothing mine corners"],
+		"description":"Current action in the interactive mining progress toast."
+	},
+	"AutoTerrainDesignations.MineTotalElapsed":{
+		"translation":["Total elapsed {0:0.0}s"],
+		"description":"Progress toast. {0} is total seconds since the request started."
+	},
+	"AutoTerrainDesignations.NotifDebrisCleanupNoneFound":{
+		"translation":["[ATD] {entity} found no debris to clear"],
+		"description":"Notification: Clear debris found no blocking props. {entity} is substituted by the game."
+	},
+	"AutoTerrainDesignations.NotifDebrisCleanupNoneReachable":{
+		"translation":["[ATD] {entity} found no reachable debris to clear. Ctrl-click to include unreachable debris"],
+		"description":"Notification: Clear debris found blocking props but none passed reachability filtering. {entity} is substituted by the game."
+	},
+	"AutoTerrainDesignations.NotifExcavatorCompleted":{
+		"translation":["[ATD] {entity} completed an unassigned {0}"],
+		"description":"Notification: excavator built. {entity} is substituted by the game, {0} is vehicle type description."
+	},
+	"AutoTerrainDesignations.NotifFarmingComplete":{
+		"translation":["[ATD] {entity} farming preparation and filling complete"],
+		"description":"Notification: farming complete. {entity} is substituted by the game."
+	},
+	"AutoTerrainDesignations.NotifRampFailed":{
+		"translation":["[ATD] {entity} could not start an access ramp"],
+		"description":"Notification: ramp generation failed. {entity} is substituted by the game."
+	},
+	"AutoTerrainDesignations.NotifRampNotAccessible":{
+		"translation":["[ATD] {entity} could not path to the ramp"],
+		"description":"Notification: ramp not accessible. {entity} is substituted by the game."
+	},
+	"AutoTerrainDesignations.NotifRampSnapshotTooLarge":{
+		"translation":["[ATD] {entity} access area is too large for the turning-ramp search"],
+		"description":"Notification: turning-ramp search was skipped because the access area is too large. {entity} is substituted by the game."
+	},
+	"AutoTerrainDesignations.NotifRampTruncated":{
+		"translation":["[ATD] {entity} could not fit a full access ramp"],
+		"description":"Notification: ramp was truncated. {entity} is substituted by the game."
+	},
+	"AutoTerrainDesignations.OrderConstructionShortcutHint":{
+		"translation":["Shift-Alt-click to order a new {0} for {2} at {1}"],
+		"description":"Hint appended to the vanilla assign-vehicle floater. Vehicle, depot, target."
+	},
+	"AutoTerrainDesignations.OreDescription":{
+		"translation":["Ore resources within this tower's current mining designations. (Does not account for potential landslides.)"],
+		"description":"Tooltip on the ore composition panel title."
+	},
+	"AutoTerrainDesignations.OreNoMinableDesig":{
+		"translation":["No minable designations found."],
+		"description":"Message shown when the scan finds no minable designations."
+	},
+	"AutoTerrainDesignations.OreNoTower":{
+		"translation":["No tower selected."],
+		"description":"Message shown when no tower is selected in the ore panel."
+	},
+	"AutoTerrainDesignations.OrePrioritySelectedTipFmt":{
+		"translation":["Tower mining priority set to {0}. Click to unset."],
+		"description":"Tooltip on a priority button when that product is already prioritized. {0} = colored product name."
+	},
+	"AutoTerrainDesignations.OrePrioritySetTipFmt":{
+		"translation":["Set tower mining priority to {0}."],
+		"description":"Tooltip on a priority button. {0} = colored product name."
+	},
+	"AutoTerrainDesignations.OrePromptScan":{
+		"translation":["Press ↺ to scan ore composition."],
+		"description":"Prompt shown before a scan is run."
+	},
+	"AutoTerrainDesignations.OreQualityHigh":{
+		"translation":["High"],
+		"description":"Full name for the High ore quality value."
+	},
+	"AutoTerrainDesignations.OreQualityLow":{
+		"translation":["Low"],
+		"description":"Full name for the Low ore quality value."
+	},
+	"AutoTerrainDesignations.OreQualityMaximum":{
+		"translation":["Maximum"],
+		"description":"Full name for the Maximum ore quality value."
+	},
+	"AutoTerrainDesignations.OreQualityMedium":{
+		"translation":["Medium"],
+		"description":"Full name for the Medium ore quality value."
+	},
+	"AutoTerrainDesignations.OreQualityOff":{
+		"translation":["Off"],
+		"description":"Full name for the Off ore quality value."
+	},
+	"AutoTerrainDesignations.OreQualityValueTooltip":{
+		"translation":["{0}: minimum ore height {1:0.##} terrain tiles; minimum bottom density {2:P0}; minimum ore purity {3:P0}; minimum component size {4} connected tiles."],
+		"description":"Tooltip for an individual Ore quality slider value. {0} = quality name, {1} = minimum ore height, {2} = minimum bottom density, {3} = minimum ore purity, {4} = minimum component size."
+	},
+	"AutoTerrainDesignations.OreScanTip":{
+		"translation":["Scan ore composition"],
+		"description":"Tooltip on the scan/refresh button in the ore composition panel."
+	},
+	"AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip":{
+		"translation":["Only the assigned trucks (and trucks assigned to participating mine towers) will be allowed to collect or deliver cargo here."],
+		"description":"Tooltip for the ore sorting plant assigned-trucks-only toggle."
+	},
+	"AutoTerrainDesignations.OreTitle":{
+		"translation":["Ore composition"],
+		"description":"Title of the ore composition inspector panel."
+	},
+	"AutoTerrainDesignations.PendingFarmlandColor":{
+		"translation":["Pending farmland"],
+		"description":"Color for farmland intent that still needs work."
+	},
+	"AutoTerrainDesignations.PreAssignedTooltipFmt":{
+		"translation":["Pre-assigned to {0}"],
+		"description":"Tooltip for a queued vehicle pre-assigned to a tower."
+	},
+	"AutoTerrainDesignations.ReadyFarmlandColor":{
+		"translation":["Ready farmland"],
+		"description":"Color for farmland intent that is ready to build on."
+	},
+	"AutoTerrainDesignations.SettingsAccessLandscapingCostScaleLabel":{
+		"translation":["Landscaping cost vs. distance"],
+		"description":"Settings row label for access landscaping cost scale."
+	},
+	"AutoTerrainDesignations.SettingsAccessLandscapingCostScaleTooltip":{
+		"translation":["Tile-distance cost assigned to one unit of landscaping cost. One landscaping-cost unit is equivalent to dumping or digging one unit of rock. Range: 0-100; default: 1. A higher value promotes routes with less terraforming."],
+		"description":"Tooltip for access landscaping cost distance scale."
+	},
+	"AutoTerrainDesignations.SettingsAccessLandslideRunLabel":{
+		"translation":["Landslide protection slope factor"],
+		"description":"Settings row label for the landslide envelope scale."
+	},
+	"AutoTerrainDesignations.SettingsAccessLandslideRunTooltip":{
+		"translation":["Horizontal exclusion distance per vertical terrain level. 1 translates to a 45-degree slope; higher values widen the exclusion zone (use in e.g. pure sand), while lower values narrow it. Range: 0.05-2; default: 1."],
+		"description":"Tooltip for access landslide run setting."
+	},
+	"AutoTerrainDesignations.SettingsAccessPropCleanupLandscapingCostLabel":{
+		"translation":["Prop cleanup landscaping cost"],
+		"description":"Settings row label for access prop cleanup cost."
+	},
+	"AutoTerrainDesignations.SettingsAccessPropCleanupLandscapingCostTooltip":{
+		"translation":["Landscaping cost charged once per prop cleanup origin used by access search. One unit equals one dumped or dug rock unit; default 8 reflects observed excavator cleanup effort. Higher values make cleanup routes less attractive."],
+		"description":"Tooltip for access prop cleanup cost."
+	},
+	"AutoTerrainDesignations.SettingsAllowDigToRemoveDebrisLabel":{
+		"translation":["Landscape to remove debris"],
+		"description":"World safety setting label for terrain-altering debris removal."
+	},
+	"AutoTerrainDesignations.SettingsAllowDigToRemoveDebrisTooltip":{
+		"translation":["Allow debris removal to make the smallest workable terrain change when a prop cannot be excavated without landscaping. When disabled, the removal request fails and the requesting workflow is notified."],
+		"description":"World safety setting tooltip for terrain-altering debris removal."
+	},
+	"AutoTerrainDesignations.SettingsAllowRampsOutsideTowerAreasLabel":{
+		"translation":["Allow ramps outside tower areas"],
+		"description":"World setting label for bounded out-of-area accessway fallback."
+	},
+	"AutoTerrainDesignations.SettingsAllowRampsOutsideTowerAreasTooltip":{
+		"translation":["If an accessway search exhausts the available routes inside a tower area, retry within 16 tiles beyond its boundary. This fallback applies to both narrow and T3/Mega accessways, does not run after a timeout or other search interruption, and may trigger the game's normal outside-area alarm. Default: enabled."],
+		"description":"Tooltip for bounded out-of-area accessway fallback."
+	},
+	"AutoTerrainDesignations.SettingsApplied":{
+		"translation":["Applied"],
+		"description":"Status message after applying a setting."
+	},
+	"AutoTerrainDesignations.SettingsAvoidBuildingsLabel":{
+		"translation":["Avoid buildings"],
+		"description":"World safety setting label for building avoidance."
+	},
+	"AutoTerrainDesignations.SettingsAvoidBuildingsTooltip":{
+		"translation":["Avoid buildings in generated accessways and mining plans in this world. Mining cells that overlap a building or its safety perimeter are excluded. Projected terrain disturbance near buildings is also avoided."],
+		"description":"World safety setting tooltip for building avoidance."
+	},
+	"AutoTerrainDesignations.SettingsAvoidOceanLabel":{
+		"translation":["Avoid ocean"],
+		"description":"World safety setting label for ocean avoidance."
+	},
+	"AutoTerrainDesignations.SettingsAvoidOceanTooltip":{
+		"translation":["Avoid ocean in generated accessways and mining plans in this world. Mining cells that overlap ocean are excluded. Projected cutting below sea level is also avoided; dumping into ocean remains allowed. Turn this off to allow risky shoreline work."],
+		"description":"World safety setting tooltip for ocean avoidance."
+	},
+	"AutoTerrainDesignations.SettingsBatchSizeLabel":{
+		"translation":["Batch size"],
+		"description":"Settings row label for scan batch size."
+	},
+	"AutoTerrainDesignations.SettingsBatchSizeTooltip":{
+		"translation":["Designations placed per coroutine frame while the game is unpaused. Range: 1-200."],
+		"description":"Tooltip for scan batch size setting."
+	},
+	"AutoTerrainDesignations.SettingsBottomFlatteningLabel":{
+		"translation":["Bottom flattening"],
+		"description":"Settings row label for bottom flattening."
+	},
+	"AutoTerrainDesignations.SettingsBottomFlatteningTooltip":{
+		"translation":["Bottom-flattening strength from 0 to 10. 0 disables the bottom-flattening pass."],
+		"description":"Tooltip for bottom flattening setting."
+	},
+	"AutoTerrainDesignations.SettingsCandidateRayMaxDistanceLabel":{
+		"translation":["Candidate ray max distance"],
+		"description":"Pathfinder setting label for candidate ray maximum distance."
+	},
+	"AutoTerrainDesignations.SettingsCandidateRayMaxDistanceTooltip":{
+		"translation":["Maximum candidate ray trace distance. Higher values protect and price very large side wedges but cost more search time. Default: 16."],
+		"description":"Pathfinder setting tooltip for candidate ray maximum distance."
+	},
+	"AutoTerrainDesignations.SettingsCornerModeInvalidTooltip":{
+		"translation":["Use a single key such as K, 1, F1, Space, or Escape."],
+		"description":"Validation error tooltip for corner designations mode shortcut."
+	},
+	"AutoTerrainDesignations.SettingsCornerModeLabel":{
+		"translation":["Corner designations mode"],
+		"description":"Settings row label for corner designations mode shortcut."
+	},
+	"AutoTerrainDesignations.SettingsCornerModeTooltip":{
+		"translation":["Key used to enter and toggle corner designation mode while a terrain designation tool is active."],
+		"description":"Tooltip for corner designations mode shortcut."
+	},
+	"AutoTerrainDesignations.SettingsDirectTerrainWorkWeightLabel":{
+		"translation":["Direct terrain-work weight"],
+		"description":"Pathfinder cost setting label for direct terrain work."
+	},
+	"AutoTerrainDesignations.SettingsDirectTerrainWorkWeightTooltip":{
+		"translation":["Weight applied to digging or dumping terrain directly above or below generated terrain designations."],
+		"description":"Pathfinder cost setting tooltip for direct terrain work."
+	},
+	"AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel":{
+		"translation":["Show predicted dumping spread"],
+		"description":"Toggle for the fill layer."
+	},
+	"AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip":{
+		"translation":["When terrain designations are visible, brown and yellow stripes mark where dumped material may spread during dumping or leveling. Enable both layers to see conflicts in red and yellow."],
+		"description":"Tooltip for the fill layer."
+	},
+	"AutoTerrainDesignations.SettingsExcavatorNotificationsLabel":{
+		"translation":["Excavator completion notifications"],
+		"description":"Settings toggle label for excavator completion notifications."
+	},
+	"AutoTerrainDesignations.SettingsExcavatorNotificationsTooltip":{
+		"translation":["Whether ATD shows a green notification when any vehicle depot completes an unassigned (free) excavator."],
+		"description":"Tooltip for excavator completion notifications."
+	},
+	"AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel":{
+		"translation":["Farming panel collapsed"],
+		"description":"Settings toggle label for default farming panel collapsed state."
+	},
+	"AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip":{
+		"translation":["Whether the Farmland preparation panel starts collapsed by default."],
+		"description":"Tooltip for default farming panel collapsed state."
+	},
+	"AutoTerrainDesignations.SettingsFilterOreSpikesLabel":{
+		"translation":["Filter ore spikes"],
+		"description":"World setting label for filtering anomalously deep vanilla ore spikes."
+	},
+	"AutoTerrainDesignations.SettingsFilterOreSpikesTooltip":{
+		"translation":["Ignore isolated ultra-thin ore spikes that extend far below the surrounding deposit when creating Mining Designations. This correction runs before Ore quality and bottom flattening. Raw terrain and existing designations are unchanged."],
+		"description":"World setting tooltip for filtering anomalously deep vanilla ore spikes."
+	},
+	"AutoTerrainDesignations.SettingsFrameBudgetLabel":{
+		"translation":["Frame budget (ms)"],
+		"description":"Pathfinder setting label for the per-frame work budget."
+	},
+	"AutoTerrainDesignations.SettingsFrameBudgetTooltip":{
+		"translation":["Approximate search work budget per game frame. Higher values finish sooner but cause longer stalls."],
+		"description":"Pathfinder setting tooltip for the per-frame work budget."
+	},
+	"AutoTerrainDesignations.SettingsHarvestDisruptedTreesLabel":{
+		"translation":["Harvest disrupted trees"],
+		"description":"World safety setting label for disrupted-tree harvesting."
+	},
+	"AutoTerrainDesignations.SettingsHarvestDisruptedTreesTooltip":{
+		"translation":["Mark trees in finalized accessway and mining-designation disturbance zones for harvest. When disabled, ATD creates no tree harvest orders. Harvest orders placed by ATD are removed by either Clear action; unrelated player harvest orders are preserved."],
+		"description":"World safety setting tooltip for disrupted-tree harvesting."
+	},
+	"AutoTerrainDesignations.SettingsHazardFenceLabel":{
+		"translation":["Show hazard fence"],
+		"description":"World setting for warning posts and tape."
+	},
+	"AutoTerrainDesignations.SettingsHazardFenceTooltip":{
+		"translation":["Place warning posts and tape around predicted collapse and dumping spread. The fence remains visible when terrain designations are hidden."],
+		"description":"Tooltip for the independent hazard fence."
+	},
+	"AutoTerrainDesignations.SettingsHeadingAdditionalFeatures":{
+		"translation":["ADDITIONAL FEATURES"],
+		"description":"Settings section heading for optional gameplay features."
+	},
+	"AutoTerrainDesignations.SettingsHeadingDesignations":{
+		"translation":["Designations"],
+		"description":"Settings section heading for designation behavior."
+	},
+	"AutoTerrainDesignations.SettingsHeadingExperimentalAccess":{
+		"translation":["Accessways"],
+		"description":"Settings section heading for accessway settings."
+	},
+	"AutoTerrainDesignations.SettingsHeadingKeyboardShortcuts":{
+		"translation":["Keyboard shortcuts"],
+		"description":"Settings section heading for keyboard shortcuts."
+	},
+	"AutoTerrainDesignations.SettingsHeadingMiningDefaults":{
+		"translation":["Mine control tower defaults"],
+		"description":"Settings section heading for mine control tower defaults."
+	},
+	"AutoTerrainDesignations.SettingsHeadingMiningVisualization":{
+		"translation":["Terrain disturbance"],
+		"description":"Settings for predicted terrain changes near designations."
+	},
+	"AutoTerrainDesignations.SettingsHeadingNotifications":{
+		"translation":["Notifications"],
+		"description":"Settings section heading for notification settings."
+	},
+	"AutoTerrainDesignations.SettingsHeadingPanelDefaults":{
+		"translation":["Panel defaults"],
+		"description":"Settings section heading for panel defaults."
+	},
+	"AutoTerrainDesignations.SettingsHeadingPerformance":{
+		"translation":["PERFORMANCE"],
+		"description":"Settings section heading for world performance settings."
+	},
+	"AutoTerrainDesignations.SettingsHeadingScanPerformance":{
+		"translation":["Scan performance"],
+		"description":"Settings section heading for scan performance."
+	},
+	"AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection":{
+		"translation":["Vanilla fixes"],
+		"description":"Settings section heading for fixes to known vanilla terrain-generation issues."
+	},
+	"AutoTerrainDesignations.SettingsHeadingWorldSafety":{
+		"translation":["Terrain safety"],
+		"description":"Settings section heading for world terrain-safety settings."
+	},
+	"AutoTerrainDesignations.SettingsHybridAccessLabel":{
+		"translation":["Hybrid access search (experimental)"],
+		"description":"Toggle for interactive access route review."
+	},
+	"AutoTerrainDesignations.SettingsHybridAccessTooltip":{
+		"translation":["Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in World settings. Automatic farming is unchanged."],
+		"description":"Per-world setting for the background corridor search."
+	},
+	"AutoTerrainDesignations.SettingsInvalidKey":{
+		"translation":["Invalid key"],
+		"description":"Status message for an invalid shortcut key."
+	},
+	"AutoTerrainDesignations.SettingsMaxSlopeLabel":{
+		"translation":["Max slope"],
+		"description":"Settings row label for maximum designation slope."
+	},
+	"AutoTerrainDesignations.SettingsMaxSlopeTooltip":{
+		"translation":["Maximum allowed height difference between adjacent designation corners. Range: 1-3."],
+		"description":"Tooltip for maximum designation slope setting."
+	},
+	"AutoTerrainDesignations.SettingsMaximumVisitedNodesLabel":{
+		"translation":["Maximum visited nodes"],
+		"description":"Pathfinder setting label for the maximum number of states examined."
+	},
+	"AutoTerrainDesignations.SettingsMaximumVisitedNodesTooltip":{
+		"translation":["Maximum states examined. Higher values can solve harder routes but use more time and memory."],
+		"description":"Pathfinder setting tooltip for the maximum number of states examined."
+	},
+	"AutoTerrainDesignations.SettingsMinBottomDensityLabel":{
+		"translation":["Minimum bottom density"],
+		"description":"Settings row label for minimum bottom density threshold."
+	},
+	"AutoTerrainDesignations.SettingsMinBottomDensityTooltip":{
+		"translation":["Minimum ore density from the previous ore bottom to this ore bottom. Clamped from 0 to 1."],
+		"description":"Tooltip for minimum bottom density threshold."
+	},
+	"AutoTerrainDesignations.SettingsMinComponentSizeLabel":{
+		"translation":["Minimum component size"],
+		"description":"Settings row label for minimum component size threshold."
+	},
+	"AutoTerrainDesignations.SettingsMinComponentSizeTooltip":{
+		"translation":["Minimum connected designation tile count for a cluster to survive the isolation filter."],
+		"description":"Tooltip for minimum component size threshold."
+	},
+	"AutoTerrainDesignations.SettingsMinOreHeightLabel":{
+		"translation":["Minimum ore height"],
+		"description":"Settings row label for minimum ore height threshold."
+	},
+	"AutoTerrainDesignations.SettingsMinOreHeightTooltip":{
+		"translation":["Minimum ore thickness in terrain tiles for this quality level."],
+		"description":"Tooltip for minimum ore height threshold."
+	},
+	"AutoTerrainDesignations.SettingsMinOrePurityLabel":{
+		"translation":["Minimum ore purity"],
+		"description":"Settings row label for minimum ore purity threshold."
+	},
+	"AutoTerrainDesignations.SettingsMinOrePurityTooltip":{
+		"translation":["Minimum ore-to-column ratio for this quality level. Clamped from 0 to 1."],
+		"description":"Tooltip for minimum ore purity threshold."
+	},
+	"AutoTerrainDesignations.SettingsMiningHazardOverlayLabel":{
+		"translation":["Show predicted collapse"],
+		"description":"Toggle for the cut layer."
+	},
+	"AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip":{
+		"translation":["When terrain designations are visible, black and yellow stripes mark where ground may collapse during mining or leveling. Enable both layers to see conflicts in red and yellow."],
+		"description":"Tooltip for the cut layer."
+	},
+	"AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel":{
+		"translation":["Mining panel collapsed"],
+		"description":"Settings toggle label for default mining panel collapsed state."
+	},
+	"AutoTerrainDesignations.SettingsMiningPanelCollapsedTooltip":{
+		"translation":["Whether the Mining designations panel starts collapsed by default."],
+		"description":"Tooltip for default mining panel collapsed state."
+	},
+	"AutoTerrainDesignations.SettingsModName":{
+		"translation":["Auto Terrain Designations"],
+		"description":"Mod name in the shared Mod Settings window."
+	},
+	"AutoTerrainDesignations.SettingsOrePanelCollapsedLabel":{
+		"translation":["Ore panel collapsed"],
+		"description":"Settings toggle label for default ore panel collapsed state."
+	},
+	"AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip":{
+		"translation":["Whether the Ore composition panel starts collapsed by default."],
+		"description":"Tooltip for default ore panel collapsed state."
+	},
+	"AutoTerrainDesignations.SettingsPathfinderCostsHeading":{
+		"translation":["Route costs"],
+		"description":"Pathfinder cost settings heading."
+	},
+	"AutoTerrainDesignations.SettingsPathfinderLimitsHeading":{
+		"translation":["Search limits"],
+		"description":"Pathfinder search-limit settings heading."
+	},
+	"AutoTerrainDesignations.SettingsQuickRemoveDebrisAlways":{
+		"translation":["Always"],
+		"description":"Quick Remove policy value."
+	},
+	"AutoTerrainDesignations.SettingsQuickRemoveDebrisAlwaysTooltip":{
+		"translation":["Use Quick remove for all accessway debris except props that the planned dumping designation will sufficiently bury. This speeds up landscaping but spends Unity."],
+		"description":"Tooltip for Always Quick remove policy."
+	},
+	"AutoTerrainDesignations.SettingsQuickRemoveDebrisLabel":{
+		"translation":["Quick remove debris"],
+		"description":"Accessway setting label for Quick Remove policy."
+	},
+	"AutoTerrainDesignations.SettingsQuickRemoveDebrisNever":{
+		"translation":["Never"],
+		"description":"Quick Remove policy value."
+	},
+	"AutoTerrainDesignations.SettingsQuickRemoveDebrisNeverTooltip":{
+		"translation":["Never spend Unity on Quick remove for accessway debris. Removal relies on excavation and the Landscape to remove debris setting, and may need the player to provide Quick remove assistance."],
+		"description":"Tooltip for Never Quick Remove policy."
+	},
+	"AutoTerrainDesignations.SettingsQuickRemoveDebrisRestrictive":{
+		"translation":["Restrictive"],
+		"description":"Quick Remove policy value."
+	},
+	"AutoTerrainDesignations.SettingsQuickRemoveDebrisRestrictiveTooltip":{
+		"translation":["Prefer normal excavation but use Quick remove when excavation cannot guarantee post-work pathability."],
+		"description":"Tooltip for Restrictive Quick Remove policy."
+	},
+	"AutoTerrainDesignations.SettingsQuickRemoveDebrisTooltip":{
+		"translation":["Controls when ATD uses the game's Quick remove action for routed accessway debris. Quick remove spends Unity only when the game is unpaused. This policy does not apply to the mine-tower Clear debris button."],
+		"description":"Accessway setting tooltip explaining that Quick remove costs Unity only while unpaused."
+	},
+	"AutoTerrainDesignations.SettingsRampNotificationsLabel":{
+		"translation":["Ramp warning notifications"],
+		"description":"Settings toggle label for ramp warning notifications."
+	},
+	"AutoTerrainDesignations.SettingsRampNotificationsTooltip":{
+		"translation":["Whether ATD shows ramp access warning notifications on mine towers."],
+		"description":"Tooltip for ramp warning notifications."
+	},
+	"AutoTerrainDesignations.SettingsRayMaximumCostLabel":{
+		"translation":["Maximum cost per ray"],
+		"description":"Pathfinder setting label for ray cost cap."
+	},
+	"AutoTerrainDesignations.SettingsRayMaximumCostTooltip":{
+		"translation":["Caps the landscaping cost contributed by one unresolved ray."],
+		"description":"Pathfinder setting tooltip for ray cost cap."
+	},
+	"AutoTerrainDesignations.SettingsReduceOversizedAreasLabel":{
+		"translation":["Reduce oversized areas"],
+		"description":"World performance setting label for reduced access snapshots."
+	},
+	"AutoTerrainDesignations.SettingsReduceOversizedAreasTooltip":{
+		"translation":["When the full access snapshot is too large for the memory ceiling, try one smaller geometry-only corridor around the current starts and goals. This aims to find some route; it may differ from a full-area route, and failure does not prove that no route exists."],
+		"description":"World performance setting tooltip for reduced access snapshots."
+	},
+	"AutoTerrainDesignations.SettingsRestoreDefaults":{
+		"translation":["Restore defaults"],
+		"description":"Button label for restoring default settings."
+	},
+	"AutoTerrainDesignations.SettingsRestoreDefaultsTooltip":{
+		"translation":["Restore the global mod defaults for all settings. (Does not automatically save them as config.)"],
+		"description":"Tooltip for restoring default settings."
+	},
+	"AutoTerrainDesignations.SettingsRestoredDefaults":{
+		"translation":["Restored built-in defaults in memory."],
+		"description":"Status message after settings are restored to defaults."
+	},
+	"AutoTerrainDesignations.SettingsSafetyPolicyBalanced":{
+		"translation":["Balanced"],
+		"description":"Full name for the Balanced safety policy value."
+	},
+	"AutoTerrainDesignations.SettingsSafetyPolicyHigh":{
+		"translation":["High"],
+		"description":"Full name for the High safety policy value."
+	},
+	"AutoTerrainDesignations.SettingsSafetyPolicyLabel":{
+		"translation":["Safety policy"],
+		"description":"World safety policy setting label."
+	},
+	"AutoTerrainDesignations.SettingsSafetyPolicyLow":{
+		"translation":["Low"],
+		"description":"Full name for the Low safety policy value."
+	},
+	"AutoTerrainDesignations.SettingsSafetyPolicyMaximum":{
+		"translation":["Maximum"],
+		"description":"Full name for the Maximum safety policy value."
+	},
+	"AutoTerrainDesignations.SettingsSafetyPolicyMinimum":{
+		"translation":["Minimum"],
+		"description":"Full name for the Minimum safety policy value."
+	},
+	"AutoTerrainDesignations.SettingsSafetyPolicyTooltip":{
+		"translation":["Controls how cautiously ATD predicts landslides and how much distance it keeps from protected oceans and buildings. Higher policies reserve more space; lower policies allow terrain work closer to hazards. Default: BAL."],
+		"description":"World safety policy setting tooltip."
+	},
+	"AutoTerrainDesignations.SettingsSafetyPolicyValueTooltip":{
+		"translation":["{0}: landslide predictor slope factor {1}; protected-area buffer {2} tiles."],
+		"description":"Tooltip for an individual World safety policy slider value. {0} = policy, {1} = landslide predictor slope factor, {2} = protected-area buffer in tiles."
+	},
+	"AutoTerrainDesignations.SettingsSaveAsGlobal":{
+		"translation":["Save as config"],
+		"description":"Button label for saving settings as config default."
+	},
+	"AutoTerrainDesignations.SettingsSaveAsGlobalTooltip":{
+		"translation":["Save these settings to ATDsettings.json. They will be used as the defaults for all new games."],
+		"description":"Tooltip for saving settings as config default."
+	},
+	"AutoTerrainDesignations.SettingsSaveFailed":{
+		"translation":["Save failed; check the log."],
+		"description":"Status message after settings save fails."
+	},
+	"AutoTerrainDesignations.SettingsSavedToFile":{
+		"translation":["Saved to ATDsettings.json."],
+		"description":"Status message after settings are saved."
+	},
+	"AutoTerrainDesignations.SettingsSearchTimeoutLabel":{
+		"translation":["Search timeout (seconds)"],
+		"description":"Pathfinder setting label for the per-search wall-clock timeout."
+	},
+	"AutoTerrainDesignations.SettingsSearchTimeoutTooltip":{
+		"translation":["Maximum wall-clock time for one accessway search."],
+		"description":"Pathfinder setting tooltip for the per-search wall-clock timeout."
+	},
+	"AutoTerrainDesignations.SettingsSideRayWorkWeightLabel":{
+		"translation":["Side-ray work weight"],
+		"description":"Pathfinder cost setting label for lateral and turn-corner landscaping rays."
+	},
+	"AutoTerrainDesignations.SettingsSideRayWorkWeightTooltip":{
+		"translation":["Weight applied to lateral and turn-corner landscaping rays."],
+		"description":"Pathfinder cost setting tooltip for lateral and turn-corner landscaping rays."
+	},
+	"AutoTerrainDesignations.SettingsSuppressLegacyRampsLabel":{
+		"translation":["Suppress legacy ramps"],
+		"description":"Settings toggle label for suppressing legacy access ramps."
+	},
+	"AutoTerrainDesignations.SettingsSuppressLegacyRampsTooltip":{
+		"translation":["Disable the legacy straight-ramp generator so routed accessway results and failures can be tested directly. Leave off for normal fallback behavior."],
+		"description":"Tooltip for suppressing legacy access ramps."
+	},
+	"AutoTerrainDesignations.SettingsTabDefaults":{
+		"translation":["Defaults"],
+		"description":"Settings tab title for ATD defaults."
+	},
+	"AutoTerrainDesignations.SettingsTabOreQuality":{
+		"translation":["Ore quality"],
+		"description":"Settings tab title for ATD ore quality settings."
+	},
+	"AutoTerrainDesignations.SettingsTabPathfinder":{
+		"translation":["Accessways"],
+		"description":"Settings tab title for ATD accessway settings."
+	},
+	"AutoTerrainDesignations.SettingsTabWorldSettings":{
+		"translation":["World settings"],
+		"description":"Settings tab title for ATD world settings."
+	},
+	"AutoTerrainDesignations.SettingsTerrainDesignationCostLabel":{
+		"translation":["Terrain designation cost"],
+		"description":"Pathfinder cost setting label for generated terrain designations."
+	},
+	"AutoTerrainDesignations.SettingsTerrainDesignationCostTooltip":{
+		"translation":["Fixed cost charged for every generated terrain designation. Higher values favor fewer terrain designations, even when that increases travel distance and total landscaping cost."],
+		"description":"Pathfinder cost setting tooltip for generated terrain designations."
+	},
+	"AutoTerrainDesignations.SettingsUnresolvedRayPenaltyLabel":{
+		"translation":["Unresolved-ray penalty"],
+		"description":"Pathfinder setting label for unresolved ray penalty."
+	},
+	"AutoTerrainDesignations.SettingsUnresolvedRayPenaltyTooltip":{
+		"translation":["Penalty when a ray does not meet terrain inside its trace range."],
+		"description":"Pathfinder setting tooltip for unresolved ray penalty."
+	},
+	"AutoTerrainDesignations.SettingsUseWorkerThreadLabel":{
+		"translation":["Use worker thread"],
+		"description":"World performance setting label for dedicated worker-thread execution."
+	},
+	"AutoTerrainDesignations.SettingsUseWorkerThreadTooltip":{
+		"translation":["Use a background thread for access and mining planning. Enabled by default. Turn off for compatibility troubleshooting; planning then runs on the game thread and may cause pauses, especially in large mines. Applies to new planning requests."],
+		"description":"World performance setting tooltip for dedicated worker-thread execution."
+	},
+	"AutoTerrainDesignations.ShowUnownedVehicles":{
+		"translation":["Show unlocked vehicle types you do not own so you can order them from this tower. Owned vehicles and this tower's queued orders are always shown."],
+		"description":"Tooltip for the union symbol button in vehicle panel headers, when unowned types are hidden."
+	},
+	"AutoTerrainDesignations.ZoomToAccessActionTooltip":{
+		"translation":["Zoom to access action"],
+		"description":"Tooltip for zooming to the active access-search area."
+	},
+	"AutoTerrainDesignations.ZoomToDepotTooltip":{
+		"translation":["Zoom to {0}"],
+		"description":"Tooltip for zooming to the selected vehicle depot."
+	}
+}
+}

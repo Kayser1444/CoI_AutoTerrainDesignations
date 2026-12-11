@@ -1,5 +1,4 @@
 # Corner Designations — Architecture Reference
-Current as of release: 0.4.0k
 
 ## Feature summary
 
@@ -20,7 +19,7 @@ The key design constraint is that corner mode must coexist with vanilla terrain 
 
 ## Core model
 
-A corner designation is still a normal 4×4 `DesignationData` object. Outer and inner shapes offset one corner by `+1` or `-1` relative to the other three. Planar shapes keep one diagonal pair at the baseline and offset the other diagonal pair by `+1` and `-1`.
+A corner designation is a normal 4×4 `DesignationData` object. Outer and inner shapes offset one corner by `+1` or `-1` relative to the other three. Planar shapes keep one diagonal pair at the baseline and offset the other diagonal pair by `+1` and `-1`. Saddles offset one diagonal pair by `+1` while the opposite pair stays at the baseline.
 
 ### `CornerVariant`
 
@@ -41,6 +40,8 @@ internal enum CornerVariant
     PlusXHighPlusYLow = 9,
     PlusXyHighOriginLow = 10,
     PlusYHighPlusXLow = 11,
+    SaddleOriginLow = 12,
+    SaddleOriginHigh = 13,
 }
 ```
 
@@ -49,7 +50,8 @@ Interpretation:
 - variants `0..3` are **outer** shapes: one corner at `baseHeight + 1`
 - variants `4..7` are **inner** shapes: one corner at `baseHeight - 1`
 - variants `8..11` are **Planar** shapes: one corner at `baseHeight + 1`, the opposite corner at `baseHeight - 1`, and the other two at `baseHeight`
-- the orientation index is `variant % 4`
+- variants `12..13` are **Saddles** with diagonally opposite high corners. Their NW corners are at `baseHeight` and `baseHeight + 1`, respectively.
+- for the first three families, the orientation index is `variant % 4`
   - `0` = origin / NW
   - `1` = plusX / NE
   - `2` = plusXY / SE
@@ -67,16 +69,7 @@ The concrete `DesignationData` is created by:
 BuildCornerDesignationData(Tile2i origin, int baseHeight, CornerVariant variant)
 ```
 
-Implementation logic:
-
-1. Start all four corners at `baseHeight`.
-2. Compute `delta = +1` for outer variants or `-1` for inner variants.
-3. Apply that delta to exactly one of the four corners based on `variant % 4`.
-4. Build `DesignationData` in constructor order:
-   - NW / origin
-   - NE / plusX
-   - SE / plusXy
-   - SW / plusY
+Add each variant's corner offsets to the baseline. Pass the resulting heights to `DesignationData` in NW, NE, SE, SW order. The vanilla constructor computes the center height from the corner average.
 
 This means corner mode does not require a custom designation type. It produces standard Mafi terrain designations using the active terrain designation proto.
 
@@ -99,7 +92,7 @@ Important runtime fields:
 | Field | Purpose |
 |---|---|
 | `s_cornerModeActive` | Whether ATD corner mode is currently active |
-| `s_activeCornerVariant` | Current outer/inner/Planar family and orientation |
+| `s_activeCornerVariant` | Current corner family and orientation |
 | `s_designationToolActive` | Whether any supported terrain designation tool is active |
 | `s_activeCornerProto` | Current mining/dumping/leveling designation proto |
 | `s_dragging` | Whether a corner drag operation is in progress |
@@ -118,7 +111,7 @@ These fields are runtime-only scaffolding and are not persisted.
 ### Activation
 
 - `K` enters corner mode if a supported designation tool is active.
-- Pressing `K` again while already in corner mode cycles outer → inner → Planar → outer.
+- Pressing `K` again while already in corner mode cycles Outer → Inner → Planar → Saddle → Outer.
 - `F` exits corner mode.
 - `R` rotates the current corner orientation.
 
@@ -131,9 +124,8 @@ These fields are runtime-only scaffolding and are not persisted.
 
 1. Resolves the current cursor terrain position.
 2. Snaps it to the 4×4 designation grid.
-3. Tries to derive a snapped base height and variant from neighbors.
-4. Falls back to surface height + current designation-tool height bias if no snap target exists.
-5. Stores the drag origin, base height, and effective variant.
+3. Resolves the base height and variant at the drag origin using the neighbor snap or the surface height plus the current designation-tool height bias. A Saddle drag requires a valid fit at that origin.
+4. Stores the drag origin, base height, and effective variant for preview and commit.
 
 `TryCommitDrag()`:
 
@@ -165,6 +157,8 @@ So the normal raise/lower controls of the designation tool still affect corner p
 
 Before using the raw surface height, ATD attempts to snap the current tile to neighboring designations. This lets corner mode continue existing terrain gradients instead of forcing the player to manually match heights at every edge.
 
+Saddle hover and drag start check all shared vertices of the starting cell, including diagonal contacts. Each vertex constrains the height of its diagonal pair. Heights within each pair must agree, and the two pairs must be one level apart. If only one pair or neither pair is constrained, the starting cell keeps the selected orientation. Preview and commit extend the captured Saddle into a checkerboard. A height mismatch farther along the drag boundary is allowed. The fill still requires passing vanilla placement validation for each cell.
+
 ## Drag fill pattern
 
 A rectangular drag does not just repeat the same corner variant on every tile. ATD computes a checkerboard-compatible fill.
@@ -175,7 +169,7 @@ High-level idea:
 - tiles with the opposite parity use `CheckerboardComplement(variant)`
 - each grid step shifts the absolute height so adjacent designations keep compatible shared-edge heights
 
-This is what allows broad drag placement of stepped ramps or sloped transitions without creating edge discontinuities between adjacent 4×4 cells. Planar drags use the same orientation on every cell and change the baseline along the corresponding tilted plane.
+This keeps shared edges level with one another across stepped ramps and sloped transitions. Planar drags use the same orientation on every cell and change the baseline along the tilted plane. Saddle drags keep one baseline and alternate the two orientations.
 
 ## Placement and overwrite protection
 
@@ -239,7 +233,7 @@ Corner mode depends on Harmony patches to hook into the vanilla designation flow
 
 ### Toolbox integration
 
-- `AreaToolbox` patching injects the ATD outer, inner, and Planar corner buttons into the designation toolbox; the Planar button uses embedded SVG markup rasterized into a tintable runtime icon
+- `AreaToolbox` patching injects the four ATD corner buttons. The Planar and Saddle buttons use embedded SVG markup rasterized into tintable runtime icons.
 - `AreaToolbox.SetMode` patching lets ATD track the current vanilla mode index so it can restore the selected mode button when corner mode exits
 
 ### Placement protection

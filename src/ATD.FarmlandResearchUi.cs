@@ -9,6 +9,7 @@ using Mafi.Localization;
 using Mafi.Unity.Ui.Research;
 using Mafi.Unity.UiToolkit.Component;
 using Mafi.Unity.UiToolkit.Library;
+using Mafi.Unity.UiToolkit.Library.FloatingPanel;
 
 namespace AutoTerrainDesignations;
 
@@ -34,8 +35,28 @@ public static partial class AutoDepthDesignation
         if (node.Proto.Id != Ids.Research.TerrainLeveling)
             return;
 
-        __instance.m_unlocksRow.AddCached(__instance.createIconWithTitle).Values(
-            AtdLocalization.FarmlandToolTitle, AtdLocalization.FarmlandResearchDescription, FarmlandToolIcon, default);
+        __instance.m_unlocksRow.AddCached(() => new FarmlandResearchTile(__instance));
         __instance.m_unlocksMainCol.Show();
+    }
+
+    // Keep this tile in its own cache so vanilla unlocks never reuse its tooltip.
+    private sealed class FarmlandResearchTile : Column
+    {
+        public FarmlandResearchTile(ResearchDetailUi research)
+        {
+            this.NoShrink();
+            var popup = research.m_infoPopup;
+            var tile = research.createIconWithTitle().Values(
+                AtdLocalization.FarmlandToolTitle, LocStrFormatted.Empty, FarmlandToolIcon, default);
+            tile.Floater(() =>
+            {
+                popup.Reset();
+                popup.SetHeaderRowVisible(true);
+                popup.SetTitle(AtdLocalization.FarmlandToolTitle);
+                popup.SetDescription(AtdLocalization.FarmlandResearchDescription);
+                return popup;
+            }, showKeepOpenHint: true);
+            Add(tile);
+        }
     }
 }

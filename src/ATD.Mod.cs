@@ -173,6 +173,8 @@ public static string Tt(string text) => text;
         SetAccessAllowDigToRemoveDebris(true);
         SetAccessQuickRemoveDebrisPolicy(QuickRemoveDebrisPolicy.Restrictive);
         SetMiningHazardOverlayEnabled(false);
+        SetDumpingHazardOverlayEnabled(false);
+        SetHazardFenceEnabled(false);
         SetMiningHazardFencePreviewEnabled(false);
         SetAccessLandscapingCostDistanceScale(1f);
         SetAccessPropCleanupLandscapingCost(8f);
@@ -473,13 +475,20 @@ public static string Tt(string text) => text;
     /// <summary>Rejects accessway rays whose projected disturbance reaches ocean.</summary>
     public static bool AccessAvoidOcean { get; private set; } = true;
 
-    /// <summary>New-world default for displaying the predicted mining collapse envelope.</summary>
+    /// <summary>New-world default for predicted cuts, including Leveling.</summary>
     public static bool MiningHazardOverlayEnabled { get; private set; }
 
     public static void SetMiningHazardOverlayEnabled(bool value)
     {
         MiningHazardOverlayEnabled = value;
     }
+
+    public static bool DumpingHazardOverlayEnabled { get; private set; }
+    public static bool HazardFenceEnabled { get; private set; }
+    public static void SetHazardFenceEnabled(bool value) => HazardFenceEnabled = value;
+
+    public static void SetDumpingHazardOverlayEnabled(bool value) =>
+        DumpingHazardOverlayEnabled = value;
 
     /// <summary>New-world default for the developer-only mining hazard fence-point preview.</summary>
     public static bool MiningHazardFencePreviewEnabled { get; private set; }
@@ -851,9 +860,12 @@ public static string Tt(string text) => text;
             AutoDepthDesignation.InitializeCornerMode(terrainCursor, desigRenderer, cursorManager, shortcutsManager);
             AutoDepthDesignation.RegisterFarmlandTool(resolver);
             AutoDepthDesignation.InitializeFarmlandPlacement(resolver);
+            ITerrainDumpingManager? dumpingManager = null;
+            try { dumpingManager = resolver.Resolve<ITerrainDumpingManager>(); }
+            catch (Exception ex) { AutoDepthDesignation.s_log.Warning("Global dumping rules unavailable: " + ex.Message); }
             AutoDepthDesignation.InitializeMiningHazardOverlay(
                 m_gameLoopEvents!,
-                desigRenderer);
+                desigRenderer, dumpingManager);
         }
         catch (Exception ex)
         {

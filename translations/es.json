@@ -305,15 +305,31 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
-    "Visualización de minería"
+    "Alteraciones del terreno"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
-    "Mostrar el área prevista de derrumbe minero"
+    "Mostrar posibles derrumbes"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
-    "Muestra una superposición rayada en el terreno que ATD prevé que podría verse afectado por derrumbes de designaciones de minería activas. Solo se muestra cuando está visible la superposición de designaciones de terreno del juego."
+    "Cuando las designaciones de terreno están visibles, las franjas negras y amarillas indican dónde puede ceder el terreno al excavar o nivelar. Activa ambas capas para ver los conflictos en rojo y amarillo."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "Mostrar la posible extensión del vertido"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Cuando las designaciones de terreno están visibles, las franjas marrones y amarillas indican hasta dónde puede llegar el material al verterlo o nivelar el terreno. Activa ambas capas para ver los conflictos en rojo y amarillo."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "Mostrar valla de peligro"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "Coloca postes y cinta alrededor de las zonas donde se prevén derrumbes o donde puede extenderse el material vertido. La valla sigue visible al ocultar las designaciones de terreno."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -898,6 +914,10 @@
   [
     "AutoTerrainDesignations.CornerPlanarTip",
     "Esquina plana: coloque una rampa de plano diagonal."
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "Esquina en silla de montar. Eleva dos esquinas opuestas."
   ],
   [
     "AutoTerrainDesignations.NotifRampFailed",
