@@ -1,4 +1,4 @@
-v0.12.1 [packaged]
+v0.12.1 [released]
 
 - Refresh terrain disturbance predictions and the fence after nearby terrain height, material, and completion changes. Limit terrain-triggered refreshes to three-second checks, reuse unaffected projections, and rebuild affected stripe meshes even when their covered tiles stay the same.
 - Sample terrain layers for cut predictions from Mining and Leveling and split steps at material boundaries. Stop edge and corner rays at gaps in the bank. Accessway planning retains its existing projection behavior.
