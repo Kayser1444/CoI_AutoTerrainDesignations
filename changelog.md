@@ -1,11 +1,11 @@
-v0.12.1 [unreleased]
+v0.12.1 [packaged]
 
 - Refresh terrain disturbance predictions and the fence after nearby terrain height, material, and completion changes. Limit terrain-triggered refreshes to three-second checks, reuse unaffected projections, and rebuild affected stripe meshes even when their covered tiles stay the same.
 - Sample terrain layers for cut predictions from Mining and Leveling and split steps at material boundaries. Stop edge and corner rays at gaps in the bank. Accessway planning retains its existing projection behavior.
 - Skip fulfilled designations as prediction sources while retaining their shared boundaries. Reopened work contributes again. Hide edge-connected patches smaller than 16 terrain tiles from both stripes and the fence.
 - Add `atd_terrain_refresh on|off|status` for keeping a comparison visible or catching up with terrain changes during a session. Extend the disturbance fixtures and benchmark to check changed terrain, ramp gaps, completion, and patch filtering.
 
-- On Captain of Industry 0.8.8d Build 633, the 0.12.1 Debug build loaded the paused ramp save at tick 232,888. The combined projection built the fence, skipped 295 fulfilled origins, and filtered 120 tiles in small patches. The in-game fixture passed 20 boundary comparisons, layered ramp checks, both map edges, fill replay, nine layout changes, and terrain refresh. The refresh switch responded in both directions. The normal Debug build and 12 offline fixture suites passed.
+- On Captain of Industry 0.8.8d Build 633, the 0.12.1 Debug build loaded the paused ramp save at tick 232,888. The combined projection built the fence, skipped 295 fulfilled origins, and filtered 120 tiles in small patches. The in-game fixture passed 20 boundary comparisons, layered ramp checks, both map edges, fill replay, nine layout changes, and terrain refresh. The refresh switch responded in both directions. The Debug, disturbance lab, and Release builds passed. All 12 offline fixture suites passed against the Release DLL. The ZIP contents, manifest, and changelog were verified.
 
 v0.12.0 [released]
 
