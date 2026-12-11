@@ -1,4 +1,4 @@
-v0.11.1 | 2026-12-11
+v0.12.0 | 2026-12-11
 
 * Added **Show hazard fence** in **World Settings → Terrain disturbance**. The fence follows the exposed edges of predicted pits and piles with warning signs and remains visible when terrain designations are hidden
 * Added a separate **Show predicted dumping spread** overlay and extended collapse predictions to ordinary Leveling work. With both overlays enabled, red-and-yellow checks highlight conflicts

@@ -1,4 +1,4 @@
-v0.11.1 [packaged]
+v0.12.0 [unreleased]
 
 - Add **Show hazard fence** to World Settings under Terrain disturbance. This independent toggle draws timber stakes, striped warning tape, and outward-facing warning signs around the exposed rim of a pit or pile, even when terrain designations are hidden. The fence bridges shallow bays, stops at water and map edges, and marks open ends with larger stakes. Mesh detail decreases with camera distance.
 
@@ -19,7 +19,7 @@ v0.11.1 [packaged]
 - Add Saddle after Planar in the corner designation cycle. Rotate between two high diagonals and drag a checkerboard from a cell that fits its neighbors. The corner toolbar uses clearer shape icons.
 - Move the scanning filter near the top of the Mine Tower panel and group dumping priority with the farmland controls. Keep the Farmland research unlock tooltip separate from the vanilla unlock cache.
 
-- Release verification on Captain of Industry 0.8.8d Build 633: Debug and Release builds, the manifest schema checks, and 12 offline fixture suites passed. On the paused ATD test 2 save, the Release build restored the fence setting, kept it in the pending save state, and rendered both sign types with the terrain designation overlay closed. The final build migrated the four generated defaults to on. Focused fixtures verified fresh and reset defaults, fallback for missing saved keys, and preservation of explicit false values. The test world retained its saved Hybrid opt-out. The native translation export matched all eight new or changed strings in the nine bundled languages. The English diagnostic command reported no errors. Localized UI rendering was not rechecked for this release.
+- Release-candidate verification on Captain of Industry 0.8.8d Build 633, before the version changed from 0.11.1 to 0.12.0: Debug and Release builds, the manifest schema checks, and 12 offline fixture suites passed. On the paused ATD test 2 save, the Release build restored the fence setting, kept it in the pending save state, and rendered both sign types with the terrain designation overlay closed. The final build migrated the four generated defaults to on. Focused fixtures verified fresh and reset defaults, fallback for missing saved keys, and preservation of explicit false values. The test world retained its saved Hybrid opt-out. The native translation export matched all eight new or changed strings in the nine bundled languages. The English diagnostic command reported no errors. Localized UI rendering was not rechecked for this release.
 
 v0.11.0 [released]
 

@@ -202,7 +202,7 @@ with straight runs across shallow irregularities in its outside boundary.
 
 ## Toggles and presentation
 
-| Toggle | Audience | Visualization | 0.11.1 default |
+| Toggle | Audience | Visualization | 0.12.0 default |
 | --- | --- | --- | --- |
 | Show predicted collapse | Player | Black-and-yellow stripes for cuts | On |
 | Show predicted dumping spread | Player | Perpendicular brown-and-yellow stripes for fills | On |
