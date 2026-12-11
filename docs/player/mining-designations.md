@@ -187,9 +187,9 @@ route.
 
 ### Hybrid access search (experimental)
 
-Enable **Hybrid access search (experimental)** in ATD's **Accessways** tab.
-Leave **Use worker thread** enabled under **World settings**. The option
-defaults to off. **Create Designations** uses it for narrow T1/T2 routes
+**Hybrid access search (experimental)** is on by default. Change it in ATD's
+**Accessways** tab. It requires **Use worker thread** under **World settings**.
+Existing worlds keep their saved choice. **Create Designations** uses it for narrow T1/T2 routes
 and wide T3/Mega routes. **AUTO** picks the width from the excavators as
 usual. Without excavators, AUTO stays off. Straight-only modes and automatic
 farming keep their usual behavior.

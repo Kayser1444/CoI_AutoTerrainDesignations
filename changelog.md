@@ -1,8 +1,8 @@
 v0.11.1 [unreleased]
 
-- Add **Show hazard fence** to World Settings under Terrain disturbance. This independent, default-off toggle draws timber stakes, striped warning tape, and outward-facing warning signs around the exposed rim of a pit or pile, even when terrain designations are hidden. The fence bridges shallow bays, stops at water and map edges, and marks open ends with larger stakes. Mesh detail decreases with camera distance.
+- Add **Show hazard fence** to World Settings under Terrain disturbance. This independent toggle draws timber stakes, striped warning tape, and outward-facing warning signs around the exposed rim of a pit or pile, even when terrain designations are hidden. The fence bridges shallow bays, stops at water and map edges, and marks open ends with larger stakes. Mesh detail decreases with camera distance.
 
-- Choose predicted collapse and dumping spread independently under Terrain disturbance. Existing worlds keep their collapse setting. Dumping spread starts off.
+- Enable predicted collapse, dumping spread, and the hazard fence by default. Existing worlds keep their saved choices. Worlds without a saved choice use the configured default.
 - Show perpendicular black-and-yellow and brown-and-yellow stripes for digging and dumping. With both layers enabled, red-and-yellow checks warn where the work conflicts. Ordinary Leveling contributes to each applicable layer. Farm work is excluded.
 - Reuse predictions when switching layers or reopening the designation overlay. Edits cancel outdated calculations and the new markings appear together once ready.
 - Keep terrain warnings visible through the last tile of the map. A cut or fill reaching the border no longer cancels the entire overlay update.
@@ -14,11 +14,12 @@ v0.11.1 [unreleased]
 - The developer fence-post preview now follows both collapse and dumping spread, including Leveling. It can be shown on its own or alongside the stripes using the same prediction.
 - Preview posts stand in straight runs around each hazard area. Runs can bridge shallow notches up to five tiles from the predicted rim. Narrow entrances stay open, enclosed holes stay clear and post gaps are at most four tiles.
 - Retire the Mine Tower farmland preparation toggle and stop applying legacy automation to ordinary leveling work when upgrading a save. Farmland designations and Farm Placement Assist handle new farmland requests.
+- Enable experimental Hybrid access search by default for eligible worker-thread mining plans. Existing worlds keep their saved choice. Migrate the old generated defaults for the terrain warnings and Hybrid access search.
 - Use J as the default Farmland designations shortcut. Track and lift placement retain their controls. The toolbar and Mine Tower button tooltips show the current binding.
 - Add Saddle after Planar in the corner designation cycle. Rotate between two high diagonals and drag a checkerboard from a cell that fits its neighbors. The corner toolbar uses clearer shape icons.
 - Move the scanning filter near the top of the Mine Tower panel and group dumping priority with the farmland controls. Keep the Farmland research unlock tooltip separate from the vanilla unlock cache.
 
-- Release verification on Captain of Industry 0.8.8d Build 633: Debug and Release builds, the manifest schema checks, and 12 offline fixture suites passed. On the paused ATD test 2 save, the Release build restored the fence setting, kept it in the pending save state, and rendered both sign types with the terrain designation overlay closed. The native translation export matched all eight new or changed strings in the nine bundled languages. The English diagnostic command reported no errors. Localized UI rendering was not rechecked for this release.
+- Release verification on Captain of Industry 0.8.8d Build 633: Debug and Release builds, the manifest schema checks, and 12 offline fixture suites passed. On the paused ATD test 2 save, the Release build restored the fence setting, kept it in the pending save state, and rendered both sign types with the terrain designation overlay closed. The final build migrated the four generated defaults to on. Focused fixtures verified fresh and reset defaults, fallback for missing saved keys, and preservation of explicit false values. The test world retained its saved Hybrid opt-out. The native translation export matched all eight new or changed strings in the nine bundled languages. The English diagnostic command reported no errors. Localized UI rendering was not rechecked for this release.
 
 v0.11.0 [released]
 

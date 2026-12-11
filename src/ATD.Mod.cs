@@ -165,16 +165,16 @@ public static string Tt(string text) => text;
         SetAccessAvoidOcean(true);
         SetAccessAvoidBuildings(true);
         SetUseWorkerThread(true);
-        SetExperimentalHybridAccess(false);
+        SetExperimentalHybridAccess(true);
         SetReduceOversizedAreas(true);
         SetFilterOreSpikes(true);
         SetAllowRampsOutsideTowerAreas(true);
         SetAccessHarvestDisruptedTrees(true);
         SetAccessAllowDigToRemoveDebris(true);
         SetAccessQuickRemoveDebrisPolicy(QuickRemoveDebrisPolicy.Restrictive);
-        SetMiningHazardOverlayEnabled(false);
-        SetDumpingHazardOverlayEnabled(false);
-        SetHazardFenceEnabled(false);
+        SetMiningHazardOverlayEnabled(true);
+        SetDumpingHazardOverlayEnabled(true);
+        SetHazardFenceEnabled(true);
         SetMiningHazardFencePreviewEnabled(false);
         SetAccessLandscapingCostDistanceScale(1f);
         SetAccessPropCleanupLandscapingCost(8f);
@@ -476,15 +476,15 @@ public static string Tt(string text) => text;
     public static bool AccessAvoidOcean { get; private set; } = true;
 
     /// <summary>New-world default for predicted cuts, including Leveling.</summary>
-    public static bool MiningHazardOverlayEnabled { get; private set; }
+    public static bool MiningHazardOverlayEnabled { get; private set; } = true;
 
     public static void SetMiningHazardOverlayEnabled(bool value)
     {
         MiningHazardOverlayEnabled = value;
     }
 
-    public static bool DumpingHazardOverlayEnabled { get; private set; }
-    public static bool HazardFenceEnabled { get; private set; }
+    public static bool DumpingHazardOverlayEnabled { get; private set; } = true;
+    public static bool HazardFenceEnabled { get; private set; } = true;
     public static void SetHazardFenceEnabled(bool value) => HazardFenceEnabled = value;
 
     public static void SetDumpingHazardOverlayEnabled(bool value) =>
@@ -527,7 +527,7 @@ public static string Tt(string text) => text;
         UseWorkerThread = value;
     }
 
-    public static bool ExperimentalHybridAccess { get; private set; }
+    public static bool ExperimentalHybridAccess { get; private set; } = true;
     public static void SetExperimentalHybridAccess(bool value)
         => ExperimentalHybridAccess = value;
 

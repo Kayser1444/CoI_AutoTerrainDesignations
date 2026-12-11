@@ -31,7 +31,7 @@ the mesh checks, and the offshore and empty fixtures produced zero triangles.
 ### Fence placement and materials
 
 In ATD World Settings, enable **Terrain disturbance → Show hazard fence**.
-The option defaults off. The fence and the orange developer preview use
+The option defaults on in 0.11.1. The fence and the orange developer preview use
 the same cached land spans. Each timber post is emitted once. The tape uses
 the cut, fill, shared or conflict texture of the span. Runs end before a
 span touches water or the map boundary.

@@ -88,9 +88,9 @@ Truck pickup and delivery respect Logistics Zones.
 
 ### 👁️ Terrain disturbance
 
-In **World Settings → Terrain disturbance**, turn on **Show predicted collapse** or **Show predicted dumping spread** and open the terrain designation overlay. Black-and-yellow stripes mark possible collapse and brown-and-yellow stripes mark possible spread. With both layers enabled, red-and-yellow checks highlight conflicting work. Ordinary Leveling contributes to either layer where applicable. Farmland work is excluded.
+Open the terrain designation overlay to see **Show predicted collapse** and **Show predicted dumping spread** when enabled. Both are on by default and can be changed under **World Settings → Terrain disturbance**. Black-and-yellow stripes mark possible collapse and brown-and-yellow stripes mark possible spread. With both layers enabled, red-and-yellow checks highlight conflicting work. Ordinary Leveling contributes to either layer where applicable. Farmland work is excluded.
 
-Enable **Show hazard fence** to follow the exposed rim of a predicted pit or pile with timber posts, striped tape, and warning signs. The fence updates as designations change, bridges small bays, and stops at water and map edges. It remains visible with terrain designations hidden, and vehicles can pass through it. The fence and dumping spread are off by default.
+**Show hazard fence** is on by default. It follows the exposed rim of a predicted pit or pile with timber posts, striped tape, and warning signs. The fence updates as designations change, bridges small bays, and stops at water and map edges. It remains visible with terrain designations hidden, and vehicles can pass through it. Existing worlds keep their saved choices.
 
 ### 🛠️ Vanilla fixes
 
@@ -106,7 +106,7 @@ ATD automatically enables routed turning accessways for eligible modes, sized fo
 
 Large accessway searches run in short slices and can use a dedicated worker thread.
 
-Enable **Hybrid access search (experimental)** in the ATD **Accessways** tab and keep **Use worker thread** enabled in **World settings**. The option is off by default. **Create Designations** can preview routes in the T1, T2, T3/Mega, and **AUTO** accessway modes while ATD looks for a lower-cost route. The cyan line shows the route, and yellow squares show proposed terrain work and cleanup. Select **Accept route** to use the current route early, or **Cancel search** to stop while keeping designations already placed. If you wait, ATD automatically submits the best route it found for the usual placement and access checks.
+**Hybrid access search (experimental)** is on by default and can be changed in the ATD **Accessways** tab. It requires **Use worker thread** in **World settings**. Existing worlds keep their saved choice. **Create Designations** can preview routes in the T1, T2, T3/Mega, and **AUTO** accessway modes while ATD looks for a lower-cost route. The cyan line shows the route, and yellow squares show proposed terrain work and cleanup. Select **Accept route** to use the current route early, or **Cancel search** to stop while keeping designations already placed. If you wait, ATD automatically submits the best route it found for the usual placement and access checks.
 
 ### 🧹 Clear designations
 

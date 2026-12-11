@@ -291,10 +291,10 @@ namespace AutoTerrainDesignations
                     SetAccessAllowDigToRemoveDebris(allowDigToRemoveDebris);
                 if (TryGetBool(worldSettings, "miningHazardOverlayEnabled", out bool miningHazardOverlayEnabled))
                     SetMiningHazardOverlayEnabled(miningHazardOverlayEnabled);
-                // Existing worlds predate the optional fill layer.
-                SetDumpingHazardOverlayEnabled(
-                    TryGetBool(worldSettings, "dumpingHazardOverlayEnabled", out bool fill) && fill);
-                SetHazardFenceEnabled(TryGetBool(worldSettings, "hazardFenceEnabled", out bool fence) && fence);
+                if (TryGetBool(worldSettings, "dumpingHazardOverlayEnabled", out bool fill))
+                    SetDumpingHazardOverlayEnabled(fill);
+                if (TryGetBool(worldSettings, "hazardFenceEnabled", out bool fence))
+                    SetHazardFenceEnabled(fence);
                 if (TryGetBool(worldSettings, "miningHazardFencePreviewEnabled", out bool miningHazardFencePreviewEnabled))
                     SetMiningHazardFencePreviewEnabled(miningHazardFencePreviewEnabled);
                 if (TryGetInt(worldSettings, "quickRemoveDebrisPolicy", out int quickRemovePolicy))

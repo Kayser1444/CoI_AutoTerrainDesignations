@@ -202,17 +202,17 @@ with straight runs across shallow irregularities in its outside boundary.
 
 ## Toggles and presentation
 
-| Toggle | Audience | Visualization | Proposed default |
+| Toggle | Audience | Visualization | 0.11.1 default |
 | --- | --- | --- | --- |
-| Show predicted collapse | Player | Black-and-yellow stripes for cuts | Off |
-| Show predicted dumping spread | Player | Perpendicular brown-and-yellow stripes for fills | Off |
+| Show predicted collapse | Player | Black-and-yellow stripes for cuts | On |
+| Show predicted dumping spread | Player | Perpendicular brown-and-yellow stripes for fills | On |
 | Show fence-point preview | Developer/tester | Orange dots at proposed post positions | Off |
-| Show hazard fence | Player | World-space fence along the smoothed disturbance perimeter | Off |
+| Show hazard fence | Player | World-space fence along the smoothed disturbance perimeter | On |
 
 Both layers require the game's terrain-designation overlay. The per-world
 keys are `miningHazardOverlayEnabled` and `dumpingHazardOverlayEnabled`.
-Existing world settings preserve the Mining choice and default missing fill
-to off. Both choices can be copied to the defaults for new worlds.
+Existing worlds keep saved choices. Missing keys inherit configured defaults.
+Both choices can be copied to the defaults for new worlds.
 
 The public fence has its own per-world key, `hazardFenceEnabled`. Toggle it
 under World Settings → Terrain disturbance. It stays visible with either or

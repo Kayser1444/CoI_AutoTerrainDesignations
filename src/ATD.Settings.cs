@@ -34,7 +34,8 @@ namespace AutoTerrainDesignations
         // migrate an older generated settings file. This is separate from the
         // mod version because packages can be rebuilt without changing it.
         private const int HELP_DUMPING_DEFAULT_REVISION = 6;
-        private const int SETTINGS_DEFAULTS_REVISION = HELP_DUMPING_DEFAULT_REVISION;
+        private const int TERRAIN_DISTURBANCE_AND_HYBRID_DEFAULT_REVISION = 7;
+        private const int SETTINGS_DEFAULTS_REVISION = TERRAIN_DISTURBANCE_AND_HYBRID_DEFAULT_REVISION;
 
         private static bool s_settingsLoadAttempted;
         private static string? s_savedSettingsPath;
@@ -254,6 +255,8 @@ namespace AutoTerrainDesignations
             bool migrateGeneratedDefaults = forceMigration
                 || parsedVersion != AutoTerrainDesignationsMod.ModVersion
                 || parsedDefaultsRevision < SETTINGS_DEFAULTS_REVISION;
+            bool migrateTerrainDisturbanceAndHybridDefaults =
+                parsedDefaultsRevision < TERRAIN_DISTURBANCE_AND_HYBRID_DEFAULT_REVISION;
             try
             {
                 // Extract purityLevels object
@@ -468,18 +471,15 @@ namespace AutoTerrainDesignations
                 if (accessAvoidOcean.HasValue && ShouldPreserveBool(accessAvoidOcean.Value, migrateGeneratedDefaults, true))
                     AutoTerrainDesignationsMod.SetAccessAvoidOcean(accessAvoidOcean.Value);
 
-                bool? miningHazardOverlayEnabled = ParseBool(json, "miningHazardOverlayEnabled");
-                if (miningHazardOverlayEnabled.HasValue
-                    && ShouldPreserveBool(miningHazardOverlayEnabled.Value,
-                        migrateGeneratedDefaults, false))
-                    AutoTerrainDesignationsMod.SetMiningHazardOverlayEnabled(
-                        miningHazardOverlayEnabled.Value);
-
-                bool? dumpingHazardOverlayEnabled = ParseBool(json, "dumpingHazardOverlayEnabled");
-                if (ParseBool(json, "hazardFenceEnabled") is bool fence)
+                if (ParseBool(json, "miningHazardOverlayEnabled") is bool collapse
+                    && ShouldPreserveBool(collapse, migrateTerrainDisturbanceAndHybridDefaults, false))
+                    AutoTerrainDesignationsMod.SetMiningHazardOverlayEnabled(collapse);
+                if (ParseBool(json, "dumpingHazardOverlayEnabled") is bool spread
+                    && ShouldPreserveBool(spread, migrateTerrainDisturbanceAndHybridDefaults, false))
+                    AutoTerrainDesignationsMod.SetDumpingHazardOverlayEnabled(spread);
+                if (ParseBool(json, "hazardFenceEnabled") is bool fence
+                    && ShouldPreserveBool(fence, migrateTerrainDisturbanceAndHybridDefaults, false))
                     AutoTerrainDesignationsMod.SetHazardFenceEnabled(fence);
-                if (dumpingHazardOverlayEnabled.HasValue)
-                    AutoTerrainDesignationsMod.SetDumpingHazardOverlayEnabled(dumpingHazardOverlayEnabled.Value);
 
                 bool? miningHazardFencePreviewEnabled = ParseBool(
                     json, "miningHazardFencePreviewEnabled");
@@ -502,7 +502,8 @@ namespace AutoTerrainDesignations
                     && ShouldPreserveBool(useWorkerThread.Value, migrateGeneratedDefaults, true))
                     AutoTerrainDesignationsMod.SetUseWorkerThread(useWorkerThread.Value);
 
-                if (ParseBool(json, "experimentalHybridAccess") is bool hybridAccess)
+                if (ParseBool(json, "experimentalHybridAccess") is bool hybridAccess
+                    && ShouldPreserveBool(hybridAccess, migrateTerrainDisturbanceAndHybridDefaults, false))
                     AutoTerrainDesignationsMod.SetExperimentalHybridAccess(hybridAccess);
 
                 bool? reduceOversizedAreas = ParseBool(json, "reduceOversizedAreas");
@@ -1054,11 +1055,11 @@ namespace AutoTerrainDesignations
             sb.AppendLine("  \"_comment_accessAvoidOcean\": \"New-game default for the per-world option that avoids ocean in accessways and Mining Designations. Mining cells directly overlapping ocean are excluded and projected underwater cutting is avoided. Default: true.\",");
             sb.AppendLine($"  \"accessAvoidOcean\": {BoolToJsonStr(AutoTerrainDesignationsMod.AccessAvoidOcean)},");
             sb.AppendLine();
-            sb.AppendLine("  \"_comment_miningHazardOverlayEnabled\": \"Show predicted collapse from Mining and Leveling in new worlds. Default: false.\",");
+            sb.AppendLine("  \"_comment_miningHazardOverlayEnabled\": \"Show predicted collapse from Mining and Leveling in new worlds. Default: true.\",");
             sb.AppendLine($"  \"miningHazardOverlayEnabled\": {BoolToJsonStr(AutoTerrainDesignationsMod.MiningHazardOverlayEnabled)},");
-            sb.AppendLine("  \"_comment_dumpingHazardOverlayEnabled\": \"Show predicted spread from Dumping and Leveling in new worlds. Default: false.\",");
+            sb.AppendLine("  \"_comment_dumpingHazardOverlayEnabled\": \"Show predicted spread from Dumping and Leveling in new worlds. Default: true.\",");
             sb.AppendLine($"  \"dumpingHazardOverlayEnabled\": {BoolToJsonStr(AutoTerrainDesignationsMod.DumpingHazardOverlayEnabled)},");
-            sb.AppendLine("  \"_comment_hazardFenceEnabled\": \"Show world-space hazard posts and tape in new worlds. Default: false.\",");
+            sb.AppendLine("  \"_comment_hazardFenceEnabled\": \"Show world-space hazard posts and tape in new worlds. Default: true.\",");
             sb.AppendLine($"  \"hazardFenceEnabled\": {BoolToJsonStr(AutoTerrainDesignationsMod.HazardFenceEnabled)},");
             sb.AppendLine();
             sb.AppendLine("  \"_comment_miningHazardFencePreviewEnabled\": \"Developer-only new-world default for the mining hazard fence-point preview. Toggle the current world with atd_mining_hazard_fence_preview. Default: false.\",");
@@ -1072,7 +1073,7 @@ namespace AutoTerrainDesignations
             sb.AppendLine();
             sb.AppendLine("  \"_comment_useWorkerThread\": \"New-world default for Use worker thread. Disable to run access and mining planning on the game thread for compatibility troubleshooting; large mines may cause pauses. Changes apply to new planning requests. Default: true.\",");
             sb.AppendLine($"  \"useWorkerThread\": {BoolToJsonStr(AutoTerrainDesignationsMod.UseWorkerThread)},");
-            sb.AppendLine("  \"_comment_experimentalHybridAccess\": \"Preview and refine narrow and wide routes on the worker thread. The best route is accepted at completion. Default: false.\",");
+            sb.AppendLine("  \"_comment_experimentalHybridAccess\": \"Preview and refine narrow and wide routes on the worker thread. The best route is accepted at completion. Default: true.\",");
             sb.AppendLine($"  \"experimentalHybridAccess\": {BoolToJsonStr(AutoTerrainDesignationsMod.ExperimentalHybridAccess)},");
             sb.AppendLine();
             sb.AppendLine("  \"_comment_reduceOversizedAreas\": \"New-world default for Reduce oversized areas. When a full access snapshot exceeds its memory ceiling, try one deterministic geometry-only corridor around the current starts and goals. This may find a different route, and failure is inconclusive. Default: true.\",");
