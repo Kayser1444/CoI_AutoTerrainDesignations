@@ -293,6 +293,25 @@ namespace AutoTerrainDesignations.Access
             materialId = string.Empty;
             return false;
         }
+
+        // A rising marker ray can cross several layers in one horizontal step.
+        // Spend only the part of the step below each interface at its slope.
+        internal float AdvanceCutMarker(float height, float run, float fallback)
+        {
+            if (m_layers.Length == 0 || height > m_layers[0].TopHeight)
+                return height + run * fallback;
+            for (int i = m_layers.Length - 1; i >= 0; i--)
+            {
+                var layer = m_layers[i];
+                if (height >= layer.TopHeight && i != 0) continue;
+                float slope = layer.NormalSlope > 0f ? layer.NormalSlope : fallback;
+                float rise = run * slope;
+                if (i == 0 || height + rise <= layer.TopHeight) return height + rise;
+                run -= (layer.TopHeight - height) / slope;
+                height = layer.TopHeight;
+            }
+            return height;
+        }
     }
 
     internal sealed class AccessSearchSnapshot

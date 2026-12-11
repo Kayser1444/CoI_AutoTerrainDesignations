@@ -6208,7 +6208,7 @@ namespace AutoTerrainDesignations
             // A tile can be crossed at different heights by several rays.
             // Cache the layers, since one slope per tile loses that distinction.
             var rayColumns = new Dictionary<Tile2i, AccessTerrainColumn>();
-            var miningCut = new MiningCutProjection(ColumnAtCut, fallbackMiningSlope);
+            var miningCut = new MiningCutProjection(ColumnAtCut, fallbackMiningSlope, integrateLayers: worldHazards);
             float? highestRelevantTerrain = null;
             DisturbanceCutBounds? cutBounds = null;
 
@@ -6281,12 +6281,16 @@ namespace AutoTerrainDesignations
                 float originFillSlope = fillSlopesByOrigin != null
                     && fillSlopesByOrigin.TryGetValue(origin, out float localSlope)
                     ? localSlope : dumpingMaterialSlope;
-                bool westExposed = IsBoundaryExposed(new Tile2i(-4, 0));
-                bool eastExposed = IsBoundaryExposed(new Tile2i(4, 0));
-                bool northExposed = IsBoundaryExposed(new Tile2i(0, -4));
-                bool southExposed = IsBoundaryExposed(new Tile2i(0, 4));
-                if (projectionPass != null && !projectionPass.Begin(pair, originFillSlope,
-                    (westExposed ? 1 : 0) | (eastExposed ? 2 : 0) | (northExposed ? 4 : 0) | (southExposed ? 8 : 0), result, miningCut))
+                // A completed footprint still closes its neighbors' shared edges.
+                // Capture its zero exposed sides in the replay key as well.
+                bool active = !worldHazards || !(projectionPass?.Next.Fulfilled?.Contains(origin) ?? designation.IsFulfilled);
+                bool westExposed = active && IsBoundaryExposed(new Tile2i(-4, 0));
+                bool eastExposed = active && IsBoundaryExposed(new Tile2i(4, 0));
+                bool northExposed = active && IsBoundaryExposed(new Tile2i(0, -4));
+                bool southExposed = active && IsBoundaryExposed(new Tile2i(0, 4));
+                bool needsTrace = projectionPass?.Begin(pair, originFillSlope,
+                    (westExposed ? 1 : 0) | (eastExposed ? 2 : 0) | (northExposed ? 4 : 0) | (southExposed ? 8 : 0), result, miningCut) ?? true;
+                if (!active || !needsTrace)
                 {
                     // A long run of cached origins skips all ray checkpoints.
                     if (sliceControl != null && ++replayed % 128 == 0
@@ -6515,7 +6519,8 @@ namespace AutoTerrainDesignations
                         Tile2i tile = new Tile2i(
                             corner.X + direction.X * tileDistance,
                             corner.Y + direction.Y * tileDistance);
-                        float sampledHeight = GetRayTerrainHeight(tile);
+                        float groundHeight = GetRayTerrainHeight(tile);
+                        float sampledHeight = groundHeight;
                         // Immutable FV rays share the same projected-ground
                         // semantics as generated rays. An equal or stronger
                         // same-sort surface resolves this ray; a deeper cut or
@@ -6546,11 +6551,10 @@ namespace AutoTerrainDesignations
                             || rayHeight >= 1f;
                         // A marker can commit immediately. Each lane visits
                         // a tile once and can end at the physical map edge.
-                        // Continue through wet cut gaps until the dry stop.
                         if (worldHazards)
                         {
                             if (gap > 0f) AddProjected(operation, tile, rayHeight);
-                            if (hasPassedTerrain && hasReachedDryCutHeight) yield break;
+                            if (hasPassedTerrain && (hasReachedDryCutHeight || groundHeight <= rayHeight)) yield break;
                         }
                         else if (gap > 0f)
                             pendingTiles!.Add((tile, rayHeight, false));
@@ -6786,10 +6790,13 @@ namespace AutoTerrainDesignations
                                 float projectedHeight = miningCut.AdvanceCorner(
                                     tile, dx, dy, plannedHeight,
                                     previousHeights, currentHeights);
-                                currentHeights[dx] = projectedHeight;
-
-                                if (dx >= minDx && dy >= minDy
-                                    && GetRayTerrainHeight(tile) > projectedHeight)
+                                // Each corner path needs continuous ground. A gap
+                                // blocks its descendants even if the far bank rises.
+                                bool inWindow = dx >= minDx && dy >= minDy;
+                                bool inGround = (worldHazards || inWindow) && !float.IsPositiveInfinity(projectedHeight)
+                                    && GetRayTerrainHeight(tile) > projectedHeight;
+                                currentHeights[dx] = worldHazards && !inGround ? float.PositiveInfinity : projectedHeight;
+                                if (inWindow && inGround)
                                     AddProjected(operation, tile, projectedHeight);
 
                                 if (sliceControl != null && (!worldHazards || (dx & 31) == 0 || dx == rowEnd)
@@ -6869,7 +6876,7 @@ namespace AutoTerrainDesignations
 
                 bool UsesMaterialAwareMiningCut(
                     AccessSideRayOperation operation)
-                    => workOperation == AccessHandoffOperation.Mining
+                    => (worldHazards || workOperation == AccessHandoffOperation.Mining)
                         && operation == AccessSideRayOperation.Cut;
 
                 bool TryResolveCornerRay(

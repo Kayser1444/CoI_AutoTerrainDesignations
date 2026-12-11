@@ -16,13 +16,16 @@ public static partial class AutoDepthDesignation
         public readonly Dictionary<Tile2i, TerrainDesignation> Layout;
         public readonly float Conservatism = AutoTerrainDesignationsMod.AccessRaySlopeConservatism;
         public readonly int TerrainVersion;
+        public readonly HashSet<Tile2i>? Fulfilled;
         public readonly List<KeyValuePair<Tile2i, TerrainDesignation>> FillOrigins = new();
         public readonly Dictionary<Tile2i, OriginTrace> Traces;
         public Dictionary<Tile2i, float> Cuts = new();
 
-        public ProjectionHistory(Dictionary<Tile2i, TerrainDesignation> layout, ProjectionHistory? rulesBase, int version)
+        public ProjectionHistory(Dictionary<Tile2i, TerrainDesignation> layout, ProjectionHistory? rulesBase, int version,
+            HashSet<Tile2i>? fulfilled)
         {
             Layout = layout;
+            Fulfilled = fulfilled;
             TerrainVersion = rulesBase?.TerrainVersion ?? version;
             Traces = rulesBase == null ? new(layout.Count) : new(rulesBase.Traces);
             if (rulesBase != null) Cuts = rulesBase.Cuts;
@@ -59,13 +62,30 @@ public static partial class AutoDepthDesignation
         public readonly int Exposed;
         public readonly SurfaceTrace Cut;
         public readonly SurfaceTrace Fill = new();
+        private int m_left, m_top, m_right, m_bottom;
 
-        public OriginTrace(float slope, int exposed, SurfaceTrace? cut)
+        public OriginTrace(Tile2i origin, float slope, int exposed, OriginTrace? retained)
         {
             Slope = slope;
             Exposed = exposed;
-            Cut = cut ?? new SurfaceTrace();
+            Cut = retained?.Cut ?? new SurfaceTrace();
+            m_left = retained?.m_left ?? origin.X;
+            m_top = retained?.m_top ?? origin.Y;
+            m_right = retained?.m_right ?? origin.X + 4;
+            m_bottom = retained?.m_bottom ?? origin.Y + 4;
         }
+
+        public void Include(int x, int y)
+        {
+            m_left = System.Math.Min(m_left, x);
+            m_top = System.Math.Min(m_top, y);
+            m_right = System.Math.Max(m_right, x);
+            m_bottom = System.Math.Max(m_bottom, y);
+        }
+
+        // Include neighboring terrain used to drape and smooth the fence.
+        public bool NearChange(DisturbanceCutBounds bounds, int since) => Exposed != 0
+            && bounds.ChangedRectangle(m_left - 6, m_top - 6, m_right + 7, m_bottom + 7, since);
     }
 
     private sealed class ProjectionPass
@@ -82,13 +102,14 @@ public static partial class AutoDepthDesignation
         public int Retraced { get; private set; }
 
         public ProjectionPass(Dictionary<Tile2i, TerrainDesignation> layout, ProjectionHistory? previous,
-            DisturbanceCutBounds? bounds = null)
+            DisturbanceCutBounds? bounds = null, bool refreshTerrain = false, HashSet<Tile2i>? fulfilled = null)
         {
             Bounds = bounds;
             if (previous?.Conservatism == AutoTerrainDesignationsMod.AccessRaySlopeConservatism)
                 m_previous = previous;
-            RulesOnly = m_previous != null && ReferenceEquals(layout, m_previous.Layout);
-            Next = new ProjectionHistory(layout, RulesOnly ? m_previous : null, bounds?.Version ?? 0);
+            RulesOnly = !refreshTerrain && m_previous != null && ReferenceEquals(layout, m_previous.Layout)
+                && ReferenceEquals(fulfilled, m_previous.Fulfilled);
+            Next = new ProjectionHistory(layout, RulesOnly ? m_previous : null, bounds?.Version ?? 0, fulfilled);
             TerrainChanged = !RulesOnly && m_previous != null && Next.TerrainVersion != m_previous.TerrainVersion;
             if (m_previous != null && !RulesOnly)
                 foreach (var pair in m_previous.Traces)
@@ -131,7 +152,7 @@ public static partial class AutoDepthDesignation
             if (pair.Value.Prototype != s_miningProto) Next.FillOrigins.Add(pair);
             else slope = 0;
             var origin = pair.Key;
-            SurfaceTrace? retainedCut = null;
+            OriginTrace? retained = null;
             if (m_previous != null && m_previous.Traces.TryGetValue(origin, out var old))
             {
                 var before = m_previous.Layout[origin];
@@ -147,10 +168,10 @@ public static partial class AutoDepthDesignation
                     return false;
                 }
                 MarkOld(old);
-                if (RulesOnly) retainedCut = old.Cut;
+                if (RulesOnly) retained = old;
             }
             Retraced++;
-            m_current = new OriginTrace(slope, exposed, retainedCut);
+            m_current = new OriginTrace(origin, slope, exposed, retained);
             Next.Traces[origin] = m_current;
             return true;
         }
@@ -159,10 +180,16 @@ public static partial class AutoDepthDesignation
             => operation == AccessSideRayOperation.Cut ? m_current!.Cut : m_current!.Fill;
 
         public void Sample(AccessSideRayOperation operation, Tile2i tile, float? height)
-            => Trace(operation).Reads.Add((tile, height));
+        {
+            m_current!.Include(tile.X, tile.Y);
+            Trace(operation).Reads.Add((tile, height));
+        }
 
         public void CutCorner(Tile2i corner, int sx, int sy, float height, int reach)
-            => (m_current!.Cut.Corners ??= new()).Add((corner, sx, sy, height, reach));
+        {
+            m_current!.Include(corner.X + sx * reach, corner.Y + sy * reach);
+            (m_current.Cut.Corners ??= new()).Add((corner, sx, sy, height, reach));
+        }
 
         public void Record(AccessSideRayOperation operation, Tile2i tile, float height)
         {

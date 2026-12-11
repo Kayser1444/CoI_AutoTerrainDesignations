@@ -346,18 +346,18 @@ public static partial class AutoDepthDesignation
             var bounds = new DisturbanceCutBounds(terrain.TerrainSize);
             var raised = At(-1, 0);
             ProjectionHistory? historyBeforeRaise = null;
+            var unchangedLayout = new Dictionary<Tile2i, TerrainDesignation> { [origin] = first };
             foreach (bool changed in new[] { false, true })
             {
-                var inputs = new Dictionary<Tile2i, TerrainDesignation> { [origin] = first };
                 if (changed)
                 {
                     heights[raised] = 20;
                     bounds.Invalidate(new Mafi.Collections.ReadonlyCollections.ReadOnlyArraySlice<Tile2iAndIndex>(
                         new[] { new Tile2iAndIndex((ushort)raised.X, (ushort)raised.Y, raised.Y * terrain.TerrainSize.X + raised.X) }));
                 }
-                var pass = new ProjectionPass(inputs, historyBeforeRaise, bounds);
+                var pass = new ProjectionPass(unchangedLayout, historyBeforeRaise, bounds, refreshTerrain: changed);
                 var output = new ProjectedDesignationBuildResult();
-                var routine = BuildProjectedDesignationDisturbedTilesSliced(inputs, terrain, heights, columns,
+                var routine = BuildProjectedDesignationDisturbedTilesSliced(unchangedLayout, terrain, heights, columns,
                     At(-10,-10), At(18,18), At(-10,-10), At(18,18), 1, 1, 0, output, null,
                     worldHazards: true, projectionPass: pass);
                 while (routine.MoveNext()) { }
@@ -365,7 +365,75 @@ public static partial class AutoDepthDesignation
                     return "[ATD] Stale fill projection after a terrain change.";
                 historyBeforeRaise = pass.Next;
             }
-            return $"[ATD] Passed {cases} disturbance boundary comparisons, both map-edge checks, fill replay, {edits} layouts and terrain refresh at {origin}.";
+            var ramp = new TerrainDesignation(s_levelingProto, BuildFlatLevelDesignationData(origin, 8));
+            var bank = new AccessTerrainColumn(new[] {
+                new AccessTerrainLayer(14, 11, 0.5f, "dirt"), new AccessTerrainLayer(11, 0, 1.5f, "rock") });
+            // Half the step is in rock and half in dirt.
+            if (Math.Abs(bank.AdvanceCutMarker(10.25f, 1f, 0.5f) - 11.25f) > 0.0001f)
+                return "[ATD] Cut step crossed the dirt interface using the rock slope.";
+            foreach (var tile in columns.Keys.ToArray()) columns[tile] = bank;
+            heights[raised] = 14;
+            var layered = new ProjectedDesignationBuildResult();
+            var rampLayout = new Dictionary<Tile2i, TerrainDesignation> { [origin] = ramp };
+            var layeredJob = BuildProjectedDesignationDisturbedTilesSliced(rampLayout,
+                terrain, heights, columns, At(-10,-10), At(18,18), At(-10,-10), At(18,18),
+                1, 0.5f, 0, layered, null, worldHazards: true);
+            while (layeredJob.MoveNext()) { }
+            if (layered.Disturbance?.CutSupportCeilings.ContainsKey(At(-5, 1)) != true)
+                return "[ATD] Leveling cut stopped at the rock-only rim under a dirt cap.";
+            ProjectionHistory? completionHistory = null;
+            foreach (bool done in new[] { false, true, false })
+            {
+                var completed = new HashSet<Tile2i>();
+                if (done) completed.Add(origin);
+                var pass = new ProjectionPass(rampLayout, completionHistory, fulfilled: completed);
+                var output = new ProjectedDesignationBuildResult();
+                var job = BuildProjectedDesignationDisturbedTilesSliced(rampLayout, terrain, heights, columns,
+                    At(-10,-10), At(18,18), At(-10,-10), At(18,18), 1, 0.5f, 0, output, null,
+                    worldHazards: true, projectionPass: pass);
+                while (job.MoveNext()) { }
+                if (output.Disturbance!.CutSupportCeilings.ContainsKey(At(-5, 1)) == done
+                    || (done && pass.Next.Traces[origin].Cut.Reads.Count != 0))
+                    return "[ATD] Fulfilled ramp replay retained or failed to restore a cut ray.";
+                completionHistory = pass.Next;
+            }
+            // A mixed 15-tile strip touches a separate one-tile patch diagonally.
+            // Joining and removing the bridge must update both entire patches.
+            var strip = new HashSet<Tile2i>(Enumerable.Range(0, 8).Select(x => At(x, 0)));
+            var tail = new HashSet<Tile2i>(Enumerable.Range(7, 8).Select(x => At(x, 0))) { At(15, 1) };
+            HashSet<Tile2i>? previousSmall = null;
+            var bridge = At(15, 0);
+            foreach (bool joined in new[] { false, true, false })
+            {
+                if (joined) strip.Add(bridge); else strip.Remove(bridge);
+                var small = new HashSet<Tile2i>();
+                foreach (var _ in FindSmallHazardAreas(strip, tail, small, previousSmall,
+                    previousSmall == null ? null : new[] { bridge })) { }
+                if (small.Count != (joined ? 0 : 16)) return "[ATD] Small hazard split or merge failed.";
+                previousSmall = small;
+            }
+            strip.Add(bridge);
+            tail.Remove(At(15, 1));
+            var exact = new HashSet<Tile2i>();
+            foreach (var _ in FindSmallHazardAreas(strip, tail, exact)) { }
+            if (exact.Count != 0) return "[ATD] A connected 16-tile hazard was suppressed.";
+            // A low strip separates an excavated ramp from an intact opposite
+            // bank. Check an edge lane and a diagonal from the same source.
+            foreach (int target in new[] { -15, 4 })
+            {
+                for (int y = -10; y <= 18; y++) heights[At(-3, y)] = target - 1;
+                var source = new TerrainDesignation(s_miningProto, BuildFlatLevelDesignationData(origin, target));
+                var inputs = new Dictionary<Tile2i, TerrainDesignation> { [origin] = source };
+                var output = new ProjectedDesignationBuildResult();
+                var job = BuildProjectedDesignationDisturbedTilesSliced(inputs, terrain, heights, columns,
+                    At(-10,-10), At(18,18), At(-10,-10), At(18,18), 1, 0.5f, 0, output, null, worldHazards: true);
+                while (job.MoveNext()) { }
+                var cuts = output.Disturbance!.CutSupportCeilings;
+                if (cuts.ContainsKey(At(-4, 1)) || cuts.ContainsKey(At(-4, -4))
+                    || !cuts.ContainsKey(At(-2, 1)) || !cuts.ContainsKey(At(-1, -3)))
+                    return $"[ATD] Ramp gap failed at {target}: far edge={cuts.ContainsKey(At(-4, 1))}, far corner={cuts.ContainsKey(At(-4, -4))}.";
+            }
+            return $"[ATD] Passed {cases} disturbance boundary comparisons, layered ramp, both map-edge checks, fill replay, {edits} layouts and terrain refresh at {origin}.";
         }
     }
 #endif

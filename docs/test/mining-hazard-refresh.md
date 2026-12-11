@@ -5,6 +5,59 @@ timings, per-view coverage, repeatable inputs and Mining-only comparisons.
 The [coverage checks](terrain-disturbance-coverage.md) compare projected
 heights and tile identities and test actual shoreline deposition.
 
+## Excavated ramp and terrain refresh
+
+The ATD test 2 saves from December 11 at 08:26 and 18:55 capture the
+terrain before and after sandbox excavation. Replay the 1,715 later
+designations with origins at x=110–520 and y=2100–2560 on the earlier
+terrain, so both predictions start from the same
+undisturbed bank. Along the straight ramp, compare terrain vertices at
+x=258–350 and y=2296–2355, excluding every designated footprint and its
+boundary vertices. Count a fall of at least 0.25 height tiles as excavation.
+
+| Cut model | Lowered samples outside markings | Marked samples below the 0.25 change threshold |
+|---|---:|---:|
+| Original leveling slope from the origin | 448 of 1,698 | 45 |
+| Sample each terrain column | 70 of 1,698 | 87 |
+| Also split each step at layer boundaries | 25 of 1,698 | 137 |
+
+Each of the 25 remaining misses touches a marked sample along an edge or
+diagonal in this saved excavation.
+
+For a frozen comparison, run `atd_terrain_refresh off` before excavation.
+Check the revision with the Debug command `atd_terrain_disturbance status`,
+excavate and let the simulation advance. The revision should stay fixed.
+Run `atd_terrain_refresh on` and wait for a new revision. Repeat with refresh
+enabled throughout. Check terrain height as well as which tiles are marked:
+a moving vertex may require a new mesh even when coverage stays identical.
+In the 18:55 save, mining a sample at (354, 2389) with refresh suspended
+kept revision 0. Resuming retraced 131 of 8,935 origins. Repeating the dig
+with stripes and fence visible rebuilt 15 stripe chunks per publication.
+The final 80,987 marked tiles and the fence passed the full-rebuild check.
+
+With completed designations and small patches filtered, loading the same
+18:55 save skipped rays from 208 fulfilled designations and hid 159
+hazard tiles in patches smaller than 16. The remaining 80,828 distinct
+marked tiles and the fence matched a fresh build. The disturbance fixture
+also checks completion and reopening on the same ramp layout, overlapping
+cut and fill, diagonal contact, the 16-tile threshold, and a bridge that
+joins and then splits two small patches.
+
+### Cut rays crossing an excavated ramp
+
+The 20:07 save from the same world is paused at tick 232,888. In the
+inspection view, all 136 marked tiles on the opposite bank came from
+corner rays of the mining designation at (356, 2412), targeting −15.
+Those rays crossed a stretch where the terrain was below the projected
+cut, then started marking again on the opposite bank. With continuous
+ground required, the opposite bank has zero marked tiles and the
+excavation side has 171 in the same view. The displayed fence and
+78,577 distinct marked tiles matched a fresh build of the full map.
+
+`atd_disturbance_fixture` exercises both a straight lane and a corner
+path across a low strip at targets −15 and +4. It also checks that the
+near bank and a neighboring corner path through solid ground stay marked.
+
 ## Public hazard fence (#38)
 
 ### Fence LOD benchmark

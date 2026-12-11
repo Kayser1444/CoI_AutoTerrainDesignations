@@ -83,6 +83,17 @@ layer. A corner projects outward only when both incident edges are exposed.
 Diagonal contact alone leaves those edges exposed. Filtering farm work
 precedes this test in the overlay.
 
+The combined overlay reads the same `IsFulfilled` flag that the game uses
+for the completed tint. A fulfilled designation still closes shared edges,
+but contributes no cut or fill rays. Completion changes and reopened work
+follow the terrain refresh interval and its experiment toggle.
+
+Stripes and fence geometry use the union of cut and fill tiles. An area
+needs at least 16 distinct, edge-connected terrain tiles to appear. A long
+narrow area can qualify, and diagonal contact leaves two patches separate.
+Raw projected heights remain available for cache replay; joining or splitting
+an area updates the visibility of the entire affected patch.
+
 Each exposed edge samples four lanes at 0, ¼, ½ and ¾ of its length. The
 far vertex belongs to the corner calculation. A Leveling edge can therefore
 emit cut, neutral and fill samples along one side. Hiding a layer changes
@@ -108,11 +119,16 @@ projected fill. Outside corners follow the grid's cardinal and diagonal
 steps. Once a step is blocked, the prediction cannot resume behind a
 ridge along that path. The inspector does no map-wide scan for fill alone.
 
-Mining cuts continue to sample the material at each projected height.
+Mining cuts and the cut side of Leveling sample the bank at each projected
+height. When a step rises out of rock into dirt, the remaining horizontal
+distance uses the dirt slope. Each marker ray ends where the projected cut
+first meets or rises above the actual terrain. A corner path crossing an
+excavated ramp therefore contributes no markings on the far bank. Adjacent
+paths that still run through solid ground continue independently.
 On the first active cut corner, the inspector reads terrain heights in
 slices and records one peak per 32-by-32 block. A block can extend a
 corner's reach only if even the shallowest cut can reach it below its
-peak. This bounds both Mining and fixed-slope Leveling cut corners.
+peak. This bounds both Mining and Leveling cut corners.
 The summary lasts for one projection. The Mining-only comparison view
 and access search retain their original bounds and corner algorithms.
 
@@ -131,8 +147,8 @@ can show spread even where dumping is currently blocked. The inspector
 watches tower membership and checks only the captured rule sets for slope
 or enablement changes at synchronization. It also recaptures after a
 change to slope conservatism because the same snapshot contains cuts.
-Terrain movement alone does not invalidate
-the projection. Changing visibility reuses the last valid prediction.
+Nearby height and material changes also refresh the visible prediction.
+Use `atd_terrain_refresh off` before excavation to keep the comparison in place.
 
 Exclude Farmland intent, matching preparation and filling work, shoulders,
 rims and agricultural access ramps. A mismatched player replacement remains
@@ -324,7 +340,9 @@ This handles insertion into a recycled slot and removal of a distant blocker
 without choosing a fixed radius. Cut corners read terrain directly.
 
 Non-saveable height and material batch listeners mark 32×32 terrain blocks.
-Terrain movement alone starts no job. The next layout pass refreshes changed
+Visible markers or fences check for edits near exposed rays and corners at
+three-second intervals. A running terrain refresh finishes before another is
+scheduled. The projection refreshes changed
 block peaks and checks affected origin vertices, sampled rays and cut corner
 regions. Recheck corner reach too, since a higher bank beyond the old reach
 can become relevant. If the game lacks either batch event, layout changes
@@ -388,12 +406,12 @@ edit or visibility change allows another attempt. The renderer can add a
 missing view to an unchanged result without projecting again. See the
 [cancellation checks](../../test/mining-hazard-refresh.md#cancellation-and-publication).
 
-- Designation edits and relevant dumping or slope rule changes invalidate
-  coverage. Terrain movement alone does not. After excavation a prediction
-  may therefore stay stale until the next invalidation.
-- A designation-triggered job captures the then-current terrain. It may
-  discover that cached projection dependencies changed, but terrain changes
-  alone never schedule that job.
+- Designation edits, relevant dumping or slope rule changes, and nearby terrain
+  edits invalidate coverage. Moving terrain also invalidates the affected
+  stripe meshes when tile membership stays the same.
+- `atd_terrain_refresh off` suspends terrain-triggered work for the current
+  world session. Designation and rule edits still refresh their predictions.
+  Use `on` to catch up with accumulated edits and `status` to query the mode.
 - A single-tile player action produces one update. A multi-tile drag pattern is
   one logical action and produces one update, not one job per tile event.
 - Addition feedback should normally appear within 1–2 seconds. Removal and
@@ -432,7 +450,7 @@ classification or a garbage collection can still exceed the target.
 The combined view writes only projected work heights. The route planner
 continues to collect source origins, clearance and safety tails. Edge lanes
 can commit work as they advance because a marker ray may terminate at the
-border. A submerged cut still crosses gaps until it reaches dry ground.
+border. The same ground-contact test applies to cuts below sea level.
 Fill corners stop on contact with earlier piles before fetching terrain.
 
 The overlay samples heights once into temporary 32×32 pages. For a cut
@@ -498,8 +516,8 @@ target without causing CPU contention.
 7. **Validate in game.** Compare the same large-map case and a small map before
    and after each change. Confirm that map loading and designation
    actions stay responsive, drag gestures submit one update, removals converge
-   within the accepted several-second window, and terrain-only disruption does
-   not schedule another projection. If the worker path is needed, also verify
+   within the accepted several-second window, and nearby terrain edits
+   converge after excavation. If the worker path is needed, also verify
    cancellation, cache correctness, memory use, and result handoff.
 
 Do not relax the removable-save contract: the cache, snapshots, job handles,

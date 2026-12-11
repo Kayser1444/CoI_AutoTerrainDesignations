@@ -88,9 +88,9 @@ Truck pickup and delivery respect Logistics Zones.
 
 ### 👁️ Terrain disturbance
 
-Open the terrain designation overlay to see **Show predicted collapse** and **Show predicted dumping spread** when enabled. Both are on by default and can be changed under **World Settings → Terrain disturbance**. Black-and-yellow stripes mark possible collapse and brown-and-yellow stripes mark possible spread. With both layers enabled, red-and-yellow checks highlight conflicting work. Ordinary Leveling contributes to either layer where applicable. Farmland work is excluded.
+Open the terrain designation overlay to see **Show predicted collapse** and **Show predicted dumping spread** when enabled. Both are on by default and can be changed under **World Settings → Terrain disturbance**. Black-and-yellow stripes mark possible collapse and brown-and-yellow stripes mark possible spread. With both layers enabled, red-and-yellow checks highlight conflicting work. Ordinary Leveling contributes to either layer where applicable. The predictions refresh as nearby terrain changes. Farmland work, completed designations, and isolated hazard patches smaller than 16 terrain tiles are excluded.
 
-**Show hazard fence** is on by default. It follows the exposed rim of a predicted pit or pile with timber posts, striped tape, and warning signs. The fence updates as designations change, bridges small bays, and stops at water and map edges. It remains visible with terrain designations hidden, and vehicles can pass through it. Existing worlds keep their saved choices.
+**Show hazard fence** is on by default. It follows the exposed rim of a predicted pit or pile with timber posts, striped tape, and warning signs. The fence updates as designations or nearby terrain change, bridges small bays, and stops at water and map edges. It is cosmetic and remains visible with terrain designations hidden. Vehicles can drive through it, and you can build over it. Existing worlds keep their saved choices.
 
 ### 🛠️ Vanilla fixes
 

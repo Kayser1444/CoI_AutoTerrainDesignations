@@ -24,6 +24,9 @@ namespace AutoTerrainDesignations;
 [GlobalDependency(RegistrationMode.AsSelf, false, false)]
 public sealed class AtdConsoleCommands
 {
+    [ConsoleCommand(true, true, "Refresh hazard markings and fences as terrain changes. Use off before excavating to preserve a comparison, on to resume, or status.", "atd_terrain_refresh")]
+    private string atdTerrainRefresh(string action = "status") => AutoDepthDesignation.SetTerrainRefresh(action);
+
 #if DEBUG
     [ConsoleCommand(true, true, "Time terrain overlay jobs with on or off. Use cold to discard cached views and status to check timing.", "atd_terrain_benchmark")]
     private string atdTerrainBenchmark(string action = "status") => AutoDepthDesignation.BenchmarkDisturbance(action);

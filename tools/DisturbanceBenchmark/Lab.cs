@@ -200,8 +200,21 @@ public static partial class AutoDepthDesignation
             foreach (var trace in display.Coverage.History.Traces.Values)
                 foreach (var item in trace.Fill.Work)
                     replay.AddHeight(Access.AccessSideRayOperation.Fill, item.Tile, item.Height);
-            if (!display.Coverage.CutTiles.SetEquals(cuts.Keys) || !display.Coverage.FillTiles!.SetEquals(fills.Keys)
-                || !display.Coverage.Conflicts!.SetEquals(OpposingWorkTiles(cuts, fills))
+            var visibleCuts = new HashSet<Tile2i>(cuts.Keys);
+            var visibleFills = new HashSet<Tile2i>(fills.Keys);
+            var hidden = new HashSet<Tile2i>();
+            foreach (var _ in FindSmallHazardAreas(visibleCuts, visibleFills, hidden)) { }
+            visibleCuts.ExceptWith(hidden);
+            visibleFills.ExceptWith(hidden);
+            foreach (var done in inputs.Values.Where(d => d.IsFulfilled))
+            {
+                var trace = display.Coverage.History.Traces[done.OriginTileCoord];
+                if (trace.Exposed != 0 || trace.Cut.Work.Count != 0 || trace.Fill.Work.Count != 0)
+                    return "Tower verification traced a fulfilled designation";
+            }
+            if (!display.Coverage.SmallAreas.SetEquals(hidden)
+                || !display.Coverage.CutTiles.SetEquals(visibleCuts) || !display.Coverage.FillTiles!.SetEquals(visibleFills)
+                || !display.Coverage.Conflicts!.SetEquals(OpposingWorkTiles(cuts, fills).Except(hidden))
                 || !fills.All(p => replay.FillSurfaceFloors.TryGetValue(p.Key, out float h) && h == p.Value)
                 || !cuts.All(p => display.Coverage.History.Cuts.TryGetValue(p.Key, out float h) && h == p.Value))
                 return "Tower verification surface mismatch";
@@ -210,7 +223,7 @@ public static partial class AutoDepthDesignation
                 return "Tower verification fence visibility mismatch";
             if (FenceVisible || PreviewVisible)
             {
-                var perimeter = VerifyPerimeter(new HashSet<Tile2i>(cuts.Keys), new HashSet<Tile2i>(fills.Keys),
+                var perimeter = VerifyPerimeter(visibleCuts, visibleFills,
                     display.Coverage.Conflicts!, inputs.Keys);
                 var land = new LandFence(perimeter, m_manager.TerrainManager);
                 var terrain = m_manager.TerrainManager;
@@ -259,7 +272,7 @@ public static partial class AutoDepthDesignation
                     ReportPerimeterLocation(perimeter);
             }
             if (display.BuiltLayers == DisturbanceLayers.None && m_lastLayers == DisturbanceLayers.None)
-                return $"Tower verified preview coverage {display.Coverage.CutTiles.Count + fills.Count - display.Coverage.Overlap}";
+                return $"Tower verified preview coverage {visibleCuts.Count + visibleFills.Count - display.Coverage.Overlap}";
             foreach (var (tile, pattern) in DisturbanceMarkings(display.Coverage.CutTiles, display.Coverage.FillTiles, display.Coverage.Conflicts))
             {
                 var key = (pattern, new UnityEngine.Vector2Int(tile.X / ChunkSize, tile.Y / ChunkSize));

@@ -28,6 +28,22 @@ namespace AutoTerrainDesignations
         private static MiningHazardOverlayRuntime? s_miningBaseline;
         private enum OverlayMode { Settings, Inspect, Baseline }
         private static OverlayMode s_overlayMode;
+        private static bool s_refreshDisturbedTerrain = true;
+
+        internal static string SetTerrainRefresh(string action)
+        {
+            switch (action.ToLowerInvariant())
+            {
+                case "on": s_refreshDisturbedTerrain = true; break;
+                case "off":
+                    s_refreshDisturbedTerrain = false;
+                    s_miningHazardOverlay?.FreezeTerrainRefresh();
+                    break;
+                case "status": break;
+                default: return "[ATD] Use on, off or status.";
+            }
+            return $"[ATD] Automatic terrain refresh {(s_refreshDisturbedTerrain ? "on" : "off")}.";
+        }
 
         internal static void InitializeMiningHazardOverlay(
             IGameLoopEvents gameLoopEvents,
@@ -68,6 +84,7 @@ namespace AutoTerrainDesignations
             s_miningBaseline?.Dispose();
             s_miningBaseline = null;
             s_overlayMode = OverlayMode.Settings;
+            s_refreshDisturbedTerrain = true;
             s_measureDisturbance = false;
         }
 
@@ -160,6 +177,7 @@ namespace AutoTerrainDesignations
             private const float SurfaceOffsetTiles = 0.025f;
             private const int ChunkGroupingYieldInterval = 2048;
             private const int MarkerMeshBudgetMs = 3;
+            private const int TerrainRefreshIntervalSeconds = 3;
             private const float FencePointRadiusWorld = 0.40f;
             private const float FencePointLiftTiles = 0.18f;
             private static readonly Vector3[] FencePointDirections =
@@ -413,6 +431,7 @@ namespace AutoTerrainDesignations
                 public readonly int Overlap;
                 public readonly HashSet<Tile2i>? Conflicts;
                 public readonly ProjectionHistory? History;
+                public readonly HashSet<Tile2i> SmallAreas;
                 public readonly string MaterialPolicy;
                 public LandFence? LandPerimeter { get; private set; }
                 private readonly IEnumerable<Tile2i> m_designationOrigins;
@@ -426,9 +445,11 @@ namespace AutoTerrainDesignations
                 }
 
                 public DisturbanceCoverage(long revision, HashSet<Tile2i> cuts, HashSet<Tile2i>? fills,
-                    HashSet<Tile2i>? conflicts, ProjectionHistory? history, DumpingRulesSnapshot? rules, IEnumerable<Tile2i> designationOrigins)
+                    HashSet<Tile2i>? conflicts, ProjectionHistory? history, DumpingRulesSnapshot? rules,
+                    IEnumerable<Tile2i> designationOrigins, HashSet<Tile2i> smallAreas)
                 {
                     Revision = revision;
+                    SmallAreas = smallAreas;
                     m_designationOrigins = designationOrigins;
                     CutTiles = cuts;
                     FillTiles = fills;
@@ -512,11 +533,18 @@ namespace AutoTerrainDesignations
             private DumpingRulesSnapshot? m_rules;
             private readonly object m_publicationGate = new object();
             private readonly HashSet<Tile2i> m_coverageChanges = new();
+            private readonly Dictionary<Tile2i, bool> m_completionChanges = new();
+            private HashSet<Tile2i> m_fulfilled = new();
             private IEnumerator? m_rebuildRoutine;
             private Display? m_published;
             private Display? m_staging;
             private Dictionary<Tile2i, TerrainDesignation>? m_capturedDesignations;
             private long m_revision;
+            private long m_terrainRevision = -1;
+            private bool m_onlyTerrainChanged;
+            private long m_nextTerrainCheck;
+            private int m_checkedTerrainVersion;
+            private long m_checkedRevision = -1;
             private long m_capturedDesignationRevision = -1;
             private long m_captureStart, m_captureTicks;
             private int m_captureFrame;
@@ -560,6 +588,7 @@ namespace AutoTerrainDesignations
                 if (combined)
                 {
                     m_manager.DesignationManagedTowersChanged.AddNonSaveable(this, OnTowerCoverageChanged);
+                    m_manager.DesignationFulfilledChanged.AddNonSaveable(this, OnCompletionChanged);
                     // CoI's public per-tile events are obsolete and never fire.
                     // Fall back to fresh layout projections if either batch is unavailable.
                     IEvent<ReadOnlyArraySlice<Tile2iAndIndex>>? Batch(string name) =>
@@ -665,7 +694,16 @@ namespace AutoTerrainDesignations
                     return prefix + (!Inspecting && !FenceVisible && !PreviewVisible && (RequestedLayers == DisturbanceLayers.None || !m_isDesignationOverlayActive())
                         ? " deferred until visible." : " pending.");
                 return prefix + $" cut={display.Coverage.CutTiles.Count} fill={display.Coverage.FillTiles!.Count}"
+                    + $" fulfilled={display.Coverage.History?.Fulfilled?.Count ?? 0} smallPatchTiles={display.Coverage.SmallAreas.Count}"
                     + $" overlap={display.Coverage.Overlap} conflicts={display.Coverage.Conflicts!.Count} preview={PreviewVisible} fence={FenceVisible} {display.Coverage.MaterialPolicy}.";
+            }
+
+            private void OnCompletionChanged(TerrainDesignation designation)
+            {
+                var origin = designation.OriginTileCoord;
+                if (m_capturedDesignations?.ContainsKey(origin) != true) return;
+                if (m_fulfilled.Contains(origin) == designation.IsFulfilled) m_completionChanges.Remove(origin);
+                else m_completionChanges[origin] = designation.IsFulfilled;
             }
 
             private void OnTowerCoverageChanged(TerrainDesignation designation)
@@ -702,10 +740,28 @@ namespace AutoTerrainDesignations
                         long start = s_measureDisturbance ? Stopwatch.GetTimestamp() : 0;
                         m_rules = m_rules.Refresh(m_coverageChanges, m_manager, out bool changed);
                         m_coverageChanges.Clear();
-                        if (!changed)
+                        bool terrainChanged = TerrainRefreshDue();
+                        if (!changed && !terrainChanged)
                             return;
                         m_captureStart = start;
                         m_capturedDesignationRevision = Interlocked.Increment(ref m_revision);
+                        if (terrainChanged)
+                        {
+                            if (m_completionChanges.Count != 0)
+                            {
+                                // Keep snapshots immutable across sliced projections.
+                                var updated = new HashSet<Tile2i>(m_fulfilled);
+                                foreach (var pair in m_completionChanges)
+                                {
+                                    if (pair.Value) updated.Add(pair.Key);
+                                    else updated.Remove(pair.Key);
+                                }
+                                m_fulfilled = updated;
+                                m_completionChanges.Clear();
+                            }
+                            m_terrainRevision = m_capturedDesignationRevision;
+                            m_onlyTerrainChanged = !changed;
+                        }
                         if (start != 0)
                         {
                             m_captureTicks = Stopwatch.GetTimestamp() - start;
@@ -721,6 +777,8 @@ namespace AutoTerrainDesignations
                 // as well: the simulation can replace it during sliced projection.
                 m_captureStart = s_measureDisturbance ? Stopwatch.GetTimestamp() : 0;
                 var captured = new Dictionary<Tile2i, TerrainDesignation>();
+                m_fulfilled = new HashSet<Tile2i>();
+                m_completionChanges.Clear();
                 m_coverageChanges.Clear();
                 var rules = m_combined ? new DumpingRulesSnapshot(m_dumpingManager) : null;
 #if ATD_DISTURBANCE_LAB
@@ -738,6 +796,7 @@ namespace AutoTerrainDesignations
                         continue;
                     captured.Add(designation.Data.OriginTile,
                         new TerrainDesignation(designation.Prototype, designation.Data));
+                    if (m_combined && designation.IsFulfilled) m_fulfilled.Add(designation.Data.OriginTile);
                 }
 #if ATD_DISTURBANCE_LAB
                 ApplyLabMaterial(rules);
@@ -750,6 +809,40 @@ namespace AutoTerrainDesignations
                     m_captureTicks = Stopwatch.GetTimestamp() - m_captureStart;
                     m_captureFrame = Time.frameCount;
                 }
+            }
+
+            public void FreezeTerrainRefresh()
+            {
+                var published = m_published;
+                if (!m_onlyTerrainChanged || published == null || published.Revision == m_terrainRevision) return;
+                // This revision was never published. Keep the displayed baseline
+                // only if a designation or rules edit has not superseded the job.
+                if (Interlocked.CompareExchange(ref m_revision, published.Revision, m_terrainRevision) != m_terrainRevision) return;
+                CancelRebuild();
+                m_capturedDesignationRevision = published.Revision;
+                m_terrainRevision = -1;
+                m_checkedRevision = -1;
+            }
+
+            private bool TerrainRefreshDue()
+            {
+                var history = m_published?.Coverage.History;
+                if (!s_refreshDisturbedTerrain || history == null
+                    || m_rebuildRoutine != null || m_published!.Revision != m_capturedDesignationRevision)
+                    return false;
+                bool completionChanged = m_completionChanges.Count != 0 || !ReferenceEquals(history.Fulfilled, m_fulfilled);
+                int version = m_bounds?.Version ?? 0;
+                if (!completionChanged && (version == history.TerrainVersion || (m_published.Revision == m_checkedRevision
+                    && version == m_checkedTerrainVersion))) return false;
+                long now = Stopwatch.GetTimestamp();
+                if (now < m_nextTerrainCheck) return false;
+                m_nextTerrainCheck = now + TerrainRefreshIntervalSeconds * Stopwatch.Frequency;
+                m_checkedRevision = m_published.Revision;
+                m_checkedTerrainVersion = version;
+                if (completionChanged) return true;
+                foreach (var trace in history.Traces.Values)
+                    if (trace.NearChange(m_bounds!, history.TerrainVersion)) return true;
+                return false;
             }
 
             private void OnRenderUpdate(GameTime _)
@@ -865,10 +958,11 @@ namespace AutoTerrainDesignations
                 HashSet<Tile2i> tiles;
                 HashSet<Tile2i>? fillTiles = null;
                 HashSet<Tile2i>? conflicts = null;
+                var smallAreas = new HashSet<Tile2i>();
                 var history = current?.Coverage.History;
                 if (m_bounds == null && !ReferenceEquals(history?.Layout, designations)) history = null;
                 ProjectionPass? projectionPass = m_combined && !reuse
-                    ? new ProjectionPass(designations, history, m_bounds) : null;
+                    ? new ProjectionPass(designations, history, m_bounds, revision == m_terrainRevision, m_fulfilled) : null;
                 if (reuse)
                 {
                     tiles = current!.Coverage.CutTiles;
@@ -906,14 +1000,36 @@ namespace AutoTerrainDesignations
                     safetyOnlyCutTileCount = projection.CutSafetyTiles.Count(
                         tile => !projection.CutSupportCeilings.ContainsKey(tile));
                     // Exclude the safety-only tails used by access planning.
-                    tiles = projectionPass?.RulesOnly == true ? current!.Coverage.CutTiles
-                        : new HashSet<Tile2i>(projection.CutSupportCeilings.Keys);
+                    tiles = new HashSet<Tile2i>((projectionPass?.RulesOnly == true
+                        ? projectionPass.Next.Cuts : projection.CutSupportCeilings).Keys);
                     if (m_combined)
                     {
                         if (!projectionPass!.RulesOnly)
                             projectionPass.Next.Cuts = projection.CutSupportCeilings;
                         fillTiles = new HashSet<Tile2i>(projection.FillSurfaceFloors.Keys);
                         conflicts = OpposingWorkTiles(projectionPass.Next.Cuts, projection.FillSurfaceFloors);
+                        var changed = projectionPass.IsUpdate ? projectionPass.ChangedTiles : null;
+                        var previousSmall = current?.Coverage.SmallAreas;
+                        var slice = Stopwatch.StartNew();
+                        bool PreviouslyCovered(Tile2i tile) => previousSmall!.Contains(tile)
+                            || current!.Coverage.CutTiles.Contains(tile) || current.Coverage.FillTiles!.Contains(tile);
+                        var topologyEdits = changed?.Where(t => PreviouslyCovered(t) != (tiles.Contains(t) || fillTiles.Contains(t)));
+                        foreach (var _ in FindSmallHazardAreas(tiles, fillTiles, smallAreas, previousSmall, topologyEdits))
+                        {
+                            if (slice.ElapsedMilliseconds < MarkerMeshBudgetMs) continue;
+                            yield return null;
+                            slice.Restart();
+                        }
+                        tiles.ExceptWith(smallAreas);
+                        fillTiles.ExceptWith(smallAreas);
+                        conflicts.ExceptWith(smallAreas);
+                        if (changed != null)
+                        {
+                            // Joining or splitting a patch changes nearby markings
+                            // even when that tile's projected height stayed equal.
+                            foreach (var tile in previousSmall!) if (!smallAreas.Contains(tile)) changed.Add(tile);
+                            foreach (var tile in smallAreas) if (!previousSmall.Contains(tile)) changed.Add(tile);
+                        }
                     }
                 }
 
@@ -921,7 +1037,7 @@ namespace AutoTerrainDesignations
                     yield break;
 
                 var coverage = reuse ? current!.Coverage :
-                    new DisturbanceCoverage(revision, tiles, fillTiles, conflicts, projectionPass?.Next, rules, designations.Keys);
+                    new DisturbanceCoverage(revision, tiles, fillTiles, conflicts, projectionPass?.Next, rules, designations.Keys, smallAreas);
                 var next = new Display(coverage);
                 m_staging = next;
                 int chunks = 0, meshSlices = 0, posts = 0;
@@ -1077,6 +1193,8 @@ namespace AutoTerrainDesignations
                     }
                     m_published = next;
                     m_staging = null;
+                    if (next.Revision == m_terrainRevision)
+                        m_nextTerrainCheck = Stopwatch.GetTimestamp() + TerrainRefreshIntervalSeconds * Stopwatch.Frequency;
                 }
                 previous?.Dispose();
                 return true;
@@ -1151,6 +1269,13 @@ namespace AutoTerrainDesignations
 
                 foreach (var pair in next.Groups)
                 {
+                    // Even identical markings need new vertices on a moved surface.
+                    var chunk = pair.Key.Chunk;
+                    if (!same && m_bounds != null && previous?.Coverage.History is ProjectionHistory oldHistory
+                        && next.Coverage.History?.TerrainVersion != oldHistory.TerrainVersion
+                        && m_bounds.ChangedRectangle(chunk.x * ChunkSize - 1, chunk.y * ChunkSize - 1,
+                            (chunk.x + 1) * ChunkSize + 2, (chunk.y + 1) * ChunkSize + 2, oldHistory.TerrainVersion))
+                        continue;
                     if (previous != null && previous.Views.TryGetValue(pair.Key, out var priorView)
                         && (ReferenceEquals(previous.Groups[pair.Key], pair.Value)
                             || previous.Groups[pair.Key].SetEquals(pair.Value)))
@@ -1307,7 +1432,10 @@ namespace AutoTerrainDesignations
                     return;
                 m_disposed = true;
                 if (m_combined)
+                {
                     m_manager.DesignationManagedTowersChanged.RemoveNonSaveable(this, OnTowerCoverageChanged);
+                    m_manager.DesignationFulfilledChanged.RemoveNonSaveable(this, OnCompletionChanged);
+                }
                 CancelRebuild();
                 if (m_bounds != null)
                 {

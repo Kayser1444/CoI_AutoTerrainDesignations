@@ -9,13 +9,15 @@ namespace AutoTerrainDesignations.Access
         private const float Diagonal = 1.41421356f;
         private readonly Func<Tile2i, float, AccessTerrainColumn?> m_columnAt;
         private readonly float m_fallbackSlope;
+        private readonly bool m_integrateLayers;
 
         internal MiningCutProjection(
             Func<Tile2i, float, AccessTerrainColumn?> columnAt,
-            float fallbackSlope)
+            float fallbackSlope, bool integrateLayers = false)
         {
             m_columnAt = columnAt;
             m_fallbackSlope = fallbackSlope;
+            m_integrateLayers = integrateLayers;
         }
 
         // The fallback is the minimum slope over all terrain materials.
@@ -33,6 +35,8 @@ namespace AutoTerrainDesignations.Access
         internal float Advance(Tile2i tile, float height, float distance = 1f)
         {
             AccessTerrainColumn? column = m_columnAt(tile, height);
+            if (m_integrateLayers && column != null)
+                return column.AdvanceCutMarker(height, distance, m_fallbackSlope);
             float slope = column != null
                 && column.TryGetNormalSlopeAt(height, out float sampled, out _)
                 && sampled > 0f ? sampled : m_fallbackSlope;
@@ -47,11 +51,11 @@ namespace AutoTerrainDesignations.Access
         {
             if (dx == 1 && dy == 1)
                 return Advance(tile, plannedHeight, Diagonal);
-            if (dy == 1)
-                return Advance(tile, currentRow[dx - 1]);
-            if (dx == 1)
-                return Advance(tile, previousRow[dx]);
-            return Advance(tile, previousRow[dx - 1], Diagonal);
+            float previous = dy == 1 ? currentRow[dx - 1]
+                : dx == 1 ? previousRow[dx] : previousRow[dx - 1];
+            // A marker can only inherit a cut from a predecessor in solid ground.
+            if (float.IsPositiveInfinity(previous)) return previous;
+            return Advance(tile, previous, dx == 1 || dy == 1 ? 1f : Diagonal);
         }
     }
 }

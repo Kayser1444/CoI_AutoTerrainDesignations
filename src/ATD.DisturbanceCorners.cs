@@ -142,6 +142,13 @@ public static partial class AutoDepthDesignation
             int minY = Math.Max(0, sy > 0 ? corner.Y : corner.Y - reach);
             int maxX = Math.Min(m_width, sx > 0 ? corner.X + reach : corner.X);
             int maxY = Math.Min(m_height, sy > 0 ? corner.Y + reach : corner.Y);
+            return ChangedRectangle(minX, minY, maxX, maxY, since);
+        }
+
+        public bool ChangedRectangle(int left, int top, int right, int bottom, int since)
+        {
+            int minX = Math.Max(0, left), minY = Math.Max(0, top);
+            int maxX = Math.Min(m_width, right), maxY = Math.Min(m_height, bottom);
             for (int y = minY / Size; y * Size < maxY; y++)
             for (int x = minX / Size; x * Size < maxX; x++)
                 if (Volatile.Read(ref m_changed[y * m_columns + x]) > since) return true;

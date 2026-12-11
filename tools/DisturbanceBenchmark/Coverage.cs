@@ -38,7 +38,9 @@ public static partial class AutoDepthDesignation
                 foreach (var d in m_manager.Designations)
                     if (rules.Include(d))
                     {
-                        inputs.Add(d.OriginTileCoord, new TerrainDesignation(d.Prototype, d.Data));
+                        // This console check runs synchronously. Keep the engine's
+                        // completion bitmap for the live reference comparison.
+                        inputs.Add(d.OriginTileCoord, d);
                         if (d.Prototype == s_miningProto)
                         {
                             if (generated.Contains(d.OriginTileCoord)) owned++;
@@ -166,19 +168,19 @@ public static partial class AutoDepthDesignation
 
         private float Ground(Tile2i p) => m_ground[p.Y * m_columns.Length + p.X];
 
-        private float Slope(Tile2i p, float h)
+        private float Rise(Tile2i p, float h, float distance)
         {
-            if (h > Ground(p) + 0.0001f) return m_minSlope;
+            if (h > Ground(p) + 0.0001f) return h + distance * m_minSlope;
             if (!m_layers.TryGetValue(p, out var layers))
                 m_layers[p] = layers = CaptureAccessTerrainColumn(m_terrain, p);
-            if (!layers.TryGetNormalSlopeAt(h, out float slope, out string id)) return m_minSlope;
-            m_materials.Add(id);
-            return slope;
+            if (layers.TryGetNormalSlopeAt(h, out _, out string id)) m_materials.Add(id);
+            return layers.AdvanceCutMarker(h, distance, m_minSlope);
         }
 
         public void Trace(TerrainDesignation cell, Dictionary<Tile2i, TerrainDesignation> inputs,
             DumpingRulesSnapshot rules)
         {
+            if (cell.IsFulfilled) return;
             var d = cell.Data;
             var o = d.OriginTile;
             Tile2i At(int x, int y) => o + new RelTile2i(x, y);
@@ -208,8 +210,7 @@ public static partial class AutoDepthDesignation
                 bool fill = delta > 0;
                 if (Math.Abs(delta) <= 0.0001f || (fill ? cell.Prototype == s_miningProto : cell.Prototype == s_dumpingProto))
                     return;
-                bool mining = cell.Prototype == s_miningProto;
-                float slope = fill ? rules.Slopes[o] : Slope(p, target);
+                float slope = fill ? rules.Slopes[o] : 0f;
                 var work = fill ? m_fills : m_cuts;
                 bool Record(Tile2i tile, float h, int distance)
                 {
@@ -229,8 +230,8 @@ public static partial class AutoDepthDesignation
                     var q = first;
                     for (int step = 1; m_terrain.IsValidCoord(q); step++, q += new RelTile2i(sx, sy))
                     {
-                        h = mining ? h + Slope(q, h) : target + (fill ? -step : step) * slope;
-                        if (!Record(q, h, step) && (fill || h >= 1)) break;
+                        h = fill ? target - step * slope : Rise(q, h, 1f);
+                        if (!Record(q, h, step) && (fill || h >= 1 || Ground(q) <= h)) break;
                     }
                     return;
                 }
@@ -244,8 +245,7 @@ public static partial class AutoDepthDesignation
                     return steps;
                 }
                 int width = Extent(m_columns, first.X, sx), height = Extent(m_rows, first.Y, sy);
-                // Row-major propagation. A stopped fill has no successor.
-                // Mining can reach a higher bank beyond an intervening low tile.
+                // Propagate only along a continuous prefix of the corner path.
                 var previous = new float[width + 1];
                 var current = new float[width + 1];
                 for (int y = 1; y <= height; y++)
@@ -255,16 +255,17 @@ public static partial class AutoDepthDesignation
                     {
                         var q = first + new RelTile2i((x - 1) * sx, (y - 1) * sy);
                         float from = x == 1 && y == 1 ? target : y == 1 ? current[x - 1] : previous[Math.Max(1, x - 1)];
-                        if (fill && float.IsNaN(from)) { current[x] = float.NaN; continue; }
+                        if (float.IsNaN(from)) { current[x] = float.NaN; continue; }
                         float distance = Math.Max(x, y) + 0.41421356f * Math.Min(x, y);
-                        float h = mining
-                            ? from + Slope(q, from) * (x == 1 ^ y == 1 ? 1f : 1.41421356f)
-                            : target + (fill ? -distance : distance) * slope;
+                        float h = !fill
+                            ? Rise(q, from, x == 1 ^ y == 1 ? 1f : 1.41421356f)
+                            : target - distance * slope;
                         bool active = Record(q, h, Math.Max(x, y));
-                        current[x] = fill && !active ? float.NaN : h;
-                        any |= active;
+                        bool continues = fill ? active : Ground(q) > h;
+                        current[x] = continues ? h : float.NaN;
+                        any |= continues;
                     }
-                    if (fill && !any) break;
+                    if (!any) break;
                     (previous, current) = (current, previous);
                 }
             }
