@@ -1,3 +1,5 @@
+v0.12.2 [unreleased]
+
 v0.12.1 [released]
 
 - Refresh terrain disturbance predictions and the fence after nearby terrain height, material, and completion changes. Limit terrain-triggered refreshes to three-second checks, reuse unaffected projections, and rebuild affected stripe meshes even when their covered tiles stay the same.
