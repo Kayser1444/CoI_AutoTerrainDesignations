@@ -54,11 +54,11 @@ All tower settings are persisted in the vanilla save file. The mod can be added 
 4. If needed, clear the result, adjust the settings, and create it again.
 5. Watch your mining crews work through the deposit.
 
-For excavation without a tower, place Mining designations outside all Mine Tower areas and leave **Free excavation** enabled under **World settings > Additional features**.
+For excavation without a tower, place Mining designations outside all Mine Tower areas and leave **Free excavation** enabled under **World settings &gt; Additional features**.
 
 ### ⛏️ Create designations
 
-![image.png](/content-images/6a163b2490b58242716c5cb752bd79f20010b349e7379e732de75221c6d922a3/image.png)
+![image.png](/content-images/1ffb4a895d9e968181e1c1290a9282cf228035fad51cd33c8a75770fdb5e2d2c/image.png)
 
 *ATD's integrated Mine Tower controls, with detailed explanations available in tooltips.*
 
@@ -80,7 +80,7 @@ Per-tower controls cover ore quality, excavation depth, elevation limits, corrid
 
 ### 🚜 Free excavators
 
-With **Free excavation** enabled under **World settings > Additional features**, unassigned excavators can work eligible designations outside Mine Tower areas. The option is on by default for new worlds. It is saved per world, and paused towers still exclude their areas.
+With **Free excavation** enabled under **World settings &gt; Additional features**, unassigned excavators can work eligible designations outside Mine Tower areas. The option is on by default for new worlds. It is saved per world, and paused towers still exclude their areas.
 
 Each excavator requests an available global truck to collect its scoops and deliver the material. The truck follows the excavator until it becomes full or no eligible Mining designations remain for the excavator. Without an available truck, the excavator holds one scoop and waits.
 
@@ -138,7 +138,7 @@ Order vehicle construction from the tower's vehicle assignment UI. ATD selects t
 
 ### 🚚 Idle vehicle management
 
-![image.png](/content-images/250d2f34115bee61432e5ed3579594e03212fe239b6b4ea548ad4af99ddc89ae/image.png)*Per-tower idle policies keep vehicles nearby, park them normally, or release them for work elsewhere.*
+![image.png](/content-images/87fc12d48fd91353a274fb811848fd8792670c5af5cc9ed7bd32e52d0f7b59e3/image.png)*Per-tower idle policies keep vehicles nearby, park them normally, or release them for work elsewhere.*
 
 Choose **Idle excavator behavior** and **Idle truck behavior** separately in the Mine Tower inspector.
 
@@ -165,15 +165,17 @@ Place outer, inner, and planar corner profiles with four rotations using mining,
 
 ### 🌾 Farmland preparation
 
+![image.png](/content-images/74a324e7dbdf5d9d78408170f32e9ccde5dc56ea3b2770fe86d9df1075a4ea08/image.png)
+
 *Farmland preparation automatically excavates, fills, and reconnects a level area with fertile material.*
 
 Research **Terrain Leveling**, then open **Farmland designations** from the main toolbar or Mine Tower inspector. Drag to paint a flat plot and use the **+1** and **−1** controls to adjust its target height. Right-click or right-drag to clear work.
 
-A Mine Tower covering the plot prepares the ground, clears unsuitable material, and brings in farmable soil. ATD can arrange vehicle access and repair ground along the plot edges. Pending tiles appear light clay and turn brown when ready with the default colors.
+A Mine Tower covering the plot prepares the ground, clears unsuitable material, and brings in farmable soil. ATD can arrange vehicle access and repair ground along the plot edges. Pending tiles appear light clay and turn brown when ready.
 
-**Farm Placement Assist** can mark the footprint of a farm and hold construction until the ground is ready.
+**Farm Placement Assist** can mark the footprint of a Farm (family) and hold construction until the ground is ready.
 
-Upgrading from an earlier version? The old **Farmland preparation automation** toggle appears only on towers where it was already enabled. Turn it off before switching that area to painted farmland.
+> Upgrading from an earlier version? The old **Farmland preparation automation** toggle appears only on towers where it was already enabled. Turn it off before switching that area to painted farmland.
 
 ### ⚙️ Additional settings
 
@@ -190,8 +192,6 @@ Open ATD in the Mod Settings window for controls that are not available directly
 - **Tower panel defaults** — Choose whether the Mining Designations, Ore Composition, and Farmland Preparation panels start collapsed.
 - **Mine Tower defaults** — Set the initial accessway mode, dumping priority, excavation depth, elevation limit, ore quality, and idle-vehicle behavior, then optionally save them as the configuration for new games.
 - **Performance** — Choose whether new planning requests use a dedicated worker thread or the game thread; **Save as config** sets the default for future worlds. **Reduce oversized areas** lets very large access areas make a best-effort attempt through a geometry-only sparse corridor when the full snapshot exceeds the memory ceiling.
-
-Accessway search uses A\* by default. Advanced users can temporarily switch to Dijkstra with the `atd_set_access_astar` console command when comparing routes; the choice applies only to the current session.
 
 For mining connoisseurs who enjoy tuning the last grain of ore, ATD also exposes expert ore-quality thresholds and accessway pathfinder controls. Most players can safely leave these at their defaults.
 
