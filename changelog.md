@@ -1,4 +1,4 @@
-v0.11.1 [unreleased]
+v0.11.1 [packaged]
 
 - Add **Show hazard fence** to World Settings under Terrain disturbance. This independent toggle draws timber stakes, striped warning tape, and outward-facing warning signs around the exposed rim of a pit or pile, even when terrain designations are hidden. The fence bridges shallow bays, stops at water and map edges, and marks open ends with larger stakes. Mesh detail decreases with camera distance.
 
