@@ -1,4 +1,4 @@
-v0.13.0 [packaged]
+v0.13.0 [released]
 
 - Estimate output by material on mine towers and assigned excavators. Use excavator properties, world yields and the assigned compatible truck mix. Exclude paused excavators from tower totals, show individual potential while paused and flag unsupported models. Benchmark methodology and measured rates are in docs/dev/done/ore-throughput.md.
 - Sample every terrain tile and share the collapse projection with the optional landslide estimate. Include landslides defaults to on and persists globally. Warm tower caches in the background, promote visible scans and reserve card space during the first calculation.
