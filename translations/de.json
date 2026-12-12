@@ -197,7 +197,39 @@
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitLabel",
-    "Höhengrenze"
+    "Absolute Tiefengrenze"
+  ],
+  [
+    "AutoTerrainDesignations.TowerSettingsButton",
+    "Turmeinstellungen"
+  ],
+  [
+    "AutoTerrainDesignations.TowerMiningHeading",
+    "SCANGRENZEN"
+  ],
+  [
+    "AutoTerrainDesignations.TowerVehiclesHeading",
+    "FAHRZEUGVERHALTEN"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayHeading",
+    "ANZEIGE"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayTip",
+    "Standard übernimmt die Welteinstellung. Die Auswahl gilt für Gefahren durch die Aufträge dieses Turms, auch außerhalb seines Gebiets. Bei Überschneidungen genügt es, wenn ein beteiligter Turm die Gefahr anzeigt."
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayDefault",
+    "Standard"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayYes",
+    "Ja"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayNo",
+    "Nein"
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitTip",
@@ -725,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Als Konfig speichern"
+    "Als globalen Standard speichern"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
@@ -733,11 +765,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Standardwerte wiederherstellen"
+    "Globalen Standard wiederherstellen"
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Stellt die globalen Mod-Standardwerte für alle Einstellungen wieder her. (Speichert sie nicht automatisch als Konfig.)"
+    "Die zuletzt gespeicherten globalen Einstellungen auf dieses Spiel anwenden."
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
@@ -748,8 +780,44 @@
     "Speichern fehlgeschlagen; prüfe das Log."
   ],
   [
+    "AutoTerrainDesignations.SettingsRestoreFailed",
+    "Wiederherstellung fehlgeschlagen. Siehe Protokoll."
+  ],
+  [
     "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Eingebaute Standardwerte im Speicher wiederhergestellt."
+    "Globaler Standard wiederhergestellt."
+  ],
+  [
+    "AutoTerrainDesignations.OreSlides",
+    "Erdrutsche einbeziehen"
+  ],
+  [
+    "AutoTerrainDesignations.OreSlidesTip",
+    "Material einrechnen, das voraussichtlich in die Grube rutscht, auch von außerhalb des Gebiets. Jeder Turm wird einzeln berechnet. Überlappende Prognosen können dasselbe Material mehrfach zählen."
+  ],
+  [
+    "AutoTerrainDesignations.OreScanning",
+    "Scanne…"
+  ],
+  [
+    "AutoTerrainDesignations.OreCalculating",
+    "Zusammensetzung wird berechnet…"
+  ],
+  [
+    "AutoTerrainDesignations.OreFailed",
+    "Zusammensetzung nicht verfügbar. Bitte aktualisieren."
+  ],
+  [
+    "AutoTerrainDesignations.OreTotal",
+    "Geschätzte Gesamtabbaurate: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreMissing",
+    "Warnung – nicht unterstützte Bagger ausgeschlossen: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreRateTip",
+    "Geschätzte Einheiten pro Minute der zugewiesenen Bagger bei ausreichender Transport- und Sortierkapazität. Größere Lkw erhöhen die Effizienz der Bagger. Die Abbaupriorität hat darauf keinen Einfluss."
   ],
   [
     "AutoTerrainDesignations.OreTitle",
@@ -757,7 +825,7 @@
   ],
   [
     "AutoTerrainDesignations.OreDescription",
-    "Erzressourcen innerhalb der aktuellen Bergbaugebiete dieses Turms. (Berücksichtigt keine möglichen Erdrutsche.)"
+    "Geschätzte Restmengen und Abbauraten der Materialien in den Bergbaugebieten dieses Turms."
   ],
   [
     "AutoTerrainDesignations.OrePromptScan",
@@ -765,7 +833,7 @@
   ],
   [
     "AutoTerrainDesignations.OreScanTip",
-    "Erzzusammensetzung scannen"
+    "Erzzusammensetzung erneut scannen"
   ],
   [
     "AutoTerrainDesignations.OreNoTower",

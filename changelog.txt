@@ -1,3 +1,13 @@
+v0.13.0 | 2026-12-12
+
+* See estimated output per minute for each material on Mine Control Towers and assigned excavators. Tower totals exclude paused excavators and account for the mix of compatible trucks
+* **Ore composition** now counts material expected to slide into the excavation. Turn off **Include landslides** to count only the designated cuts
+* Towers calculate forecasts in the background. Placeholder cards keep the inspector steady while the first results load
+* Open **Tower settings** with the gears beside **Create Designations** to adjust scanner limits and idle vehicle behavior. **Elevation limit** is now **Absolute depth limit**
+* Choose whether to show predicted collapse, dumping spread and the hazard fence for each tower. Choices persist in the save, and shared hazards stay visible if any contributing tower shows them
+* Find **Dumping priority** above the dumpable materials and **Accessway mode** below **Ore quality**
+* Fixed: **Restore global default** now applies the last saved settings to the current game. Use **Save as global default** to store settings for new games
+
 v0.12.1 | 2026-12-11
 
 * Fixed: Terrain hazard markings and the fence now refresh as nearby terrain changes

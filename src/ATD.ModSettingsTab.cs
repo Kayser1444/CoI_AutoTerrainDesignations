@@ -175,7 +175,7 @@ namespace AutoTerrainDesignations
                 .PaddingRight(1.pt());
         }
 
-        private static Title BuildSectionHeading(LocStrFormatted title)
+        internal static Title BuildSectionHeading(LocStrFormatted title)
         {
             return new Title(title)
                 .Color(Theme.PrimaryColor)
@@ -185,8 +185,6 @@ namespace AutoTerrainDesignations
 
         private static void AddMiningDefaultsSection(Column content, List<Action> refreshers)
         {
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingMiningDefaults.AsFormatted));
-
             content.Add(BuildAccesswayModeRow(refreshers));
             content.Add(BuildDumpingPriorityRow(refreshers));
             content.Add(BuildIntStepRow(
@@ -608,8 +606,6 @@ namespace AutoTerrainDesignations
 
         private static void AddPanelDefaultsSection(Column content, List<Action> refreshers)
         {
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingPanelDefaults.AsFormatted));
-
             content.Add(BuildToggleRow(
                 AtdLocalization.SettingsMiningPanelCollapsedLabel.AsFormatted,
                 AtdLocalization.SettingsMiningPanelCollapsedTooltip.AsFormatted,
@@ -845,7 +841,11 @@ namespace AutoTerrainDesignations
 
             var reset = new ButtonText(Button.General, AtdLocalization.SettingsRestoreDefaults.AsFormatted, () =>
             {
-                AutoDepthDesignation.ResetSettingsToDefaults();
+                if (!AutoDepthDesignation.TryRestoreGlobalDefaults())
+                {
+                    status.Value(AtdLocalization.SettingsRestoreFailed.AsFormatted);
+                    return;
+                }
                 foreach (Action refresh in refreshers)
                     refresh();
                 status.Value(AtdLocalization.SettingsRestoredDefaults.AsFormatted);

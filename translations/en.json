@@ -197,7 +197,39 @@
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitLabel",
-    "Elevation limit"
+    "Absolute depth limit"
+  ],
+  [
+    "AutoTerrainDesignations.TowerSettingsButton",
+    "Tower settings"
+  ],
+  [
+    "AutoTerrainDesignations.TowerMiningHeading",
+    "SCANNER LIMITS"
+  ],
+  [
+    "AutoTerrainDesignations.TowerVehiclesHeading",
+    "VEHICLE BEHAVIORS"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayHeading",
+    "VISUALS"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayTip",
+    "Default follows the world setting. Choices apply to hazards from this tower’s designations, including outside its area. A shared hazard stays visible if any contributing tower shows it."
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayDefault",
+    "Default"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayYes",
+    "Yes"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayNo",
+    "No"
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitTip",
@@ -725,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Save as config"
+    "Save as global default"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
@@ -733,11 +765,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Restore defaults"
+    "Restore global default"
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Restore the global mod defaults for all settings. (Does not automatically save them as config.)"
+    "Apply the last saved global settings to this game."
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
@@ -748,8 +780,44 @@
     "Save failed; check the log."
   ],
   [
+    "AutoTerrainDesignations.SettingsRestoreFailed",
+    "Restore failed. Check the log."
+  ],
+  [
     "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Restored built-in defaults in memory."
+    "Global default restored."
+  ],
+  [
+    "AutoTerrainDesignations.OreSlides",
+    "Include landslides"
+  ],
+  [
+    "AutoTerrainDesignations.OreSlidesTip",
+    "Include material projected to slide into the excavation, even from outside the managed area. Each tower is estimated independently. Overlapping forecasts can count the same material."
+  ],
+  [
+    "AutoTerrainDesignations.OreScanning",
+    "Scanning…"
+  ],
+  [
+    "AutoTerrainDesignations.OreCalculating",
+    "Calculating composition…"
+  ],
+  [
+    "AutoTerrainDesignations.OreFailed",
+    "Composition unavailable. Try refreshing."
+  ],
+  [
+    "AutoTerrainDesignations.OreTotal",
+    "Total estimated excavation rate: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreMissing",
+    "Warning — unsupported excavators excluded: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreRateTip",
+    "Estimated units per minute from assigned excavators. Assumes sufficient hauling and sorting capacity. Bigger trucks improve excavator efficiency. Mining priority does not."
   ],
   [
     "AutoTerrainDesignations.OreTitle",
@@ -757,7 +825,7 @@
   ],
   [
     "AutoTerrainDesignations.OreDescription",
-    "Ore resources within this tower's current mining designations. (Does not account for potential landslides.)"
+    "Estimated material remaining in this tower's mining designations and their estimated extraction rates."
   ],
   [
     "AutoTerrainDesignations.OrePromptScan",
@@ -765,7 +833,7 @@
   ],
   [
     "AutoTerrainDesignations.OreScanTip",
-    "Scan ore composition"
+    "Rescan ore composition"
   ],
   [
     "AutoTerrainDesignations.OreNoTower",

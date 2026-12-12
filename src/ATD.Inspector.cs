@@ -12,9 +12,12 @@ using System.Reflection;
 using HarmonyLib;
 using Mafi;
 using Mafi.Core.Buildings.Towers;
+using Mafi.Core.Vehicles.Excavators;
+using Mafi.Unity.Ui.Library.Inspectors;
 using Mafi.Unity.UiToolkit.Component;
 using Mafi.Unity.UiToolkit.Library;
 using Mafi.Unity.Ui.Library;
+using Row = Mafi.Unity.UiToolkit.Library.Row;
 using UnityEngine;
 
 namespace AutoTerrainDesignations
@@ -28,6 +31,11 @@ namespace AutoTerrainDesignations
                 LogDebug("ApplyInspectorPatches() called");
 
                 var assembly = typeof(Mafi.Unity.Entities.EntityMb).Assembly;
+                var excavation = assembly.GetType("Mafi.Unity.Ui.Inspectors.ExcavatorInspector");
+                if (excavation != null)
+                    foreach (var ctor in excavation.GetConstructors())
+                        harmony.Patch(ctor, postfix: new HarmonyMethod(typeof(AutoDepthDesignation), nameof(ExcavatorPanelPostfix)));
+
                 var inspectorType = assembly.GetType("Mafi.Unity.Ui.Inspectors.MineTowerInspector");
                 if (inspectorType == null)
                 {
@@ -48,8 +56,7 @@ namespace AutoTerrainDesignations
                 }
 
                 // Patch OnActivated() on MineTowerInspector (DeclaredOnly — safe, does not affect
-                // other inspector types). Only resets the Ore composition panel to its prompt;
-                // no scan is triggered so there are no timing issues.
+                // other inspector types). Rebind cached content on the next sync update.
                 try
                 {
                     var onActivatedMethod = inspectorType.GetMethod("OnActivated",
@@ -90,6 +97,7 @@ namespace AutoTerrainDesignations
 
         public static void InspectorDeactivatePostfix(object __instance)
         {
+            DesignationPanel.CloseSettings(__instance);
             try
             {
                 var inspectorType = __instance.GetType();
@@ -108,6 +116,45 @@ namespace AutoTerrainDesignations
             {
                 Debug.Log($"AutoDepth InspectorDeactivatePostfix EXCEPTION: {ex}");
             }
+        }
+
+        public static void ExcavatorPanelPostfix(object __instance)
+        {
+            try
+            {
+                if (__instance is not BaseInspector<Excavator> inspector)
+                {
+                    Log.Warning("[ATD] Excavator inspector body unavailable.");
+                    return;
+                }
+                Excavator? Current() => inspector.Entity;
+                inspector.MainBody.Show().Add(OreCompositionPanel.Build(
+                    () => Current()?.MineTower.ValueOrNull, inspector, Current));
+            }
+            catch (Exception ex) { Log.Warning($"[ATD] Excavator panel: {ex}"); }
+        }
+
+        private static Column? FindDumpingControls(Column mainBody)
+        {
+            // Vanilla pairs the allowed products on the left with alerts on the right.
+            // Match the controls so translated headings and other panels don't affect placement.
+            foreach (var component in mainBody.AllChildren)
+            {
+                if (component is not PanelWithHeader panel) continue;
+                foreach (var child in panel.Body.AllChildren)
+                {
+                    if (child is not Row row || row.ChildrenCount != 3 ||
+                        row[0] is not MultipleProductsPickerUi products || row[1] is not VerticalDivider ||
+                        row[2] is not MultipleProductsPickerUi) continue;
+
+                    var column = new Column(1.pt()).AlignItemsStretch().FlexGrow(1f, Percent.Fifty);
+                    products.RemoveFromHierarchy();
+                    column.Add(products.FlexGrow(0f).FlexBasisAuto());
+                    row.InsertAt(0, column);
+                    return column;
+                }
+            }
+            return null;
         }
 
         public static void InspectorCtorPostfix(object __instance)
@@ -142,8 +189,6 @@ namespace AutoTerrainDesignations
                 var inspector = __instance;
                 Func<IAreaManagingTower?> getTower = () => entityProp.GetValue(inspector) as IAreaManagingTower;
 
-                var atdPanel = DesignationPanel.Build(getTower, inspector);
-
                 FieldInfo? mainBodyField = null;
                 var searchType = inspectorType;
                 while (searchType != null && mainBodyField == null)
@@ -157,6 +202,7 @@ namespace AutoTerrainDesignations
                     var mainBody = mainBodyField.GetValue(__instance) as Column;
                     if (mainBody != null)
                     {
+                        var atdPanel = DesignationPanel.Build(getTower, inspector, FindDumpingControls(mainBody));
                         mainBody.InsertAt(0, atdPanel);
                         OreCompositionPanel.Inject(mainBody, entityProp, inspector);
                         mainBody.Show();

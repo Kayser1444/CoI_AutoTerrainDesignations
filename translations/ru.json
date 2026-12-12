@@ -197,7 +197,39 @@
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitLabel",
-    "Предел высоты"
+    "Абсолютный предел глубины"
+  ],
+  [
+    "AutoTerrainDesignations.TowerSettingsButton",
+    "Настройки башни"
+  ],
+  [
+    "AutoTerrainDesignations.TowerMiningHeading",
+    "ПРЕДЕЛЫ СКАНИРОВАНИЯ"
+  ],
+  [
+    "AutoTerrainDesignations.TowerVehiclesHeading",
+    "ПОВЕДЕНИЕ ТЕХНИКИ"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayHeading",
+    "ОТОБРАЖЕНИЕ"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayTip",
+    "По умолчанию действует настройка мира. Выбор касается опасностей, вызванных разметкой этой башни, даже за пределами её зоны. Общая опасность видна, если её показывает хотя бы одна из задействованных башен."
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayDefault",
+    "По умолчанию"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayYes",
+    "Да"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayNo",
+    "Нет"
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitTip",
@@ -725,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Сохранить как конфигурацию"
+    "Сохранить как общие настройки"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
@@ -733,11 +765,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Восстановить значения<br>по умолчанию"
+    "Восстановить общие настройки"
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Восстановить глобальные значения мода по умолчанию для всех настроек. (Не сохраняет их автоматически как конфигурацию.)"
+    "Применить к этой игре последние сохранённые общие настройки."
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
@@ -748,8 +780,44 @@
     "Не удалось сохранить — проверьте журнал."
   ],
   [
+    "AutoTerrainDesignations.SettingsRestoreFailed",
+    "Не удалось восстановить настройки. См. журнал."
+  ],
+  [
     "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Встроенные значения по умолчанию восстановлены в памяти."
+    "Общие настройки восстановлены."
+  ],
+  [
+    "AutoTerrainDesignations.OreSlides",
+    "Учитывать обвалы"
+  ],
+  [
+    "AutoTerrainDesignations.OreSlidesTip",
+    "Учитывать материал, который может обрушиться в карьер, в том числе из-за пределов зоны башни. Каждая башня ведёт расчёт отдельно. При пересечении прогнозов один материал может учитываться несколько раз."
+  ],
+  [
+    "AutoTerrainDesignations.OreScanning",
+    "Сканирование…"
+  ],
+  [
+    "AutoTerrainDesignations.OreCalculating",
+    "Расчёт состава…"
+  ],
+  [
+    "AutoTerrainDesignations.OreFailed",
+    "Состав недоступен. Попробуйте обновить данные."
+  ],
+  [
+    "AutoTerrainDesignations.OreTotal",
+    "Расчётная общая скорость выемки: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreMissing",
+    "Внимание! Исключено неподдерживаемых экскаваторов: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreRateTip",
+    "Расчётная выработка назначенных экскаваторов в единицах за минуту при достаточной мощности перевозки и сортировки. Более крупные грузовики повышают эффективность экскаваторов. Приоритет добычи на неё не влияет."
   ],
   [
     "AutoTerrainDesignations.OreTitle",
@@ -757,7 +825,7 @@
   ],
   [
     "AutoTerrainDesignations.OreDescription",
-    "Отображение рудных ресурсов в текущей разметке карьерных работ для этой вышки. (Не учитывает возможные оползни.)"
+    "Оценка остатка каждого материала и скорости его добычи в пределах разметки карьеров этой башни."
   ],
   [
     "AutoTerrainDesignations.OrePromptScan",
@@ -765,7 +833,7 @@
   ],
   [
     "AutoTerrainDesignations.OreScanTip",
-    "Сканировать состав руды"
+    "Повторно сканировать состав руды"
   ],
   [
     "AutoTerrainDesignations.OreNoTower",

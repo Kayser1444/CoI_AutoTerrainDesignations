@@ -101,8 +101,18 @@ namespace AutoTerrainDesignations
         private const int HULL_CONNECTION_WIDTH = 2;
         private static int s_batchSize = BATCH_SIZE;
 
+        internal sealed class TowerOverlaySettings
+        {
+            public bool? Collapse, Spread, Fence;
+            public bool InheritsAll => Collapse == null && Spread == null && Fence == null;
+        }
+
+        internal static TowerOverlaySettings TowerOverlays(IAreaManagingTower tower) =>
+            GetOrCreateTowerSettings(tower).Overlays;
+
         private sealed class ATDTowerSettings
         {
+            public readonly TowerOverlaySettings Overlays = new();
             public int MaxHeightDiff { get; private set; }
             public AccessVehicleClearanceMode VehicleClearance { get; private set; }
             public int RampWidth => RampWidthForMode(VehicleClearance);
@@ -248,7 +258,7 @@ namespace AutoTerrainDesignations
 
             public bool MatchesGlobalDefaults()
             {
-                return MaxHeightDiff == AutoTerrainDesignationsMod.MaxHeightDiff
+                return Overlays.InheritsAll && MaxHeightDiff == AutoTerrainDesignationsMod.MaxHeightDiff
                     && VehicleClearance == AutoTerrainDesignationsMod.VehicleClearance
                     && MaxLayersToExcavate == AutoTerrainDesignationsMod.MaxLayersToExcavate
                     && MaxDepthToDigTo == AutoTerrainDesignationsMod.MaxDepthToDigTo
@@ -1255,6 +1265,7 @@ namespace AutoTerrainDesignations
 
             s_selectedOrePerTower.Clear();
             s_towerSettingsByEntityId.Clear();
+            RefreshTowerVisuals();
             s_excavatorPriorityByTowerEntityId.Clear();
             s_terrainPanelCollapsedByEntityId.Clear();
             s_orePanelCollapsedByEntityId.Clear();
@@ -1347,7 +1358,7 @@ namespace AutoTerrainDesignations
 
             InitializeTransientNotifications(notificationsManager, protosDb);
 
-            OreCompositionPanel.Initialize(s_desigManager, s_protosDb, s_bedrockTerrainMaterial);
+            OreCompositionPanel.Initialize(s_desigManager, entitiesManager);
             DesignationPanel.Initialize(s_protosDb);
         }
 

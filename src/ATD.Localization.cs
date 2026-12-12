@@ -132,7 +132,23 @@ namespace AutoTerrainDesignations
         public static LocStr DesigMaxLayersTip =
             Loc.Str("AutoTerrainDesignations.DesigMaxLayersTip", "Maximum layers to excavate from the surface. (\u221e = no limit.)", "Tooltip for the max layers setting.");
         public static LocStr DesigElevLimitLabel =
-            Loc.Str("AutoTerrainDesignations.DesigElevLimitLabel", "Elevation limit", "Label for the elevation limit setting row.");
+            Loc.Str("AutoTerrainDesignations.DesigElevLimitLabel", "Absolute depth limit", "Label for the absolute depth limit setting row.");
+        public static readonly LocStr TowerSettingsButton =
+            Loc.Str("AutoTerrainDesignations.TowerSettingsButton", "Tower settings", "Title and gears tooltip for the mine tower settings.");
+        public static readonly LocStr TowerMiningHeading =
+            Loc.Str("AutoTerrainDesignations.TowerMiningHeading", "SCANNER LIMITS", "Heading for excavation settings.");
+        public static readonly LocStr TowerVehiclesHeading =
+            Loc.Str("AutoTerrainDesignations.TowerVehiclesHeading", "VEHICLE BEHAVIORS", "Heading for idle vehicle settings.");
+        public static readonly LocStr TowerOverlayHeading =
+            Loc.Str("AutoTerrainDesignations.TowerOverlayHeading", "VISUALS", "Heading for tower map overrides.");
+        public static readonly LocStr TowerOverlayTip =
+            Loc.Str("AutoTerrainDesignations.TowerOverlayTip", "Default follows the world setting. Choices apply to hazards from this tower’s designations, including outside its area. A shared hazard stays visible if any contributing tower shows it.", "Scope of mine tower map overrides.");
+        public static readonly LocStr TowerOverlayDefault =
+            Loc.Str("AutoTerrainDesignations.TowerOverlayDefault", "Default", "Use the world setting.");
+        public static readonly LocStr TowerOverlayYes =
+            Loc.Str("AutoTerrainDesignations.TowerOverlayYes", "Yes", "Enable the overlay for this tower.");
+        public static readonly LocStr TowerOverlayNo =
+            Loc.Str("AutoTerrainDesignations.TowerOverlayNo", "No", "Disable the overlay for this tower.");
         public static LocStr DesigElevLimitTip =
             Loc.Str("AutoTerrainDesignations.DesigElevLimitTip", "Maximum (absolute) excavation depth (-\u221e = no limit.)", "Tooltip for the elevation limit setting.");
         public static LocStr DesigOrePurityLabel =
@@ -412,31 +428,49 @@ namespace AutoTerrainDesignations
         public static LocStr SettingsInvalidKey =
             Loc.Str("AutoTerrainDesignations.SettingsInvalidKey", "Invalid key", "Status message for an invalid shortcut key.");
         public static LocStr SettingsSaveAsGlobal =
-            Loc.Str("AutoTerrainDesignations.SettingsSaveAsGlobal", "Save as config", "Button label for saving settings as config default.");
+            Loc.Str("AutoTerrainDesignations.SettingsSaveAsGlobal", "Save as global default", "Button label for saving settings as config default.");
         public static LocStr SettingsSaveAsGlobalTooltip =
             Loc.Str("AutoTerrainDesignations.SettingsSaveAsGlobalTooltip", "Save these settings to ATDsettings.json. They will be used as the defaults for all new games.", "Tooltip for saving settings as config default.");
         public static LocStr SettingsRestoreDefaults =
-            Loc.Str("AutoTerrainDesignations.SettingsRestoreDefaults", "Restore defaults", "Button label for restoring default settings.");
+            Loc.Str("AutoTerrainDesignations.SettingsRestoreDefaults", "Restore global default", "Button label for restoring default settings.");
         public static LocStr SettingsRestoreDefaultsTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsRestoreDefaultsTooltip", "Restore the global mod defaults for all settings. (Does not automatically save them as config.)", "Tooltip for restoring default settings.");
+            Loc.Str("AutoTerrainDesignations.SettingsRestoreDefaultsTooltip", "Apply the last saved global settings to this game.", "Tooltip for restoring default settings.");
         public static LocStr SettingsSavedToFile =
             Loc.Str("AutoTerrainDesignations.SettingsSavedToFile", "Saved to ATDsettings.json.", "Status message after settings are saved.");
         public static LocStr SettingsSaveFailed =
             Loc.Str("AutoTerrainDesignations.SettingsSaveFailed", "Save failed; check the log.", "Status message after settings save fails.");
+        public static LocStr SettingsRestoreFailed =
+            Loc.Str("AutoTerrainDesignations.SettingsRestoreFailed", "Restore failed. Check the log.", "Status when saved settings cannot be restored.");
         public static LocStr SettingsRestoredDefaults =
-            Loc.Str("AutoTerrainDesignations.SettingsRestoredDefaults", "Restored built-in defaults in memory.", "Status message after settings are restored to defaults.");
+            Loc.Str("AutoTerrainDesignations.SettingsRestoredDefaults", "Global default restored.", "Status message after settings are restored to defaults.");
 
         // ------------------------------------------------------------------ //
         // Ore composition panel
         // ------------------------------------------------------------------ //
+        public static LocStr OreSlides =
+            Loc.Str("AutoTerrainDesignations.OreSlides", "Include landslides", "Ore composition forecast.");
+        public static LocStr OreSlidesTip =
+            Loc.Str("AutoTerrainDesignations.OreSlidesTip", "Include material projected to slide into the excavation, even from outside the managed area. Each tower is estimated independently. Overlapping forecasts can count the same material.", "Ore composition forecast.");
+        public static LocStr OreScanning =
+            Loc.Str("AutoTerrainDesignations.OreScanning", "Scanning…", "Ore composition forecast.");
+        public static LocStr OreCalculating =
+            Loc.Str("AutoTerrainDesignations.OreCalculating", "Calculating composition…", "Ore composition forecast.");
+        public static LocStr OreFailed =
+            Loc.Str("AutoTerrainDesignations.OreFailed", "Composition unavailable. Try refreshing.", "Ore composition forecast.");
+        public static LocStr OreTotal =
+            Loc.Str("AutoTerrainDesignations.OreTotal", "Total estimated excavation rate: {0}", "Ore composition forecast.");
+        public static LocStr OreMissing =
+            Loc.Str("AutoTerrainDesignations.OreMissing", "Warning — unsupported excavators excluded: {0}", "Ore composition forecast.");
+        public static LocStr OreRateTip =
+            Loc.Str("AutoTerrainDesignations.OreRateTip", "Estimated units per minute from assigned excavators. Assumes sufficient hauling and sorting capacity. Bigger trucks improve excavator efficiency. Mining priority does not.", "Ore composition forecast.");
         public static LocStr OreTitle =
             Loc.Str("AutoTerrainDesignations.OreTitle", "Ore composition", "Title of the ore composition inspector panel.");
         public static LocStr OreDescription =
-            Loc.Str("AutoTerrainDesignations.OreDescription", "Ore resources within this tower's current mining designations. (Does not account for potential landslides.)", "Tooltip on the ore composition panel title.");
+            Loc.Str("AutoTerrainDesignations.OreDescription", "Estimated material remaining in this tower's mining designations and their estimated extraction rates.", "Tooltip on the ore composition panel title.");
         public static LocStr OrePromptScan =
             Loc.Str("AutoTerrainDesignations.OrePromptScan", "Press \u21ba to scan ore composition.", "Prompt shown before a scan is run.");
         public static LocStr OreScanTip =
-            Loc.Str("AutoTerrainDesignations.OreScanTip", "Scan ore composition", "Tooltip on the scan/refresh button in the ore composition panel.");
+            Loc.Str("AutoTerrainDesignations.OreScanTip", "Rescan ore composition", "Tooltip on the scan/refresh button in the ore composition panel.");
         public static LocStr OreNoTower =
             Loc.Str("AutoTerrainDesignations.OreNoTower", "No tower selected.", "Message shown when no tower is selected in the ore panel.");
         public static LocStr OreNoMinableDesig =

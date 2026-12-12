@@ -12,7 +12,8 @@ Kayser’s Automatic Terrain Designations is a quality-of-life mod for Captain o
 - **Filter ore spikes** — Correct isolated ultra-thin vanilla ore tails before they drag a mine deep into high-yield bedrock
 - **Generate Ramps** — Generate access ramps to connect new dig areas to the surface. Experimental Hybrid access search previews and refines eligible worker-thread routes by default
 - **Clear Designations** — Easily clear ATD mining designations within a tower's area
-- See **Ore composition** of the designation, including Rock produced by bedrock excavation
+- **Ore composition** shows material quantities, percentages and estimated output per minute for the tower and each assigned excavator. **Include landslides** adds material expected to fall into the excavation.
+- Open **Tower settings** with the gears beside **Create Designations** to change scanner limits, idle behavior and hazard visibility. Find **Dumping priority** above the dumpable products.
 - Set **Mining Priority** on tower level
 - **Ore Sorting Plant exports** — Route output to compatible storages and Mine Towers, set export priority, and assign trucks
 - **Settings** to fine tune the designations
@@ -61,9 +62,12 @@ Update 4.3 compatibility remains **technical and experimental**, with extensive 
 
 ## Build from source
 - Install the .NET SDK with .NET Framework 4.8 targeting support
+- Install PowerShell 7 and make sure `pwsh` is on your PATH
 - Make sure Captain of Industry is installed, or set `CAPTAIN_INDUSTRY_MANAGED_PATH` to the game's `Captain of Industry_Data\Managed` directory
 - Run `.\build.ps1 -Configuration Release`
 - The release zip is created in the project root
+
+Edit English UI text in `src/ATD.Localization.cs`. Debug and Release builds automatically update matching entries in `translations/en.json` and add new keys. Other languages and keys defined outside that file are preserved. Restart the game after building to see the changes.
 
 ## License
 ATD code is licensed under the [MIT License](LICENSE). The fence posts use a reduced copy of Kayser1444's Rough Timber albedo from Kayser's Pre-Industrial Era, licensed under the [Captain of Industry Open License 1.0](assets/KPIE/LICENSE.md).

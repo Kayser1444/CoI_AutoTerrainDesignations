@@ -1,4 +1,12 @@
-v0.12.2 [unreleased]
+v0.13.0 [unreleased]
+
+- Estimate output by material on mine towers and assigned excavators. Use excavator properties, world yields and the assigned compatible truck mix. Exclude paused excavators from tower totals, show individual potential while paused and flag unsupported models. Benchmark methodology and measured rates are in docs/dev/done/ore-throughput.md.
+- Sample every terrain tile and share the collapse projection with the optional landslide estimate. Include landslides defaults to on and persists globally. Warm tower caches in the background, promote visible scans and reserve card space during the first calculation.
+- Group scanner limits, idle behaviors and visuals in Tower settings. Move Dumping priority above the dumpable products, put Accessway mode below Ore quality and rename Elevation limit to Absolute depth limit.
+- Save independent per-tower collapse, spread and fence overrides. Combine visible contributions across overlapping designations, including spillover. Reuse the published projection on selection and prepare the alternate fence while the popup is open.
+- Sync English strings on build using PowerShell 7. Update all eight non-English bundles and preserve native shortcut entries.
+- Restore global default now applies the last saved settings. Save as global default stores the current values for new games. Remove the subheadings on Defaults.
+- Verified the disturbance fixtures in game on 0.8.8d build 633, all 12 offline fixture suites under .NET 8 and matching keys and placeholders across all nine translation files.
 
 v0.12.1 [released]
 

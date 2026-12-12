@@ -148,6 +148,7 @@ public static string Tt(string text) => text;
         SetBottomFlatteningStrength(5);
         SetMinCorridorClearance(2);
         SetTerrainDesignationsPanelCollapsed(false);
+        IncludeLandslides = true;
         SetOreCompositionPanelCollapsed(false);
         SetFarmingPanelCollapsed(true);
         SetExcavatorCompletionNotificationsEnabled(true);
@@ -301,6 +302,8 @@ public static string Tt(string text) => text;
     {
         TerrainDesignationsPanelCollapsed = value;
     }
+
+    internal static bool IncludeLandslides { get; set; } = true;
 
     /// <summary>Default collapsed state for the Ore composition inspector panel.</summary>
     public static bool OreCompositionPanelCollapsed { get; private set; } = false;
@@ -770,6 +773,7 @@ public static string Tt(string text) => text;
             Access.AccessSearchReplayRecorder.SetSnapshotSaveRequester(
                 m_saveManager.RequestGameSave);
 #endif
+            m_gameLoopEvents.SyncUpdateStart.AddNonSaveable(this, OreCompositionPanel.Update);
             m_gameLoopEvents.Terminate.AddNonSaveable(this, onGameTerminated);
             m_simLoopEvents.BeforeSave.AddNonSaveable(this, beforeSave);
             m_simLoopEvents.UpdateAfterCmdProc.AddNonSaveable(this,
@@ -978,6 +982,8 @@ public static string Tt(string text) => text;
     {
         if (m_gameLoopEvents != null)
         {
+            m_gameLoopEvents.SyncUpdateStart.RemoveNonSaveable(this, OreCompositionPanel.Update);
+            OreCompositionPanel.Dispose();
             try { m_gameLoopEvents.Terminate.RemoveNonSaveable(this, onGameTerminated); }
             catch { }
             m_gameLoopEvents = null;

@@ -197,7 +197,39 @@
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitLabel",
-    "Limite di quota"
+    "Limite di profondità assoluta"
+  ],
+  [
+    "AutoTerrainDesignations.TowerSettingsButton",
+    "Impostazioni torre"
+  ],
+  [
+    "AutoTerrainDesignations.TowerMiningHeading",
+    "LIMITI DI SCANSIONE"
+  ],
+  [
+    "AutoTerrainDesignations.TowerVehiclesHeading",
+    "COMPORTAMENTO DEI VEICOLI"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayHeading",
+    "VISUALIZZAZIONE"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayTip",
+    "Predefinito usa le impostazioni del mondo. La scelta vale per i pericoli causati dalle designazioni della torre anche fuori dalla sua area. Un pericolo comune resta visibile se almeno una torre interessata lo mostra."
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayDefault",
+    "Predefinito"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayYes",
+    "Sì"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayNo",
+    "No"
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitTip",
@@ -725,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Salva come config"
+    "Salva come predefiniti globali"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
@@ -733,11 +765,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Ripristina predefiniti"
+    "Ripristina predefiniti globali"
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Ripristina i valori globali predefiniti del mod per tutte le impostazioni. (Non le salva automaticamente come config.)"
+    "Applica a questa partita le ultime impostazioni globali salvate."
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
@@ -748,8 +780,44 @@
     "Salvataggio non riuscito; controlla il log."
   ],
   [
+    "AutoTerrainDesignations.SettingsRestoreFailed",
+    "Ripristino non riuscito. Consulta il registro."
+  ],
+  [
     "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Predefiniti integrati ripristinati in memoria."
+    "Predefiniti globali ripristinati."
+  ],
+  [
+    "AutoTerrainDesignations.OreSlides",
+    "Includi frane"
+  ],
+  [
+    "AutoTerrainDesignations.OreSlidesTip",
+    "Includi il materiale che potrebbe franare nello scavo anche da fuori dell’area. Ogni torre effettua una stima indipendente. Le stime sovrapposte possono contare più volte lo stesso materiale."
+  ],
+  [
+    "AutoTerrainDesignations.OreScanning",
+    "Scansione…"
+  ],
+  [
+    "AutoTerrainDesignations.OreCalculating",
+    "Calcolo della composizione…"
+  ],
+  [
+    "AutoTerrainDesignations.OreFailed",
+    "Composizione non disponibile. Prova ad aggiornare."
+  ],
+  [
+    "AutoTerrainDesignations.OreTotal",
+    "Velocità di scavo totale stimata: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreMissing",
+    "Attenzione – escavatori non supportati esclusi: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreRateTip",
+    "Unità stimate al minuto dagli escavatori assegnati, con capacità di trasporto e smistamento sufficiente. I camion più grandi migliorano l’efficienza degli escavatori. La priorità di estrazione non la modifica."
   ],
   [
     "AutoTerrainDesignations.OreTitle",
@@ -757,7 +825,7 @@
   ],
   [
     "AutoTerrainDesignations.OreDescription",
-    "Risorse minerarie comprese nelle attuali aree di estrazione di questa torre. (Non tiene conto di potenziali frane.)"
+    "Quantità residua e velocità di estrazione stimate per ogni materiale nelle designazioni minerarie della torre."
   ],
   [
     "AutoTerrainDesignations.OrePromptScan",
@@ -765,7 +833,7 @@
   ],
   [
     "AutoTerrainDesignations.OreScanTip",
-    "Analisi della composizione del minerale"
+    "Ripeti scansione della composizione del minerale"
   ],
   [
     "AutoTerrainDesignations.OreNoTower",

@@ -197,7 +197,39 @@
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitLabel",
-    "고도 한계"
+    "절대 깊이 제한"
+  ],
+  [
+    "AutoTerrainDesignations.TowerSettingsButton",
+    "관제탑 설정"
+  ],
+  [
+    "AutoTerrainDesignations.TowerMiningHeading",
+    "스캔 제한"
+  ],
+  [
+    "AutoTerrainDesignations.TowerVehiclesHeading",
+    "차량 동작"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayHeading",
+    "표시 설정"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayTip",
+    "기본값은 월드 설정을 따릅니다. 관제탑의 지정 작업으로 발생하는 위험은 관리 구역 밖까지 이 설정을 따릅니다. 여러 관제탑이 관련된 위험은 한 곳이라도 표시하도록 설정하면 보입니다."
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayDefault",
+    "기본값"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayYes",
+    "예"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayNo",
+    "아니요"
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitTip",
@@ -725,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "설정으로 저장"
+    "전역 기본값으로 저장"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
@@ -733,11 +765,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "기본값 복원"
+    "전역 기본값 복원"
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "모든 설정을 모드 전역 기본값으로 복원합니다. (설정 파일로 자동 저장되지는 않습니다.)"
+    "마지막으로 저장한 전역 설정을 현재 게임에 적용합니다."
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
@@ -748,8 +780,44 @@
     "저장 실패. 로그를 확인하세요."
   ],
   [
+    "AutoTerrainDesignations.SettingsRestoreFailed",
+    "복원하지 못했습니다. 로그를 확인하세요."
+  ],
+  [
     "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "내장 기본값을 메모리에 복원했습니다."
+    "전역 기본값을 복원했습니다."
+  ],
+  [
+    "AutoTerrainDesignations.OreSlides",
+    "산사태 포함"
+  ],
+  [
+    "AutoTerrainDesignations.OreSlidesTip",
+    "관리 구역 밖에서 흘러드는 물질을 포함해 굴착지로 무너져 내릴 것으로 예상되는 물질을 계산에 넣습니다. 관제탑마다 따로 계산하므로 예측 범위가 겹치면 같은 물질이 중복 집계될 수 있습니다."
+  ],
+  [
+    "AutoTerrainDesignations.OreScanning",
+    "스캔 중…"
+  ],
+  [
+    "AutoTerrainDesignations.OreCalculating",
+    "구성 계산 중…"
+  ],
+  [
+    "AutoTerrainDesignations.OreFailed",
+    "구성을 확인할 수 없습니다. 새로 고침을 시도하세요."
+  ],
+  [
+    "AutoTerrainDesignations.OreTotal",
+    "예상 총 굴착 속도: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreMissing",
+    "경고: 지원되지 않는 굴착기 {0}대를 제외했습니다."
+  ],
+  [
+    "AutoTerrainDesignations.OreRateTip",
+    "운송 및 선별 용량이 충분할 때 배정된 굴착기의 예상 분당 생산량입니다. 더 큰 트럭은 굴착 효율을 높이지만 채굴 우선순위는 효율에 영향을 주지 않습니다."
   ],
   [
     "AutoTerrainDesignations.OreTitle",
@@ -757,7 +825,7 @@
   ],
   [
     "AutoTerrainDesignations.OreDescription",
-    "이 관제탑의 현재 채굴 지정 안에 있는 광석 자원입니다. (산사태 가능성은 반영하지 않습니다.)"
+    "이 관제탑의 채굴 지정 구역에 남은 물질별 예상 수량과 채굴 속도입니다."
   ],
   [
     "AutoTerrainDesignations.OrePromptScan",
@@ -765,7 +833,7 @@
   ],
   [
     "AutoTerrainDesignations.OreScanTip",
-    "광석 구성 스캔"
+    "광석 구성 다시 스캔"
   ],
   [
     "AutoTerrainDesignations.OreNoTower",

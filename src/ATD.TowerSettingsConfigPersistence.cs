@@ -184,6 +184,10 @@ namespace AutoTerrainDesignations
 
                 if (hasSettings)
                 {
+                    var overlays = settings.Overlays;
+                    if (overlays.Collapse is bool collapse) AppendJsonBool(sb.Append(",\"showCollapse\":"), collapse);
+                    if (overlays.Spread is bool spread) AppendJsonBool(sb.Append(",\"showSpread\":"), spread);
+                    if (overlays.Fence is bool fence) AppendJsonBool(sb.Append(",\"showFence\":"), fence);
                     AppendIntOverride(sb, "maxHeightDiff", settings.MaxHeightDiff, AutoTerrainDesignationsMod.MaxHeightDiff);
                     AppendIntOverride(sb, "vehicleClearance", (int)settings.VehicleClearance, (int)AccessVehicleClearanceMode.Auto);
                     AppendIntOverride(sb, "maxLayersToExcavate", settings.MaxLayersToExcavate, AutoTerrainDesignationsMod.MaxLayersToExcavate);
@@ -356,6 +360,9 @@ namespace AutoTerrainDesignations
                 var entityId = new EntityId(entityIdValue);
 
                 var settings = ATDTowerSettings.FromGlobalDefaults();
+                if (TryGetBool(entry, "showCollapse", out bool showCollapse)) settings.Overlays.Collapse = showCollapse;
+                if (TryGetBool(entry, "showSpread", out bool showSpread)) settings.Overlays.Spread = showSpread;
+                if (TryGetBool(entry, "showFence", out bool showFence)) settings.Overlays.Fence = showFence;
                 if (TryGetInt(entry, "maxHeightDiff", out int maxHeightDiff))
                     settings.SetMaxHeightDiff(maxHeightDiff);
                 if (TryGetInt(entry, "vehicleClearance", out int vehicleClearance))
@@ -428,6 +435,7 @@ namespace AutoTerrainDesignations
                 loadedCount++;
             }
 
+            RefreshTowerVisuals();
             // Pair restoration needs the loaded tower release policies first.
             LoadDefaultMineState(root);
             return true;

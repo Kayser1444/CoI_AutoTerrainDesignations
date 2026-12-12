@@ -177,6 +177,29 @@ namespace AutoTerrainDesignations
             return sb.ToString();
         }
 
+        internal static bool TryRestoreGlobalDefaults()
+        {
+            try
+            {
+                string json = File.ReadAllText(SavedSettingsPath ?? throw new InvalidOperationException("Settings path unavailable."));
+                using var reader = new StringReader(json);
+                if (new Mafi.Serialization.JsonParser().Parse(reader) is not Mafi.Collections.Dict<string, object> settings
+                    || !settings.TryGetValue("settingsVersion", out object version)
+                    || version is not string)
+                    throw new InvalidDataException("Expected a saved settings object.");
+
+                if (ParseSettingsJson(json, forceMigration: false) == null)
+                    return false;
+                ResetWorldPathfinderSettingsToDefaults();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                s_log.Warning($"Could not restore {SETTINGS_FILE_NAME}: {ex.Message}");
+                return false;
+            }
+        }
+
         private static void LoadSettingsFromJson()
         {
             s_settingsLoadAttempted = true;
@@ -352,6 +375,7 @@ namespace AutoTerrainDesignations
                 if (terrainDesignationsPanelCollapsed.HasValue && ShouldPreserveBool(terrainDesignationsPanelCollapsed.Value, migrateGeneratedDefaults, false))
                     AutoTerrainDesignationsMod.SetTerrainDesignationsPanelCollapsed(terrainDesignationsPanelCollapsed.Value);
 
+                AutoTerrainDesignationsMod.IncludeLandslides = ParseBool(json, "includeLandslides") ?? true;
                 bool? oreCompositionPanelCollapsed = ParseBool(json, "oreCompositionPanelCollapsed");
                 if (oreCompositionPanelCollapsed.HasValue && ShouldPreserveBool(oreCompositionPanelCollapsed.Value, migrateGeneratedDefaults, false))
                     AutoTerrainDesignationsMod.SetOreCompositionPanelCollapsed(oreCompositionPanelCollapsed.Value);
@@ -620,6 +644,7 @@ namespace AutoTerrainDesignations
             catch (Exception ex)
             {
                 s_log.Warning($"Error parsing ATDsettings.json: {ex.Message}");
+                return null;
             }
             return parsedVersion;
         }
@@ -1016,6 +1041,7 @@ namespace AutoTerrainDesignations
             sb.AppendLine("  \"_comment_terrainDesignationsPanelCollapsed\": \"Default collapsed state for the Mining designations panel when a mine tower inspector is created. false = expanded by default, true = collapsed by default. Default: false.\",");
             sb.AppendLine($"  \"terrainDesignationsPanelCollapsed\": {BoolToJsonStr(AutoTerrainDesignationsMod.TerrainDesignationsPanelCollapsed)},");
             sb.AppendLine();
+            sb.AppendLine($"  \"includeLandslides\": {BoolToJsonStr(AutoTerrainDesignationsMod.IncludeLandslides)},");
             sb.AppendLine("  \"_comment_oreCompositionPanelCollapsed\": \"Default collapsed state for the Ore composition panel when a mine tower inspector is created. false = expanded by default, true = collapsed by default. Default: false.\",");
             sb.AppendLine($"  \"oreCompositionPanelCollapsed\": {BoolToJsonStr(AutoTerrainDesignationsMod.OreCompositionPanelCollapsed)},");
             sb.AppendLine();
@@ -1163,6 +1189,38 @@ namespace AutoTerrainDesignations
         }
 
         internal static string? SavedSettingsPath => s_savedSettingsPath;
+
+        // A panel click must not commit unrelated edits in the global defaults tab.
+        internal static bool SaveLandslidePreference(bool include)
+        {
+            try
+            {
+                string path = SavedSettingsPath ?? throw new InvalidOperationException("Settings path unavailable.");
+                string json = File.Exists(path) ? File.ReadAllText(path) : BuildSettingsJson();
+                using var reader = new StringReader(json);
+                if (new Mafi.Serialization.JsonParser().Parse(reader) is not Mafi.Collections.Dict<string, object> settings)
+                    throw new InvalidDataException("Expected a settings object.");
+                const string key = "includeLandslides";
+                string field = $"\"{key}\": {BoolToJsonStr(include)}";
+                if (settings.ContainsKey(key))
+                {
+                    var match = System.Text.RegularExpressions.Regex.Match(json, "\"includeLandslides\"\\s*:\\s*(true|false)");
+                    if (!match.Success) throw new InvalidDataException("Expected a boolean preference.");
+                    json = json.Remove(match.Index, match.Length).Insert(match.Index, field);
+                }
+                else
+                {
+                    json = json.Insert(json.IndexOf('{') + 1,
+                        Environment.NewLine + "  " + field + (settings.Count > 0 ? "," : ""));
+                }
+                return ModSettingsFile.Write(path, json);
+            }
+            catch (Exception ex)
+            {
+                s_log.Warning($"Could not save landslide preference: {ex.Message}");
+                return false;
+            }
+        }
 
         internal static bool TrySaveSettings(out string savedPath)
         {

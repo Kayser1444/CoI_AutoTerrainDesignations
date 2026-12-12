@@ -36,6 +36,10 @@ remain separate phases.
 
 ## Inspector settings
 
+Click the **gears** to the left of **Create Designations** to open **Tower settings**. **Scanner Limits** groups **Max layers to excavate** and **Absolute depth limit**. **Vehicle Behaviors** controls idle excavators and trucks. Click outside the popup or press Escape to close it.
+
+Under **Visuals**, choose **Default**, **Yes** or **No** separately for predicted collapse, predicted dumping spread and the hazard fence. **Default** follows the current world setting. The game saves explicit choices with the tower and keeps them active when the inspector closes. They apply to hazards caused by the tower’s designations, including spillover beyond its area. If towers share a designation or their hazards overlap, a hazard remains visible wherever any contributing tower shows it. The two striped overlays still require visible terrain designations.
+
 ### `Max height diff`
 
 Controls how much vertical difference ATD allows between neighboring designation cells.
@@ -62,7 +66,7 @@ Limits how many terrain layers ATD will dig down from the current surface.
 - `∞` means no limit.
 - Lower values are useful when you want a shallow surface pass instead of a full deep excavation.
 
-### `Elevation limit`
+### `Absolute depth limit`
 
 Sets an absolute minimum elevation that ATD is allowed to dig to.
 
@@ -102,19 +106,23 @@ Controls ATD's active input demand for dumping and leveling designations managed
 
 Neutral storage contents can be used as active sources without changing storage sliders. Explicit storage-to-tower routes, disabled outputs, protected quantities, reachability, truck filters, and vanilla partial-load and continuation rules still apply. A designation outside all tower areas remains governed by global dumping rules. During farmland filling, the tower's current dumpable products determine which materials can be delivered.
 
-The per-tower priority is in the Mining designations panel. The default is **Passive**. The world default is in Mod Settings → Tower defaults; **Save to config** writes that world default to `ATDsettings.json` for future worlds. Existing towers keep their concrete priority when the world default changes. The console command `atd_set_dumping_priority 1..15|Passive` changes the current world's default (omitting the argument reports it).
+Set the tower’s priority above the product picker in **What can be dumped here**. The default is **Passive**. The world default is in **Mod Settings → Defaults**. **Save as global default** writes that world default to `ATDsettings.json` for future worlds. Existing towers keep their concrete priority when the world default changes. The console command `atd_set_dumping_priority 1..15|Passive` changes the current world's default (omitting the argument reports it).
 
 ## Ore composition panel
 
-The **Ore composition** panel analyzes the tower's current managed designations and estimates how much material is inside them.
+Open a mine tower or an assigned excavator to see the remaining quantity, percentage and estimated units per minute (`/m`) for each material. The scan covers all 16 tiles of each managed mining or leveling designation, including ramps and partially completed cuts.
 
-Use it to:
+**Include landslides** is on by default. Turn it off to count only material directly above the target surfaces. With it on, ATD also estimates material from the surrounding banks using the collapse predictor. A bank can extend beyond the managed area. ATD counts overlapping cuts once within each tower. Separate towers may count the same ground, so avoid adding their forecasts together if their areas or slopes overlap. Planned dumping is ignored. The checkbox saves immediately to `ATDsettings.json` for all games.
 
-- check what products are inside the current designation area
-- compare mixed deposits before committing to a scan
-- set excavator priority for a chosen product on vanilla mine towers
+The tower total includes every assigned excavator except those manually paused. Each excavator shows its own potential output even while paused. Unassigned excavators have no composition panel. Use the vanilla selector for individual priorities. Tower cards still let you set a common priority. Priorities change the extraction order and leave the long-term forecast unchanged.
 
-The panel reads the current designations directly, so it also works with designations that were not created by ATD.
+Truck capacity affects unloading time. ATD checks compatibility separately for each excavator model and gives every assigned compatible truck equal weight. For example, a Standard Excavator with eight pickups and eight standard trucks uses the average of the two unloading times. A Mega ignores those pickups. If no compatible trucks are assigned, the panel uses the original reference estimate for planning. An excavator in that situation can still be stuck with a full bucket.
+
+The forecast assumes a typical working face, continuous operation and adequate hauling and sorting. Doubling a fleet of identical trucks leaves the estimate unchanged. Local terrain, traffic, fuel and maintenance can change actual production. Unsupported excavators are flagged and excluded. A dash means no estimate is available. Zero means no active capacity.
+
+ATD scans mine towers one at a time in the background. Opening a tower or an assigned excavator shows the last available forecast immediately. If there is no forecast yet, the panel shows placeholder cards and gives that tower priority.
+
+While the panel is open, it refreshes about every ten seconds and after designation edits. The previous results stay visible during a scan. The refresh button is disabled until the new figures are ready.
 
 ## Ore Sorting Plant exports
 
@@ -183,7 +191,7 @@ and goals. Its purpose is to find some usable route in very large modded tower
 areas; it may choose a different route than a full-area search. A failed
 reduced search is inconclusive and does not prove that the full area has no
 route.
-**Save as config** makes the current world settings the defaults for new worlds.
+**Save as global default** makes the current world settings the defaults for new worlds.
 
 ### Hybrid access search (experimental)
 
@@ -244,4 +252,3 @@ For setter commands, omit the value (or values) to print the currently set value
 - ATD only clears mining designations that it recognizes as mining work. It does not bulk-remove unrelated designation types when using the clear action.
 - Placing new mining designations can still overwrite other designation types if they occupy the same origin tile.
 - Ramp generation tries to avoid buildings, but steep terrain or poor access can still require manual adjustment.
-- Ore composition is an estimate of material inside the current designations and does not account for landslides. Landslides usually cause ore quality to degrade, as more rock and dirt are mixed in.

@@ -197,7 +197,39 @@
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitLabel",
-    "海拔限制"
+    "绝对深度限制"
+  ],
+  [
+    "AutoTerrainDesignations.TowerSettingsButton",
+    "控制塔设置"
+  ],
+  [
+    "AutoTerrainDesignations.TowerMiningHeading",
+    "扫描限制"
+  ],
+  [
+    "AutoTerrainDesignations.TowerVehiclesHeading",
+    "车辆行为"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayHeading",
+    "显示设置"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayTip",
+    "“默认”沿用世界设置。此选项适用于本塔规划引起的危险，包括超出管理范围的部分。多座塔涉及同一危险时，只要其中一座选择显示，该危险就会显示。"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayDefault",
+    "默认"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayYes",
+    "是"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayNo",
+    "否"
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitTip",
@@ -725,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "保存到配置"
+    "保存为全局默认值"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
@@ -733,11 +765,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "恢复默认值"
+    "恢复全局默认值"
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "恢复所有设置的全局模组默认值。（不会自动保存到配置。）"
+    "将上次保存的全局设置应用于当前游戏。"
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
@@ -748,8 +780,44 @@
     "保存失败；请检查日志。"
   ],
   [
+    "AutoTerrainDesignations.SettingsRestoreFailed",
+    "恢复失败。请查看日志。"
+  ],
+  [
     "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "已在内存中恢复内置默认值。"
+    "已恢复全局默认值。"
+  ],
+  [
+    "AutoTerrainDesignations.OreSlides",
+    "计入塌方"
+  ],
+  [
+    "AutoTerrainDesignations.OreSlidesTip",
+    "计入预计会滑入矿坑的物料，包括来自管理范围外的物料。各塔独立估算，预测范围重叠时可能重复计算同一批物料。"
+  ],
+  [
+    "AutoTerrainDesignations.OreScanning",
+    "正在扫描…"
+  ],
+  [
+    "AutoTerrainDesignations.OreCalculating",
+    "正在计算组成…"
+  ],
+  [
+    "AutoTerrainDesignations.OreFailed",
+    "无法获取组成。请尝试刷新。"
+  ],
+  [
+    "AutoTerrainDesignations.OreTotal",
+    "预计总挖掘速率：{0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreMissing",
+    "警告：已排除 {0} 台不支持的挖掘机"
+  ],
+  [
+    "AutoTerrainDesignations.OreRateTip",
+    "假设运输和分拣能力充足，估算已分配挖掘机每分钟的产量。更大的卡车可提高挖掘机效率，采矿优先级不会影响效率。"
   ],
   [
     "AutoTerrainDesignations.OreTitle",
@@ -757,7 +825,7 @@
   ],
   [
     "AutoTerrainDesignations.OreDescription",
-    "该座矿塔当前采矿区内的矿物资源总量(不包括可能的塌陷)。"
+    "估算本塔采矿规划中各类物料的剩余量和开采速率。"
   ],
   [
     "AutoTerrainDesignations.OrePromptScan",
@@ -765,7 +833,7 @@
   ],
   [
     "AutoTerrainDesignations.OreScanTip",
-    "分析矿石组成"
+    "重新扫描矿物组成"
   ],
   [
     "AutoTerrainDesignations.OreNoTower",

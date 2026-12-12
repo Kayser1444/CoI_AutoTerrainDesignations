@@ -43,6 +43,11 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
     <Compile Remove="src\Access\AccessSearchReplay.cs;src\Access\MiningReplayRecorder.cs;src\Mining\MiningReplayFacade.cs" />
   </ItemGroup>
 
+  <Target Name="SyncEnglishLocalization" AfterTargets="CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec WorkingDirectory="$(ProjectDir)" Command="pwsh -NoProfile -NonInteractive -File &quot;tools/sync-english.ps1&quot;" />
+  </Target>
+
   <Target Name="CopyModFilesToProjectRoot" AfterTargets="Build" Condition="'$(SkipModDeployment)' != 'true'">
     <Message Text="Copying mod files to project root..." Importance="High" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ProjectDir)" OverwriteReadOnlyFiles="true" />

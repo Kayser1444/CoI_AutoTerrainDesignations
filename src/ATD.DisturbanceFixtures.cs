@@ -159,8 +159,42 @@ public static partial class AutoDepthDesignation
     }
 
 #if DEBUG
+    private sealed partial class MiningHazardOverlayRuntime
+    {
+        internal static bool CheckTowerVisuals()
+        {
+            var a = new Tile2i(12, 12);
+            var b = new Tile2i(20, 12);
+            var shared = new Tile2i(17, 12);
+            var hidden = new Tile2i(11, 12);
+            var history = new ProjectionHistory(new(), null, 0, null);
+            foreach (var origin in new[] { a, b })
+            {
+                var trace = new OriginTrace(origin, 1, 1, null);
+                trace.Cut.Work.Add((shared, 1));
+                trace.Fill.Work.Add((shared, 2));
+                history.Traces.Add(origin, trace);
+            }
+            history.Traces[a].Cut.Work.Add((hidden, 1));
+            history.Traces[a].Fill.Work.Add((hidden, 2));
+            var tiles = new HashSet<Tile2i> { shared, hidden };
+            var coverage = new DisturbanceCoverage(0, tiles, tiles, new(), history, null, history.Traces.Keys, new());
+            var choices = new Dictionary<Tile2i, TowerVisual>
+            {
+                [a] = TowerVisual.Spread,
+                [b] = TowerVisual.Collapse | TowerVisual.Fence
+            };
+            var visible = new VisibleHazards();
+            foreach (var _ in visible.Collect(choices, coverage)) { }
+            return visible.Cuts.SetEquals(new[] { shared }) && visible.Fills.SetEquals(tiles)
+                && visible.FenceCuts.SetEquals(visible.Cuts) && visible.FenceFills.SetEquals(visible.Cuts);
+        }
+    }
+
     internal static string CheckDisturbanceBoundaries()
     {
+        if (!MiningHazardOverlayRuntime.CheckTowerVisuals())
+            return "[ATD] Overlapping tower visual filters failed.";
         if (s_desigManager == null || s_miningProto == null || s_dumpingProto == null || s_levelingProto == null)
             return "[ATD] Load a world before running the disturbance fixture.";
         var terrain = s_desigManager.TerrainManager;

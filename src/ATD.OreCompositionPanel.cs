@@ -11,14 +11,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Mafi;
-using Mafi.Collections;
+using System.Runtime.CompilerServices;
 using Mafi.Core.Buildings.Mine;
 using Mafi.Core.Buildings.Towers;
+using Mafi.Core.Entities;
 using Mafi.Core.Products;
-using Mafi.Core.Prototypes;
-using Mafi.Core.Terrain;
 using Mafi.Core.Terrain.Designation;
-using Mafi.Core.Terrain.Resources;
 using Mafi.Core.Vehicles.Excavators;
 using Mafi.Localization;
 using Mafi.Base;
@@ -37,230 +35,362 @@ namespace AutoTerrainDesignations
     /// </summary>
     internal static class OreCompositionPanel
     {
-        private static TerrainDesignationsManager? s_desigManager;
-        private static ProtosDb? s_protosDb;
-        private static TerrainMaterialProto? s_bedrockMaterial;
+        private static TerrainDesignationsManager? s_manager;
+        private static readonly Dictionary<object, View> s_views = new();
+        private static ConditionalWeakTable<IAreaManagingTower, Cache> s_cache = new();
+        private static int s_revision;
+        private static IEntitiesManager? s_entities;
+        private static readonly Queue<MineTower> s_background = new();
+        private static float s_nextSweep;
+        private static int s_frame = -1;
+        private static View? s_requested;
 
-        // Called when the inspector switches to a new tower; resets content to the prompt.
-        private static readonly Dictionary<object, Action> s_resetContentCallbacks =
-            new Dictionary<object, Action>();
-
-        // ------------------------------------------------------------------
-        // Lifecycle
-        // ------------------------------------------------------------------
-
-        internal static void Initialize(
-            TerrainDesignationsManager? desigManager,
-            ProtosDb? protosDb,
-            TerrainMaterialProto? bedrockMaterial)
+        internal static void Initialize(TerrainDesignationsManager? manager, IEntitiesManager entities)
         {
-            s_desigManager = desigManager;
-            s_protosDb = protosDb;
-            s_bedrockMaterial = bedrockMaterial;
-
+            Dispose();
+            s_manager = manager;
+            if (manager == null) return;
+            s_entities = entities;
+            manager.DesignationAdded.AddNonSaveable(s_views, Changed);
+            manager.DesignationRemoved.AddNonSaveable(s_views, Changed);
+            manager.DesignationUpdated.AddNonSaveable(s_views, Changed);
         }
 
-        internal static void ResetContent(object inspectorInstance)
-        {
-            if (s_resetContentCallbacks.TryGetValue(inspectorInstance, out var cb))
-                try { cb?.Invoke(); } catch { }
-        }
+        private static void Changed(TerrainDesignation _) => System.Threading.Interlocked.Increment(ref s_revision);
 
-        // ------------------------------------------------------------------
-        // UI injection
-        // ------------------------------------------------------------------
-
-        /// <summary>
-        /// Creates an "Ore composition" collapsible panel and inserts it into
-        /// mainBody at position 1 (below the ATD panel). The Refresh button reads
-        /// live ManagedDesignations, so the panel works independently of ATD scans.
-        /// </summary>
-        internal static void Inject(Column mainBody, PropertyInfo entityProp, object inspector)
+        internal static void Dispose()
         {
-            try
+            if (s_manager != null)
             {
-                var contentCol = new Column(2.pt());
-                var promptLabel = new Label(AtdLocalization.OrePromptScan)
-                    .Color(Theme.InactiveColor);
-                contentCol.Add(promptLabel);
-
-                var orePanel = new PanelWithHeader()
-                    .Title(AtdLocalization.OreTitle,
-                           AtdLocalization.PanelTip(AtdLocalization.OreDescription));
-                var oreInitTower = entityProp.GetValue(inspector) as IAreaManagingTower;
-                orePanel.Collapsed(oreInitTower != null
-                    ? AutoDepthDesignation.GetTowerOreCompositionPanelCollapsed(oreInitTower)
-                    : AutoTerrainDesignationsMod.OreCompositionPanelCollapsed);
-                orePanel.Header.OnClick((Action)delegate
-                {
-                    orePanel.Collapsed(!orePanel.IsCollapsed);
-                    var t = entityProp.GetValue(inspector) as IAreaManagingTower;
-                    if (t != null) AutoDepthDesignation.SetTowerOreCompositionPanelCollapsed(t, orePanel.IsCollapsed);
-                });
-
-                s_resetContentCallbacks[inspector] = (Action)delegate
-                {
-                    // After creating designations, re-populate the composition instead of just clearing
-                    var t = entityProp.GetValue(inspector) as IAreaManagingTower;
-                    if (t != null)
-                    {
-                        orePanel.Collapsed(AutoDepthDesignation.GetTowerOreCompositionPanelCollapsed(t));
-                        PopulateContent(contentCol, t);
-                    }
-                    else
-                    {
-                        contentCol.Clear();
-                        contentCol.Add(promptLabel);
-                    }
-                };
-
-                orePanel.Header.Add(new ButtonIcon(Button.General,
-                    "Assets/Unity/UserInterface/General/Repeat.svg",
-                    (Action)delegate
-                    {
-                        var t = entityProp.GetValue(inspector) as IAreaManagingTower;
-                        PopulateContent(contentCol, t, clearPriorityIfEmpty: true);
-                    })
-                    .Compact()
-                    .IconSize(14.px())
-                    .MarginLeft(4.pt())
-                    .Tooltip(AtdLocalization.Tip(AtdLocalization.OreScanTip)));
-
-                orePanel.BodyAdd(contentCol);
-                mainBody.InsertAt(1, orePanel);
+                s_manager.DesignationAdded.RemoveNonSaveable(s_views, Changed);
+                s_manager.DesignationRemoved.RemoveNonSaveable(s_views, Changed);
+                s_manager.DesignationUpdated.RemoveNonSaveable(s_views, Changed);
+                s_manager = null;
             }
-            catch (Exception ex)
+            s_views.Clear();
+            s_cache = new();
+            s_entities = null;
+            s_background.Clear();
+            s_requested = null;
+            s_nextSweep = 0;
+            s_frame = -1;
+        }
+
+        internal static void ResetContent(object inspector)
+        {
+            if (s_views.TryGetValue(inspector, out var view)) view.Reset();
+        }
+
+        internal static void Update(Mafi.Core.GameTime _)
+        {
+            if (s_frame == UnityEngine.Time.frameCount) return;
+            s_frame = UnityEngine.Time.frameCount;
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            s_requested = null;
+            foreach (var entry in s_views)
             {
-                Log.Warning($"[ATD] OreCompositionPanel.Inject EXCEPTION: {ex}");
+                if (entry.Key is Mafi.Unity.Ui.IEntityInspector inspector && !inspector.IsActive) continue;
+                var view = entry.Value;
+                try { view.Tick(now); }
+                catch (Exception ex) { view.Fail(ex); }
             }
-        }
-
-        /// <summary>
-        /// Builds an "Ore composition" panel and returns it. Insert the result at any position
-        /// in any inspector's Column. Use the same <paramref name="key"/> for both this panel and
-        /// <see cref="AutoDepthDesignation.CreateDesignationsForTower(IAreaManagingTower, object?)"/>
-        /// so the panel auto-refreshes after a scan completes.
-        /// </summary>
-        internal static PanelWithHeader Build(Func<IAreaManagingTower?> getTower, object key)
-        {
-            var contentCol = new Column(2.pt());
-            var promptLabel = new Label(AtdLocalization.OrePromptScan)
-                .Color(Theme.InactiveColor);
-            contentCol.Add(promptLabel);
-
-            s_resetContentCallbacks[key] = (Action)delegate
+            // Only one tower gets CPU time this frame. Its iterator belongs to
+            // the tower, so opening either inspector promotes work in place.
+            if (s_requested is View active)
             {
-                var t = getTower();
-                if (t != null)
-                    PopulateContent(contentCol, t);
-                else
-                {
-                    contentCol.Clear();
-                    contentCol.Add(promptLabel);
-                }
-            };
-
-            var orePanel = new PanelWithHeader()
-                .Title(AtdLocalization.OreTitle,
-                       AtdLocalization.PanelTip(AtdLocalization.OreDescription));
-            var oreInitTower = getTower();
-            orePanel.Collapsed(oreInitTower != null
-                ? AutoDepthDesignation.GetTowerOreCompositionPanelCollapsed(oreInitTower)
-                : AutoTerrainDesignationsMod.OreCompositionPanelCollapsed);
-            orePanel.Header.OnClick((Action)delegate
-            {
-                orePanel.Collapsed(!orePanel.IsCollapsed);
-                var t = getTower();
-                if (t != null) AutoDepthDesignation.SetTowerOreCompositionPanelCollapsed(t, orePanel.IsCollapsed);
-            });
-
-            orePanel.Header.Add(new ButtonIcon(Button.General,
-                "Assets/Unity/UserInterface/General/Repeat.svg",
-                (Action)delegate
-                {
-                    PopulateContent(contentCol, getTower(), clearPriorityIfEmpty: true);
-                })
-                .Compact()
-                .IconSize(14.px())
-                .MarginLeft(4.pt())
-                .Tooltip(AtdLocalization.Tip(AtdLocalization.OreScanTip)));
-
-            orePanel.BodyAdd(contentCol);
-            return orePanel;
-        }
-
-        // ------------------------------------------------------------------
-        // Private helpers
-        // ------------------------------------------------------------------
-
-        private static void PopulateContent(Column col, IAreaManagingTower? tower, bool clearPriorityIfEmpty = false)
-        {
-            col.Clear();
-
-            if (tower == null || s_desigManager == null || s_protosDb == null)
-            {
-                col.Add(new Label(AtdLocalization.OreNoTower));
+                try { active.Advance(now); }
+                catch (Exception ex) { active.Fail(ex); }
                 return;
             }
-            var mineTower = tower as MineTower;
-
-            // Scan live ManagedDesignations fresh each call — no cache.
-            var terrMgr = s_desigManager.TerrainManager;
-            var allOres = s_protosDb.All<LooseProductProto>()
-                .Where(p => p != LooseProductProto.Phantom && (p.CanBeOnTerrain || p.TerrainMaterial != null))
-                .Distinct()
-                .ToList();
-            var productSet = HybridSet<LooseProductProto>.From(allOres);
-            var quantityByProduct = new Dictionary<LooseProductProto, float>();
-
-            foreach (TerrainDesignation designation in tower.ManagedDesignations)
+            try { WarmNextTower(now); }
+            catch (Exception ex)
             {
-                if (designation.Prototype.Id.Value == "DumpingDesignator") continue;
+                Log.Warning($"[ATD] Background ore forecast: {ex}");
+                if (s_background.Count > 0) s_cache.GetOrCreateValue(s_background.Dequeue()).Cancel();
+                s_nextSweep = now + 10;
+            }
+        }
 
-                var center = designation.CenterTileCoord;
-                float centerCutoff = designation.Data.CenterTargetHeight.Value.ToFloat();
-                try
+        private static void WarmNextTower(float now)
+        {
+            if (s_entities == null) return;
+            if (s_background.Count == 0)
+            {
+                if (now < s_nextSweep) return;
+                s_nextSweep = now + 5;
+                var refresh = new List<MineTower>();
+                foreach (var tower in s_entities.GetAllEntitiesOfType<MineTower>())
                 {
-                    var tile = terrMgr[center];
-                    float surfaceHeight = terrMgr.GetHeight(center).Value.ToFloat();
-                    float cumulativeDepthF = 0f;
-                    TerrainLayerEnumerator enumerator = tile.EnumerateLayers();
-                    while (enumerator.MoveNext())
+                    if (tower.IsDestroyed) continue;
+                    var cache = s_cache.GetOrCreateValue(tower);
+                    if (cache.Result == null) s_background.Enqueue(tower);
+                    else if (cache.NeedsBackground(now)) refresh.Add(tower);
+                }
+                foreach (var tower in refresh) s_background.Enqueue(tower);
+            }
+            while (s_background.Count > 0)
+            {
+                var tower = s_background.Peek();
+                if (!tower.IsDestroyed)
+                {
+                    var cache = s_cache.GetOrCreateValue(tower);
+                    if (cache.NeedsBackground(now))
                     {
-                        TerrainMaterialThicknessSlim layer = enumerator.Current;
-                        float layerThick = layer.Thickness.Value.ToFloat();
-                        float layerTop   = surfaceHeight - cumulativeDepthF;
-                        float layerBot   = layerTop - layerThick;
-                        if (layerTop <= centerCutoff) break;
-                        TerrainMaterialProto mat = layer.SlimId.ToFull(tile.TerrainManager);
-                        bool isBedrock = s_bedrockMaterial != null
-                            && layer.SlimId == s_bedrockMaterial.SlimId;
-                        // Vanilla synthesizes bedrock indefinitely once the stored layers are
-                        // exhausted. MineMaterial returns as much bedrock as the excavator asks
-                        // for, so a designation below the captured bedrock top must count all
-                        // remaining depth down to its target height.
-                        float countedThick = isBedrock
-                            ? layerTop - centerCutoff
-                            : (layerBot >= centerCutoff ? layerThick : layerTop - centerCutoff);
-                        var product = mat.MinedProduct;
-                        if (productSet.Contains(product))
-                        {
-                            // Convert each material separately. Bedrock and ordinary rock share
-                            // a product but have different yields (200% versus 80% in vanilla).
-                            float quantity = countedThick * 16f
-                                * mat.MinedQuantityPerTileCubed.Value.ToFloat();
-                            if (quantityByProduct.TryGetValue(product, out float existing))
-                                quantityByProduct[product] = existing + quantity;
-                            else
-                                quantityByProduct[product] = quantity;
-                        }
-                        if (isBedrock) break;
-                        cumulativeDepthF += layerThick;
+                        cache.Advance(tower, now, urgent: false);
+                        if (cache.Scan == null) s_background.Dequeue();
+                        return;
                     }
                 }
-                catch { }
+                s_background.Dequeue();
+            }
+        }
+
+        internal static void Inject(Column mainBody, PropertyInfo entityProp, object inspector)
+            => mainBody.InsertAt(1, Build(() => entityProp.GetValue(inspector) as IAreaManagingTower, inspector));
+
+        internal static PanelWithHeader Build(Func<IAreaManagingTower?> getTower, object key,
+            Func<Excavator?>? getExcavator = null)
+        {
+            var view = new View(getTower, getExcavator);
+            s_views[key] = view;
+            return view.Panel;
+        }
+
+        private sealed class Cache
+        {
+            public OreForecast? Result;
+            public float Due;
+            public System.Collections.IEnumerator? Scan { get; private set; }
+            private int m_revision;
+            private OreForecast? m_pending;
+            private float m_backgroundDue;
+            private int m_count;
+
+            public bool NeedsBackground(float now) => Scan != null || Result == null || now >= m_backgroundDue;
+
+            public bool NeedsScan(IAreaManagingTower tower, float now) =>
+                Scan != null || Result == null || now >= Due || m_count != tower.ManagedDesignations.Count
+                || m_revision != System.Threading.Volatile.Read(ref s_revision);
+
+            public void Cancel()
+            {
+                Scan = null;
+                m_pending = null;
             }
 
+            public void Advance(IAreaManagingTower tower, float now, bool urgent)
+            {
+                if (Scan == null)
+                {
+                    m_count = tower.ManagedDesignations.Count;
+                    m_revision = System.Threading.Volatile.Read(ref s_revision);
+                    m_pending = new OreForecast();
+                    Scan = AutoDepthDesignation.ScanOre(tower, m_pending);
+                    // The initial yield lets a newly opened inspector paint.
+                    urgent = false;
+                }
+                // Allow a second 2 ms slice only for a visible cache miss,
+                // and skip it if the first slice already ran long.
+                long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (Scan.MoveNext())
+                {
+                    if (!urgent || System.Diagnostics.Stopwatch.GetTimestamp() - start
+                        >= System.Diagnostics.Stopwatch.Frequency * 3 / 1000) return;
+                    if (Scan.MoveNext()) return;
+                }
+                // Finish a running scan even if work elsewhere changes continuously.
+                // A changed revision schedules another scan on the next update.
+                Result = m_pending;
+                m_pending = null;
+                Scan = null;
+                Due = now + 10;
+                m_backgroundDue = now + 120;
+            }
+        }
+
+        private sealed class View
+        {
+            internal readonly PanelWithHeader Panel = new PanelWithHeader()
+                .Title(AtdLocalization.OreTitle, AtdLocalization.PanelTip(AtdLocalization.OreDescription));
+            private readonly Func<IAreaManagingTower?> m_tower;
+            private readonly Func<Excavator?>? m_excavator;
+            private readonly Column m_content = new Column(2.pt()).AlignSelfStretch();
+            private readonly Toggle m_toggle;
+            private readonly ButtonIcon m_refresh;
+            private IAreaManagingTower? m_current;
+            private Cache? m_cache;
+            private OreMix? m_shown;
+            private (double Rate, int Missing) m_rates;
+            private bool? m_busy;
+            private float m_retry;
+
+            internal View(Func<IAreaManagingTower?> tower, Func<Excavator?>? excavator)
+            {
+                m_tower = tower;
+                m_excavator = excavator;
+                Panel.Collapsed(AutoTerrainDesignationsMod.OreCompositionPanelCollapsed);
+                Panel.Header.OnClick((Action)(() =>
+                {
+                    Panel.Collapsed(!Panel.IsCollapsed);
+                    if (m_current != null && excavator == null)
+                        AutoDepthDesignation.SetTowerOreCompositionPanelCollapsed(m_current, Panel.IsCollapsed);
+                }));
+                m_toggle = new Toggle(standalone: true).Label(AtdLocalization.OreSlides)
+                    .Value(AutoTerrainDesignationsMod.IncludeLandslides)
+                    .Tooltip(AtdLocalization.Tip(AtdLocalization.OreSlidesTip))
+                    .OnValueChanged(value =>
+                    {
+                        if (AutoDepthDesignation.SaveLandslidePreference(value))
+                            AutoTerrainDesignationsMod.IncludeLandslides = value;
+                    });
+                m_refresh = new ButtonIcon(Button.General, "Assets/Unity/UserInterface/General/Repeat.svg",
+                    (Action)(() => { m_retry = 0; if (m_cache != null) m_cache.Due = 0; }));
+                Panel.Header.Add(m_refresh.Compact().IconSize(14.px()).MarginLeft(4.pt()));
+                // Keep the centering transform independent of the toggle's pressed style.
+                var togglePosition = new Column().AbsolutePositionMiddle(right: 6.pt());
+                togglePosition.Add(m_toggle);
+                Panel.Header.Add(togglePosition);
+                Panel.BodyAdd(m_content);
+                if (excavator != null) Panel.Hide();
+            }
+
+            internal void Reset()
+            {
+                m_shown = null;
+            }
+
+            internal void Fail(Exception ex)
+            {
+                Log.Warning($"[ATD] Ore forecast: {ex}");
+                m_retry = UnityEngine.Time.realtimeSinceStartup + 10;
+                if (m_cache != null)
+                {
+                    m_cache.Cancel();
+                    m_cache.Due = m_retry;
+                }
+                m_refresh.Enabled(true);
+                m_busy = null;
+                m_content.Clear();
+                m_content.Add(new Label(AtdLocalization.OreFailed));
+                m_shown = null;
+            }
+
+            internal void Advance(float now) => m_cache!.Advance(m_current!, now, m_cache.Result == null);
+
+            internal void Tick(float now)
+            {
+                var root = Panel.RootElement;
+                if (root.panel == null || root.parent == null || now < m_retry) return;
+                for (var p = root.parent; p != null; p = p.parent)
+                    if (p.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.None || !p.visible) return;
+                var tower = m_tower();
+                if (m_excavator != null && Panel.IsVisible() != (tower != null))
+                    Panel.SetVisible(tower != null);
+                if (tower != m_current)
+                {
+                    m_current = tower;
+                    m_cache = tower == null ? null : s_cache.GetOrCreateValue(tower);
+                    m_shown = null;
+                    m_content.Clear();
+                    if (tower != null && m_excavator == null)
+                        Panel.Collapsed(AutoDepthDesignation.GetTowerOreCompositionPanelCollapsed(tower));
+                }
+                if (tower == null || m_cache == null) return;
+                bool slides = AutoTerrainDesignationsMod.IncludeLandslides;
+                if (m_toggle.GetValue() != slides) m_toggle.Value(slides);
+                if (Panel.IsCollapsed) return;
+                bool busy = m_cache.NeedsScan(tower, now);
+                if (busy && (s_requested == null || (m_cache.Result == null && s_requested.m_cache?.Result != null)))
+                    s_requested = this;
+                if (busy != m_busy)
+                {
+                    m_busy = busy;
+                    m_refresh.Enabled(!busy).Tooltip(AtdLocalization.Tip(busy ? AtdLocalization.OreScanning : AtdLocalization.OreScanTip));
+                }
+                var mix = slides ? m_cache.Result?.Expected : m_cache.Result?.Direct;
+                if (mix == null)
+                {
+                    if (m_content.RootElement.childCount == 0)
+                        PopulatePlaceholder(m_content, tower, m_excavator == null, loading: true);
+                    return;
+                }
+                var rates = ExcavationRate.For(mix, tower as MineTower, m_excavator?.Invoke());
+                if (mix == m_shown && rates.Equals(m_rates)) return;
+                PopulateContent(m_content, tower, mix.Products, m_excavator == null, rates);
+                m_shown = mix;
+                m_rates = rates;
+            }
+        }
+
+        private const int VisibleCards = 3;
+        private const int ScrollSpace = 22;
+        private const int MetricFontSize = 13;
+        private const int FooterHeight = 24;
+
+        // Reserve the same footprint before the product count is known. A tower
+        // also needs one compact priority button and the gap above it.
+        private static Px CardHeight(bool priorities) => (136 + (priorities ? 36 : 0)).px();
+
+        private static Row CreateRow(bool priorities, bool scrolling = false) =>
+            new Row().Gap(2.pt()).AlignItemsStretch().AlignSelfStretch()
+                .Height(CardHeight(priorities) - (scrolling ? ScrollSpace : 0).px());
+
+        private static Column CreateCard()
+        {
+            var card = new Column().MinWidth(115.px()).FlexGrow(1f).OverflowHidden()
+                .PaddingLeftRight(6.pt()).JustifyItemsCenter().Gap(2.pt());
+            card.Add(new UiComponent().Class(Cls.panelBg).BackgroundTint(new ColorRgba(0, 0, 0, 96))
+                .FixRepeatedBgForPanel().AbsolutePositionFillParent());
+            card.Border(1.px(), Theme.BorderColor, 8);
+            return card;
+        }
+
+        private static Row CreateTrack() => new Row().AlignSelfStretch().Height(10.px())
+            .AlignItemsStretch().Background(Theme.BackgroundPanelLike);
+
+        private static void PopulatePlaceholder(Column col, IAreaManagingTower tower, bool isTower, bool loading)
+        {
+            if (tower.ManagedDesignations.Count == 0)
+            {
+                col.Add(new Label(AtdLocalization.OreNoMinableDesig));
+                return;
+            }
+
+            bool priorities = isTower && tower is MineTower;
+            if (!loading)
+            {
+                var height = CardHeight(priorities) + (priorities ? FooterHeight.px() + 2.pt() : 0.px());
+                col.Add(new Label(AtdLocalization.OreNoMinableDesig).Height(height).TextCenterMiddle());
+                return;
+            }
+
+            var row = CreateRow(priorities);
+            for (int i = 0; i < VisibleCards; i++)
+            {
+                var card = CreateCard();
+                var top = new Row().Gap(3.pt()).AlignItemsCenter();
+                var tint = Theme.InactiveColor.SetA(48);
+                top.Add(new UiComponent().Size(40.px()).Background(tint).BorderRadius(6));
+                var lines = new Column(1.pt()).FlexGrow(1f);
+                lines.Add(new UiComponent().Height(9.px()).Background(tint).BorderRadius(3));
+                lines.Add(new UiComponent().Height(7.px()).Width(24.px()).Background(tint).BorderRadius(3));
+                top.Add(lines);
+                card.Add(top);
+                card.Add(CreateTrack());
+                card.Add(new Label(new LocStrFormatted("—")).FontSize(MetricFontSize).Color(Theme.InactiveColor));
+                if (priorities) card.Add(new UiComponent().Height(28.px()));
+                row.Add(card);
+            }
+            col.Add(row);
+            if (priorities)
+                col.Add(new Label(AtdLocalization.OreCalculating).Height(FooterHeight.px()).Color(Theme.InactiveColor));
+        }
+
+        private static void PopulateContent(Column col, IAreaManagingTower tower,
+            Dictionary<LooseProductProto, float> quantityByProduct, bool isTower, (double Rate, int Missing) rates)
+        {
+            col.Clear();
+            var mineTower = isTower ? tower as MineTower : null;
             var results = quantityByProduct
                 .Select(kvp => (product: kvp.Key, qty: kvp.Value))
                 .OrderByDescending(t => t.qty)
@@ -268,11 +398,7 @@ namespace AutoTerrainDesignations
 
             if (results.Count == 0)
             {
-                if (clearPriorityIfEmpty && mineTower != null)
-                {
-                    SetExcavatorMiningFocus(mineTower, null);
-                }
-                col.Add(new Label(AtdLocalization.OreNoMinableDesig));
+                PopulatePlaceholder(col, tower, isTower, loading: false);
                 return;
             }
 
@@ -281,7 +407,8 @@ namespace AutoTerrainDesignations
                 ? AutoDepthDesignation.GetTowerExcavatorPriority(mineTower) ?? GetCommonExcavatorMiningFocus(mineTower)
                 : null;
 
-            var cardsRow = new Row().Gap(2.pt()).AlignItemsStretch();
+            bool scrolling = results.Count > VisibleCards;
+            var cardsRow = CreateRow(mineTower != null, scrolling);
             var priorityButtons = new List<(LooseProductProto Product, ButtonIcon Button, ColorRgba Color)>();
 
             void RefreshPriorityButtons()
@@ -304,9 +431,7 @@ namespace AutoTerrainDesignations
                 string name = product.Strings.Name.TranslatedString;
                 var cardProduct = product;
 
-                // Card: speckled panel background, matching AFD card style.
-                var card = new Column().FlexGrow(1f).OverflowHidden().Padding(6.pt()).Gap(2.pt());
-                card.Add(new UiComponent().Class(Cls.panelBg).BackgroundTint(new ColorRgba(0, 0, 0, 96)).FixRepeatedBgForPanel().AbsolutePositionFillParent());
+                var card = CreateCard();
 
                 // ResourcesVizColor is stored with low alpha (~40/255) for the 3D overlay;
                 // force alpha=255 so the UI bar is fully opaque.
@@ -328,15 +453,19 @@ namespace AutoTerrainDesignations
                 topRow.Add(textCol);
                 card.Add(topRow);
 
-                var barTrack = new Row().AlignSelfStretch().Height(10.px()).AlignItemsStretch().Background(Theme.BackgroundPanelLike);
+                var barTrack = CreateTrack();
                 barTrack.Add(new UiComponent().FlexGrow(pct).Background(barColor));
                 barTrack.Add(new UiComponent().FlexGrow(Math.Max(0f, 100f - pct)));
                 card.Add(barTrack);
 
-                // Percentage - centered
-                card.Add(new Label(new LocStrFormatted(string.Format("{0:F1}%", pct)))
-                    .FontSize(13).Color(Theme.InactiveColor));
-                
+                var line = new Row().AlignSelfStretch().AlignItemsCenter().Gap(6.pt());
+                line.Add(new Label(new LocStrFormatted(string.Format("{0:F1}%", pct)))
+                    .FontSize(MetricFontSize).NoTextWrap().Color(Theme.InactiveColor).FlexGrow(1f));
+                line.Add(new Label(new LocStrFormatted(FormatRate(rates.Rate * pct / 100)))
+                    .FontSize(MetricFontSize).NoTextWrap().InfoIconPosition(Label.InfoIconPos.None)
+                    .Tooltip(AtdLocalization.Tip(AtdLocalization.OreRateTip)));
+                card.Add(line);
+
                 if (mineTower != null)
                 {
                     // Priority button - centered
@@ -374,17 +503,12 @@ namespace AutoTerrainDesignations
                     card.Add(priorityBtn);
                 }
 
-                // Add rounded corners and subtle border to card
-                card.BorderRadius(8);
-                card.Border(1.px(), Theme.BorderColor, 8);
-                
                 cardsRow.Add(card);
             }
-            if (results.Count > 4)
+            if (scrolling)
             {
-                var cardsScroll = new ScrollRow().AlignSelfStretch();
+                var cardsScroll = new ScrollRow().AlignSelfStretch().Height(CardHeight(mineTower != null));
                 cardsScroll.ScrollerAuto().PreventResizeForScroller();
-                cardsRow.RootElement.style.marginBottom = 22;
                 cardsScroll.Add(cardsRow);
                 col.Add(cardsScroll);
             }
@@ -392,6 +516,34 @@ namespace AutoTerrainDesignations
             {
                 col.Add(cardsRow);
             }
+            if (isTower && mineTower != null)
+            {
+                string totalText = FormatTotalRate(rates.Rate);
+                col.Add(new Label(new LocStrFormatted(string.Format(AtdLocalization.OreTotal.TranslatedString, totalText))).Height(FooterHeight.px())
+                    .Tooltip(AtdLocalization.Tip(AtdLocalization.OreRateTip)));
+            }
+            if (rates.Missing > 0)
+                col.Add(new Label(new LocStrFormatted(string.Format(AtdLocalization.OreMissing.TranslatedString, rates.Missing))));
+        }
+
+        private static string FormatTotalRate(double rate)
+        {
+            if (double.IsNaN(rate)) return "—";
+            if (rate < 1_000) return rate.ToString("0.#") + "/min";
+
+            bool millions = rate >= 1_000_000;
+            int unit = millions ? 1_000_000 : 1_000;
+            int step = rate >= 100 * unit ? unit : rate >= 10 * unit ? unit / 10 : unit / 100;
+            double truncated = Math.Floor(rate / step) * step / unit;
+            return truncated.ToString("0.##") + (millions ? "M/min" : "k/min");
+        }
+
+        private static string FormatRate(double rate)
+        {
+            if (double.IsNaN(rate)) return "—";
+            if (rate == 0) return "0/m";
+            if (rate < 0.1) return "<0.1/m";
+            return (rate >= 1000 ? FormatAmount((float)rate) : rate.ToString(rate >= 100 ? "F0" : "F1")) + "/m";
         }
 
         private static string FormatAmount(float value)

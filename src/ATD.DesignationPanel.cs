@@ -41,6 +41,7 @@ namespace AutoTerrainDesignations
         {
             public Func<IAreaManagingTower?> GetTower { get; }
             public PanelWithHeader Panel { get; }
+            public FloatingColumn Settings { get; }
             public Dropdown<AccessVehicleClearanceMode> AccesswayModeDropdown { get; }
             public DumpingPriorityDropdown DumpingPriorityDropdown { get; }
             public Mafi.Unity.Ui.Library.Display MaxLayersDisplay { get; }
@@ -51,6 +52,7 @@ namespace AutoTerrainDesignations
             public Bindings(
                 Func<IAreaManagingTower?> getTower,
                 PanelWithHeader panel,
+                FloatingColumn settings,
                 Dropdown<AccessVehicleClearanceMode> accesswayModeDropdown,
                 DumpingPriorityDropdown dumpingPriorityDropdown,
                 Mafi.Unity.Ui.Library.Display maxLayersDisplay,
@@ -60,6 +62,7 @@ namespace AutoTerrainDesignations
             {
                 GetTower = getTower;
                 Panel = panel;
+                Settings = settings;
                 AccesswayModeDropdown = accesswayModeDropdown;
                 DumpingPriorityDropdown = dumpingPriorityDropdown;
                 MaxLayersDisplay = maxLayersDisplay;
@@ -140,6 +143,11 @@ namespace AutoTerrainDesignations
 
         internal static bool HasBindings(object key) => s_bindings.ContainsKey(key);
 
+        internal static void CloseSettings(object key)
+        {
+            if (s_bindings.TryGetValue(key, out var b) && b.Settings.IsOpen) b.Settings.Close();
+        }
+
         internal static void Initialize(ProtosDb? protosDb)
         {
             s_protosDb = protosDb;
@@ -182,7 +190,8 @@ namespace AutoTerrainDesignations
         /// <see cref="AutoDepthDesignation.CreateDesignationsForTower(IAreaManagingTower, object?)"/>
         /// so the Ore composition panel auto-refreshes after a scan.
         /// </param>
-        internal static PanelWithHeader Build(Func<IAreaManagingTower?> getTower, object key)
+        /// <param name="dumpingControls">Native dumping box when present. Standalone panels keep the priority control.</param>
+        internal static PanelWithHeader Build(Func<IAreaManagingTower?> getTower, object key, Column? dumpingControls = null)
         {
             var initialTower = getTower();
 
@@ -356,7 +365,6 @@ namespace AutoTerrainDesignations
             accesswayModeRow.Add(new Label(AtdLocalization.DesigAccesswayModeLabel));
             accesswayModeRow.Add(new UiComponent().FlexGrow(1f));
             accesswayModeRow.Add(accesswayModeDropdown);
-            panel.BodyAdd(accesswayModeRow);
 
             // --- Ore picker row ---
             if (orePicker != null)
@@ -369,40 +377,32 @@ namespace AutoTerrainDesignations
                 panel.BodyAdd(oreRow);
             }
 
-            // --- Max layers ---
-            int initLayers = initialTower != null
-                ? AutoDepthDesignation.GetTowerMaxLayersToExcavate(initialTower)
-                : AutoTerrainDesignationsMod.MaxLayersToExcavate;
-            var maxLayersDisplay = new Mafi.Unity.Ui.Library.Display(new LocStrFormatted(MaxLayersText(initLayers)))
-                .MinDigits(3).AlignSelfStretch().MarginTopBottom(2.px());
-            panel.BodyAdd(BuildStepRow(
-                AtdLocalization.DesigMaxLayersLabel,
-                AtdLocalization.DesigMaxLayersTip,
-                maxLayersDisplay,
-                (Action)delegate
-                {
-                    var tower = getTower(); if (tower == null) return;
-                    int cur = AutoDepthDesignation.GetTowerMaxLayersToExcavate(tower);
-                    int step = ModifierStepSize();
-                    if (cur != 0)
-                        AutoDepthDesignation.SetTowerMaxLayersToExcavate(tower, cur + step > 50 ? 0 : cur + step);
-                    maxLayersDisplay.SetValue(new LocStrFormatted(MaxLayersText(AutoDepthDesignation.GetTowerMaxLayersToExcavate(tower))));
-                },
-                (Action)delegate
-                {
-                    var tower = getTower(); if (tower == null) return;
-                    int cur = AutoDepthDesignation.GetTowerMaxLayersToExcavate(tower);
-                    AutoDepthDesignation.SetTowerMaxLayersToExcavate(tower, cur == 0 ? 50 : Math.Max(1, cur - ModifierStepSize()));
-                    maxLayersDisplay.SetValue(new LocStrFormatted(MaxLayersText(AutoDepthDesignation.GetTowerMaxLayersToExcavate(tower))));
-                }));
+            var popup = new FloatingColumn(FloaterPositionPolicy.BELOW, keepOpenOnHover: false,
+                openAfterDelay: false, closeOnClickOutside: true);
+            var settings = new PanelWithHeader().Title(AtdLocalization.TowerSettingsButton.AsFormatted)
+                .Width(460.px());
+            popup.Add(settings);
+            popup.OnOpen += _ => AutoDepthDesignation.PrepareTowerFence(getTower());
+            popup.OnCloseDone += _ => AutoDepthDesignation.PrepareTowerFence(null);
+            var settingsButton = new ButtonIcon(Button.General, Mafi.Unity.Assets.Unity.UserInterface.EntityIcons.Gears_png)
+                .Tooltip(AtdLocalization.TowerSettingsButton.AsFormatted).MarginTopBottom(1.pt());
+            settingsButton.OnClick((Action)(() =>
+            {
+                if (popup.IsOpen) { popup.Close(); return; }
+                if (getTower() == null) return;
+                RefreshDisplays(key);
+                popup.Open(settingsButton);
+            }));
+            contentRow.InsertAt(0, settingsButton);
+            settings.BodyAdd(AtdModSettingsTab.BuildSectionHeading(AtdLocalization.TowerMiningHeading.AsFormatted));
 
-            // --- Elevation limit ---
+            // --- Depth limit ---
             int? initElev = initialTower != null
                 ? AutoDepthDesignation.GetTowerMaxDepthToDigTo(initialTower)
                 : AutoTerrainDesignationsMod.MaxDepthToDigTo;
             var minElevDisplay = new Mafi.Unity.Ui.Library.Display(new LocStrFormatted(MinElevText(initElev)))
                 .MinDigits(3).AlignSelfStretch().MarginTopBottom(2.px());
-            panel.BodyAdd(BuildStepRow(
+            var depthRow = BuildStepRow(
                 AtdLocalization.DesigElevLimitLabel,
                 AtdLocalization.DesigElevLimitTip,
                 minElevDisplay,
@@ -423,7 +423,36 @@ namespace AutoTerrainDesignations
                         AutoDepthDesignation.SetTowerMaxDepthToDigTo(tower, next < -50 ? (int?)null : next);
                     }
                     minElevDisplay.SetValue(new LocStrFormatted(MinElevText(AutoDepthDesignation.GetTowerMaxDepthToDigTo(tower))));
+                });
+
+            // --- Max layers ---
+            int initLayers = initialTower != null
+                ? AutoDepthDesignation.GetTowerMaxLayersToExcavate(initialTower)
+                : AutoTerrainDesignationsMod.MaxLayersToExcavate;
+            var maxLayersDisplay = new Mafi.Unity.Ui.Library.Display(new LocStrFormatted(MaxLayersText(initLayers)))
+                .MinDigits(3).AlignSelfStretch().MarginTopBottom(2.px());
+            settings.BodyAdd(BuildStepRow(
+                AtdLocalization.DesigMaxLayersLabel,
+                AtdLocalization.DesigMaxLayersTip,
+                maxLayersDisplay,
+                (Action)delegate
+                {
+                    var tower = getTower(); if (tower == null) return;
+                    int cur = AutoDepthDesignation.GetTowerMaxLayersToExcavate(tower);
+                    int step = ModifierStepSize();
+                    if (cur != 0)
+                        AutoDepthDesignation.SetTowerMaxLayersToExcavate(tower, cur + step > 50 ? 0 : cur + step);
+                    maxLayersDisplay.SetValue(new LocStrFormatted(MaxLayersText(AutoDepthDesignation.GetTowerMaxLayersToExcavate(tower))));
+                },
+                (Action)delegate
+                {
+                    var tower = getTower(); if (tower == null) return;
+                    int cur = AutoDepthDesignation.GetTowerMaxLayersToExcavate(tower);
+                    AutoDepthDesignation.SetTowerMaxLayersToExcavate(tower, cur == 0 ? 50 : Math.Max(1, cur - ModifierStepSize()));
+                    maxLayersDisplay.SetValue(new LocStrFormatted(MaxLayersText(AutoDepthDesignation.GetTowerMaxLayersToExcavate(tower))));
                 }));
+
+            settings.BodyAdd(depthRow);
 
             // --- Ore quality ---
             int initPurity = initialTower != null
@@ -452,7 +481,8 @@ namespace AutoTerrainDesignations
             orePurityRow.Add(orePuritySlider);
             panel.BodyAdd(orePurityRow);
 
-            FarmingAnalysisPanel.AddSettings(panel, getTower, key);
+            settings.BodyAdd(AtdModSettingsTab.BuildSectionHeading(AtdLocalization.TowerVehiclesHeading.AsFormatted));
+            FarmingAnalysisPanel.AddSettings(settings, getTower, key);
 
             // --- Dumping priority ---
             int initDumpingPriority = initialTower != null
@@ -469,20 +499,66 @@ namespace AutoTerrainDesignations
                     dumpingPriorityDropdown.SetValue(displayedPriority);
                     dumpingPriorityDropdown.SetFarmlandPriorityActive(AutoDepthDesignation.UsesFarmlandDumpingPriority(tower));
                 });
-            var dumpingPriorityRow = new Row().MarginTop(1.pt());
+            var dumpingPriorityRow = new Row().AlignItemsCenter().MarginTop(1.pt());
             dumpingPriorityRow.Add(new Label(AtdLocalization.DumpingPriorityLabel.AsFormatted)
-                .Tooltip(AtdLocalization.DumpingPriorityDescription.AsFormatted));
+                .Tooltip(AtdLocalization.DumpingPriorityDescription.AsFormatted).FlexShrink(1f));
             dumpingPriorityRow.Add(new UiComponent().FlexGrow(1f));
             dumpingPriorityRow.Add(dumpingPriorityDropdown);
-            panel.BodyAdd(dumpingPriorityRow);
+            if (dumpingControls != null)
+                dumpingControls.InsertAt(0, dumpingPriorityRow.MarginRight(2.pt()));
+            else
+                panel.BodyAdd(dumpingPriorityRow);
+            panel.BodyAdd(accesswayModeRow);
             dumpingPriorityRow.Observe(() => AutoDepthDesignation.UsesFarmlandDumpingPriority(getTower()))
                 .DoOnSync(dumpingPriorityDropdown.SetFarmlandPriorityActive);
 
-            s_bindings[key] = new Bindings(getTower, panel, accesswayModeDropdown,
+            settings.BodyAdd(AtdModSettingsTab.BuildSectionHeading(AtdLocalization.TowerOverlayHeading.AsFormatted)
+                .Tooltip(AtdLocalization.TowerOverlayTip));
+            AddOverlay(AtdLocalization.SettingsMiningHazardOverlayLabel, AtdLocalization.SettingsMiningHazardOverlayTooltip,
+                s => s.Collapse, (s, v) => s.Collapse = v);
+            AddOverlay(AtdLocalization.SettingsDumpingHazardOverlayLabel, AtdLocalization.SettingsDumpingHazardOverlayTooltip,
+                s => s.Spread, (s, v) => s.Spread = v);
+            AddOverlay(AtdLocalization.SettingsHazardFenceLabel, AtdLocalization.SettingsHazardFenceTooltip,
+                s => s.Fence, (s, v) => s.Fence = v);
+
+            void AddOverlay(LocStr label, LocStr tooltip, Func<AutoDepthDesignation.TowerOverlaySettings, bool?> read,
+                Action<AutoDepthDesignation.TowerOverlaySettings, bool?> write)
+            {
+                var dropdown = new Dropdown<OverlayChoice>((choice, _, _) => new Label(choice switch
+                {
+                    OverlayChoice.Yes => AtdLocalization.TowerOverlayYes,
+                    OverlayChoice.No => AtdLocalization.TowerOverlayNo,
+                    _ => AtdLocalization.TowerOverlayDefault
+                })).SetOptions(OverlayChoice.Default, OverlayChoice.Yes, OverlayChoice.No)
+                    .OnValueChanged((choice, _) =>
+                    {
+                        if (getTower() is IAreaManagingTower tower)
+                        {
+                            write(AutoDepthDesignation.TowerOverlays(tower),
+                                choice == OverlayChoice.Default ? (bool?)null : choice == OverlayChoice.Yes);
+                            AutoDepthDesignation.RefreshTowerVisuals();
+                        }
+                    });
+                popup.OnOpen += _ =>
+                {
+                    if (getTower() is IAreaManagingTower tower)
+                        dropdown.SetValue(read(AutoDepthDesignation.TowerOverlays(tower)) switch
+                        {
+                            true => OverlayChoice.Yes, false => OverlayChoice.No, _ => OverlayChoice.Default
+                        });
+                };
+                var row = new Row().AlignItemsCenter().MarginTop(1.pt());
+                row.Add(new Label(label).Tooltip(tooltip), new UiComponent().FlexGrow(1f), dropdown.Width(130.px()));
+                settings.BodyAdd(row);
+            }
+
+            s_bindings[key] = new Bindings(getTower, panel, popup, accesswayModeDropdown,
                 dumpingPriorityDropdown,
                 maxLayersDisplay, minElevDisplay, orePuritySlider, clearBtn);
             return panel;
         }
+
+        private enum OverlayChoice { Default, Yes, No }
 
         private static Row BuildStepRow(
             LocStrFormatted label,

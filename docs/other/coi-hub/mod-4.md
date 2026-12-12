@@ -68,7 +68,7 @@ Use the **Scanning filter** to decide what **Create Designations** does:
 - **An individual product** scans for that product. Select **Dirt** directly when you want to mine it.
 - **None** plans accessways to existing terrain work or a planned Mine Tower. An empty area without a planned tower produces no designations.
 
-Per-tower controls cover ore quality, excavation depth, elevation limits, corridor clearance, dumping priority, and accessway mode. Snapshot capture is sliced to keep frames responsive, pure planning runs on a dedicated worker thread, and the final plan is placed through one native batch.
+Choose the scanning filter, ore quality and accessway mode on the tower. Click the gears beside **Create Designations** to open **Tower settings**. Under **Scanner Limits**, set the maximum number of layers and the absolute depth limit. **Vehicle Behaviors** controls idle excavators and trucks.
 
 ![image.png](/content-images/3f41494ce10ad35a656b8e2e7dd123a3103a6776d2b321a750669581b003b044/image.png)
 
@@ -91,6 +91,8 @@ Truck pickup and delivery respect Logistics Zones.
 Open the terrain designation overlay to see **Show predicted collapse** and **Show predicted dumping spread** when enabled. Both are on by default and can be changed under **World Settings → Terrain disturbance**. Black-and-yellow stripes mark possible collapse and brown-and-yellow stripes mark possible spread. With both layers enabled, red-and-yellow checks highlight conflicting work. Ordinary Leveling contributes to either layer where applicable. The predictions refresh as nearby terrain changes. Farmland work, completed designations, and isolated hazard patches smaller than 16 terrain tiles are excluded.
 
 **Show hazard fence** is on by default. It follows the exposed rim of a predicted pit or pile with timber posts, striped tape, and warning signs. The fence updates as designations or nearby terrain change, bridges small bays, and stops at water and map edges. It is cosmetic and remains visible with terrain designations hidden. Vehicles can drive through it, and you can build over it. Existing worlds keep their saved choices.
+
+Use **Tower settings → Visuals** to override each of these three settings for one tower. **Default** follows the world setting. **Yes** and **No** stay in effect after you close the inspector and are saved with the tower. The choices follow hazards caused by its designations, even beyond the tower boundary. A shared hazard stays visible if any contributing tower shows it.
 
 ### 🛠️ Vanilla fixes
 
@@ -120,11 +122,15 @@ Use **Clear designations** to remove the selected tower's ATD-generated terrain 
 
 The **Ore composition** panel estimates the products contained in the tower's current mining and leveling designations. It includes Rock produced by digging into bedrock, applies bedrock's higher vanilla yield, reflects the current Ore Mining Yield difficulty setting, and works with both ATD-generated and manually placed designations.
 
+Open a tower or an assigned excavator to see the estimated output per minute for each material. The tower adds up active excavators. A paused excavator still shows its own potential output. The estimates account for the mix of compatible trucks and assume enough hauling and sorting capacity.
+
+**Include landslides** is on by default. It counts material expected to slide into the excavation from surrounding banks. Turn it off to count just the material directly above the designated surfaces. Towers forecast independently, so overlapping forecasts can count the same material twice.
+
 ### 🎯 Mining and dumping priorities
 
 ![image.png](/content-images/0de84c857f6e8394b66368e049bbb1640af6cb414c2cc8681013b9aea507e1fe/image.png)*Tower-level product and dumping priorities keep excavation and material delivery focused where you want them.*
 
-Set a preferred mining product once at the tower level and ATD applies it to assigned excavators. Dumping can remain **Passive** or actively request material for eligible dumping and leveling work at priorities **1–15**. A tower set to **Passive** temporarily uses priority **15** during farmland filling. The dropdown shows this temporary priority in yellow, and the tower returns to **Passive** afterward.
+Find **Dumping priority** above the product picker in **What can be dumped here**. Set a preferred mining product once at the tower level and ATD applies it to assigned excavators. Dumping can remain **Passive** or actively request material for eligible dumping and leveling work at priorities **1–15**. A tower set to **Passive** temporarily uses priority **15** during farmland filling. The dropdown shows this temporary priority in yellow, and the tower returns to **Passive** afterward.
 
 ### 🚛 Ore Sorting Plant exports
 
@@ -192,8 +198,8 @@ Open ATD in the Mod Settings window for controls that are not available directly
 - **Debris and tree handling** — Control disrupted-tree harvesting, terrain changes used to remove debris, and when accessway cleanup may spend Unity on Quick remove.
 - **Notifications** — Enable or disable excavator-completion and accessway warning notifications.
 - **Tower panel defaults** — Choose whether the Mining Designations, Ore Composition, and Farmland Preparation panels start collapsed.
-- **Mine Tower defaults** — Set the initial accessway mode, dumping priority, excavation depth, elevation limit, ore quality, and idle-vehicle behavior, then optionally save them as the configuration for new games.
-- **Performance** — Choose whether new planning requests use a dedicated worker thread or the game thread; **Save as config** sets the default for future worlds. **Reduce oversized areas** lets very large access areas make a best-effort attempt through a geometry-only sparse corridor when the full snapshot exceeds the memory ceiling.
+- **Defaults** — Set initial tower options. **Save as global default** stores your choices for new games. **Restore global default** applies the last saved choices to the current game.
+- **Performance** — Choose whether new planning requests use a dedicated worker thread or the game thread; **Save as global default** sets the default for future worlds. **Reduce oversized areas** lets very large access areas make a best-effort attempt through a geometry-only sparse corridor when the full snapshot exceeds the memory ceiling.
 
 For mining connoisseurs who enjoy tuning the last grain of ore, ATD also exposes expert ore-quality thresholds and accessway pathfinder controls. Most players can safely leave these at their defaults.
 

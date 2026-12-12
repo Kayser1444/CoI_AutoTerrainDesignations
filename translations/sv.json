@@ -197,7 +197,39 @@
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitLabel",
-    "Höjdgräns"
+    "Absolut djupgräns"
+  ],
+  [
+    "AutoTerrainDesignations.TowerSettingsButton",
+    "Torninställningar"
+  ],
+  [
+    "AutoTerrainDesignations.TowerMiningHeading",
+    "SKANNINGSGRÄNSER"
+  ],
+  [
+    "AutoTerrainDesignations.TowerVehiclesHeading",
+    "FORDONSBETEENDE"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayHeading",
+    "VISNING"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayTip",
+    "Standard följer världens inställning. Valen gäller risker från tornets anvisningar även utanför området. En gemensam risk visas om minst ett berört torn visar den."
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayDefault",
+    "Standard"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayYes",
+    "Ja"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayNo",
+    "Nej"
   ],
   [
     "AutoTerrainDesignations.DesigElevLimitTip",
@@ -725,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Spara som konfig"
+    "Spara som global standard"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
@@ -733,11 +765,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Återställ standard"
+    "Återställ global standard"
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Återställer moddens globala standardvärden för alla inställningar. (Sparar dem inte automatiskt som konfig.)"
+    "Använd de senast sparade globala inställningarna i det här spelet."
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
@@ -748,8 +780,44 @@
     "Det gick inte att spara; kontrollera loggen."
   ],
   [
+    "AutoTerrainDesignations.SettingsRestoreFailed",
+    "Återställningen misslyckades. Se loggen."
+  ],
+  [
     "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Inbyggda standardvärden återställda i minnet."
+    "Global standard återställd."
+  ],
+  [
+    "AutoTerrainDesignations.OreSlides",
+    "Inkludera ras"
+  ],
+  [
+    "AutoTerrainDesignations.OreSlidesTip",
+    "Räkna med material som beräknas rasa ner i gruvan, även utifrån. Varje torn beräknas för sig. Överlappande prognoser kan räkna samma material flera gånger."
+  ],
+  [
+    "AutoTerrainDesignations.OreScanning",
+    "Skannar…"
+  ],
+  [
+    "AutoTerrainDesignations.OreCalculating",
+    "Beräknar sammansättning…"
+  ],
+  [
+    "AutoTerrainDesignations.OreFailed",
+    "Sammansättningen är inte tillgänglig. Försök uppdatera."
+  ],
+  [
+    "AutoTerrainDesignations.OreTotal",
+    "Beräknad total grävtakt: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreMissing",
+    "Varning – antal grävmaskiner utan stöd som utelämnats: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreRateTip",
+    "Beräknat antal enheter per minut från tilldelade grävmaskiner. Förutsätter tillräcklig transport- och sorteringskapacitet. Större lastbilar ökar grävmaskinernas effektivitet. Gruvprioriteten påverkar den inte."
   ],
   [
     "AutoTerrainDesignations.OreTitle",
@@ -757,7 +825,7 @@
   ],
   [
     "AutoTerrainDesignations.OreDescription",
-    "Malmresurser inom tornets aktuella grävanvisningar. (Tar inte hänsyn till potentiella ras.)"
+    "Uppskattad mängd kvarvarande material i tornets gruvanvisningar och beräknad grävtakt per material."
   ],
   [
     "AutoTerrainDesignations.OrePromptScan",
@@ -765,7 +833,7 @@
   ],
   [
     "AutoTerrainDesignations.OreScanTip",
-    "Skanna malmsammansättning"
+    "Skanna malmsammansättningen igen"
   ],
   [
     "AutoTerrainDesignations.OreNoTower",
