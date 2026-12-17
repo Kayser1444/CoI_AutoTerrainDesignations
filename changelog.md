@@ -1,4 +1,4 @@
-v0.14.0 [packaged]
+v0.14.0 [released]
 
 - Built from ATD `f5ed365` with AutoHelpers `c6b1b07`. All 12 shipping DLL fixture groups passed. The 18 ZIP entries match the build inputs. Verified CRC, paths, manifest, save compatibility flags, release notes, language keys and placeholders. Package SHA-256 `366097FFC999CA6683F3263DD9E74FDB35D1CC8E5982322F4FA9EA2EB36B55DF`.
 - Drag an Ore Sorting Plant product to another output row to move it. Ctrl at release copies the assignment. Show the destination preview and Move or Copy hint. Preserve a normal click and avoid duplicate assignments.
