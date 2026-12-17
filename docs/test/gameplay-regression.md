@@ -153,7 +153,7 @@ $live = './tools/AccessV2FixtureRunner/test-live.ps1'
 
 | Fixture | What must happen |
 | --- | --- |
-| nh | Fresh New Haven iron and two-lane copper plans. A tower registers demand at displayed priorities 1 and 15 and drops it on Passive. |
+| nh | Fresh New Haven iron and two-lane copper plans. A tower registers demand at displayed priorities 1 and 15 and drops it on Passive. Check [settings reset controls](playerprefs-migration.md#steam-cloud-and-resets-on-2026-12-17) and [farmland replacement, separate farms, a 2×2 grid and a large cache reload](farmland-intent-single-tower.md#large-plots-and-replacement). |
 | dt | A 30-layer gold scenario finds an exit to the specified surface tile. |
 | ys | Low-grade copper generates access. Test active demand again. Check a product-only sorter route, duplicate rejection, product exclusion, a generic route to the same tower, and removal. |
 | plot | Adopt a saved ramp. Set tower 2001 to Help Dumping. Within the 2,500-tick window four cells finish, rim work clears and the original dump rules return. |

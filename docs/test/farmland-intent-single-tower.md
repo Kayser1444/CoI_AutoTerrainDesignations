@@ -1,8 +1,6 @@
 # Farmland intent on mine towers
 
-The development slice is available in Debug builds. Run
-`atd_farmland_intent_enable` in the game console. With Terrain Leveling
-researched, use **Farmland designations** on the main toolbar or press F8
+With Terrain Leveling researched, use **Farmland designations** on the main toolbar or press J
 to open or close the tool. The shortcut is remappable in Controls.
 The Terrain Leveling research card includes the Farmland icon. Select the card
 and hover over **Farmland designations** in the unlock list for its description.
@@ -23,7 +21,8 @@ The console commands `atd_farmland_intent_paint x y endX endY height` and
 `atd_farmland_intent_clear x y endX endY` use the same edit queue as the
 tool. `atd_farmland_intent_status` reports the latest simulation pass.
 
-The development feature operates on at most 256 intent origins. A vanilla mine
+The brush uses the vanilla per-drag reach. Separate drags and farm footprints
+accumulate without a world-wide cell limit. A vanilla mine
 tower can service a cell when its area contains the cell's center. Towers that
 share a cell finish preparation across their shared group before filling, and
 each tower's normal dump rules return afterward. Painted farmland runs
@@ -103,7 +102,7 @@ it and keep importing soil until the rim and the plot are complete.
 
 ## Manual playtest for Farm Placement Assist
 
-With the same Debug feature enabled and Terrain Leveling researched, hover a
+With Terrain Leveling researched, hover a
 farm on uneven or infertile terrain. Check that the colored footprint follows
 the ghost and disappears on cancel. Hovering alone should leave no standing
 intent. Click to commit, then check that the farmland intent remains while the
@@ -116,3 +115,43 @@ height while work is pending. That cancels the queued farm. Placement blocked
 by an existing building or another vanilla restriction should still fail
 normally. The development path handles farms and farm-only batches. Mixed
 blueprints use normal placement while the intent feature is enabled.
+
+## Large plots and replacement
+
+On a fresh, paused **ATD test 2** fixture with the Debug Replay Lab build,
+run `atd_farmland_placement_test` in the game console. The test uses empty
+sites and restores an empty farmland queue before returning. Look for
+`[ATD Regression] farmland-placement OK` in the log.
+
+- Paint over mining, dumping, leveling, forestry and surface work, including
+  same-height repaints. Matching work owned by the active farm must survive.
+- Check a preview leaves mining alone and confirmation replaces it. Queue
+  two separate farms and validate their combined blueprint footprint.
+- Paint four large plots. Reload the farmland cache and pending farm records
+  in memory and compare the queued footprints, origins and heights. Changing a
+  required height cancels only the affected farm.
+- Submit a 2×2 farm grid at the default drag spacing and a common height.
+  Check for one queued placement with all four farms and the combined footprint.
+  These checks exercise the game's placement commands. To check pointer input,
+  Shift-click two separate sites, then Shift-drag a grid and check the preview
+  follows all copies before releasing the mouse.
+
+### Results on 2026-12-17
+
+On 0.8.8d build 633, the original placement code left mining, dumping and
+leveling in place and queued one of two disjoint 176-cell farms on both
+attempts. After the fix the New Haven check queued both farms and restored
+4,448 cells with zero skipped records, including the 352 farm cells. The four
+1,024-cell edits took 52 ms combined on that paused run. This measures
+the simulation edits without UI rendering or vehicle work.
+
+Two more paused runs through the game's command processor queued two
+independent farms covering 352 cells and a single 2×2 group covering 651
+cells. Both runs restored the 4,448 cells. These results cover queueing and
+painting. They do not measure pointer input or construction time.
+
+In a separate run, four adjacent plots from (128, 128) through (380, 380)
+at height 2 reported 4,096 distinct cells waiting for coverage after 53 ticks.
+The overlapping-tower fixture finished all 88 covered cells and restored both
+towers' dump rules. The short ramp fixture created access work for the new
+16-cell plot at height −3.

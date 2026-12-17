@@ -1,5 +1,17 @@
 v0.14.1 [unreleased]
 
+- Sync personal preferences, ore quality, Pathfinder tuning and new-world defaults through the Steam Cloud file shared with AFD and BDT. Keep diagnostics, performance limits and the sync switch local. Preserve current-world settings and entity overrides in the save.
+- Disable tab resets when all visible settings match their targets and dismiss pending confirmation when the last difference disappears.
+- Rename Batch size to Debris requests per frame. The setting controls manual debris removal while the game is running.
+- Place the compact Save as new world defaults button at the right end of the reset row in World settings.
+- Manual farmland painting and confirmed Farm Placement Assist footprints replace terrain and surface designations in the selected cells. Repainting at the same height preserves matching preparation work and queued farms. A height change cancels only placements that depend on the edited cells.
+- Remove the 256-cell cap from painting, farm previews, farm-only batches and loading. Match vanilla drag reach. Look up only the proposed footprint during hover and keep unchanged plots in the overlay when adding a new one.
+- Add a paused New Haven regression for replacing vanilla work, queuing two separate farms and a 2×2 drag group, and reloading large plots and pending placements from memory.
+- Remove the retired Farmland preparation panel's collapse setting, console command and per-tower state. Preserve the other panel choices when loading older settings and saves.
+- Verified with AutoHelpers `caf6de7` on 0.8.8d build 633. The release check now includes the Steam Cloud sources and the game's Steamworks assembly. All 13 Replay Lab fixture groups and 20 terrain replays passed in the offline suite (95.4 seconds of terrain replay).
+- All eight live scenarios passed without changed expectations. New Haven verified the reset controls, two independent farms, a 2×2 grid and a 4,448-cell reload. The deep and expansion tests completed at ticks 16,739,676 and 16,740,153. All 32 terrain measurements were level at −3.
+- Steam confirmed the shared preference upload. Reloading left the file unchanged. Verified second-device behavior in memory. All nine bundles cover the 282 translatable entries. The eight legacy notification IDs remain unchanged for compatibility.
+
 v0.14.0 [released]
 
 - Built from ATD `f5ed365` with AutoHelpers `c6b1b07`. All 12 shipping DLL fixture groups passed. The 18 ZIP entries match the build inputs. Verified CRC, paths, manifest, save compatibility flags, release notes, language keys and placeholders. Package SHA-256 `366097FFC999CA6683F3263DD9E74FDB35D1CC8E5982322F4FA9EA2EB36B55DF`.

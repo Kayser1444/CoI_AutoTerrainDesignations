@@ -721,11 +721,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",
-    "Размер пакета"
+    "Заявок на уборку за кадр"
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeTooltip",
-    "Количество разметок, размещаемых за один кадр корутины, пока игра не на паузе. Диапазон: от 1 до 200."
+    "Сколько заявок на уборку мусора добавляется в очередь за кадр во время игры (1–200). На паузе это ограничение не действует."
   ],
   [
     "AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel",
@@ -742,14 +742,6 @@
   [
     "AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip",
     "Будет ли панель состава руды свёрнута по умолчанию."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel",
-    "Панель подготовки полей для посевов свёрнута"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip",
-    "Будет ли панель подготовки полей для посевов свёрнута по умолчанию."
   ],
   [
     "AutoTerrainDesignations.SettingsExcavatorNotificationsLabel",
@@ -916,14 +908,6 @@
     "Здесь смогут забирать или доставлять грузы только назначенные грузовики (а также грузовики, назначенные участвующим шахтным вышкам)."
   ],
   [
-    "AutoTerrainDesignations.FarmingTitle",
-    "Подготовка полей для посевов"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingDescription",
-    "Автоматизирует подготовку и финальную засыпку плоских разметок выравнивания, чтобы их верхний слой стал плодородным."
-  ],
-  [
     "AutoTerrainDesignations.FarmlandTool",
     "Разметка сельхозугодий"
   ],
@@ -945,7 +929,7 @@
   ],
   [
     "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "Площадка фермы пересекается со зданием, конфликтует с разметкой сельхозугодий или превышает предел площади сельхозугодий."
+    "Площадка фермы пересекается со зданием или конфликтует с разметкой сельхозугодий."
   ],
   [
     "AutoTerrainDesignations.FarmlandSiteOccupied",
@@ -1134,5 +1118,13 @@
   [
     "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
     "Включает и переключает режим угловых разметок"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSync",
+    "Синхронизация через Steam Cloud"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSyncTip",
+    "Синхронизация личных настроек и параметров по умолчанию для новых миров между компьютерами. Настройки диагностики и ограничения производительности остаются на этом ПК. ATD, AFD и BDT используют один файл. При достижении лимита файлов Steam Cloud старое сохранение может остаться только на этом ПК. После повторного включения синхронизация начнётся при следующей загрузке мира."
   ]
 ]

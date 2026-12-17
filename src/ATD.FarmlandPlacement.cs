@@ -18,6 +18,7 @@ using Mafi.Core.Entities.Validators;
 using Mafi.Core.Input;
 using Mafi.Core.Prototypes;
 using Mafi.Core.Terrain;
+using Mafi.Core.Terrain.Designation;
 using Mafi.Localization;
 using Mafi.Unity.InputControl.Factory;
 using Mafi.Unity.Ui;
@@ -116,18 +117,16 @@ public static partial class AutoDepthDesignation
                 return false;
             footprint[origin] = height;
         }
-        return footprint.Count <= FarmlandIntentLimit;
+        return true;
     }
 
     private static bool CanApplyFarmFootprint(Dictionary<Tile2i, int> footprint)
     {
-        FarmlandIntent[] snapshot = System.Threading.Volatile.Read(ref s_farmlandSnapshot);
-        foreach (FarmlandIntent intent in snapshot)
-            if (footprint.TryGetValue(intent.Origin, out int height) && height != intent.Height)
+        var snapshot = System.Threading.Volatile.Read(ref s_farmlandSnapshot);
+        foreach (var cell in footprint)
+            if (snapshot.TryGetValue(cell.Key, out int height) && height != cell.Value)
                 return false;
-
-        int newCells = footprint.Count - snapshot.Count(cell => footprint.ContainsKey(cell.Origin));
-        return snapshot.Length + newCells <= FarmlandIntentLimit;
+        return true;
     }
 
     private static bool TryHandleFarmlandPlacementCommand(
@@ -166,28 +165,23 @@ public static partial class AutoDepthDesignation
             return true;
 
         runVanilla = false;
-        if (!CanApplyFarmFootprint(footprint) || FarmFootprintIsOccupied(footprint))
+        if (!CanApplyFarmFootprint(footprint) || FarmFootprintIsOccupied(footprint)
+            || s_desigManager is not { } manager || footprint.Any(cell =>
+                !manager.IsDesignationAllowed(new DesignationData(cell.Key, new HeightTilesI(cell.Value)), out _)))
         {
             cmd.SetResultError(AtdLocalization.FarmlandFootprintConflict.TranslatedString);
             return true;
         }
 
         foreach (var cell in footprint)
-        {
-            AllowFarmlandSupportNear(cell.Key);
-            RemoveFarmlandAccessRampAt(cell.Key);
-            RemoveFarmlandRimAt(cell.Key);
-            RemoveFarmlandShoulderAt(cell.Key);
-            s_farmlandIntent[cell.Key] = cell.Value;
-        }
+            PaintFarmlandCell(manager, cell.Key, cell.Value);
         var batch = new PlacementIntentBatch(cmd.ConfigData, cmd.ApplyConfiguration, new List<Tile2i>(footprint.Keys))
         {
             RequiredFarmland = footprint,
             BuildMiniZippers = cmd.BuildMiniZippers,
         };
         s_pendingFarmlandPlacements.Add(batch);
-        InvalidateFarmlandAccessPlan();
-        PublishFarmlandIntent();
+        FinishFarmlandIntentEdits();
         cmd.SetResultSuccess();
         LogDebug($"[ATD FarmPlacementAssist] Deferred farm placement for {footprint.Count} farmland cells.");
         return true;

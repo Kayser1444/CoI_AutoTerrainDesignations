@@ -144,7 +144,6 @@ public static string Tt(string text) => text;
         SetTerrainDesignationsPanelCollapsed(false);
         IncludeLandslides = true;
         SetOreCompositionPanelCollapsed(false);
-        SetFarmingPanelCollapsed(true);
         SetExcavatorCompletionNotificationsEnabled(true);
         SetRampNotificationsEnabled(true);
         SetAutoReleaseExcavatorsWhenIdle(false);
@@ -321,14 +320,6 @@ public static string Tt(string text) => text;
     public static void SetRampNotificationsEnabled(bool value)
     {
         RampNotificationsEnabled = value;
-    }
-
-    /// <summary>Default collapsed state for the Farming panel when a mine tower inspector is created.</summary>
-    public static bool FarmingPanelCollapsed { get; private set; } = true;
-
-    public static void SetFarmingPanelCollapsed(bool value)
-    {
-        FarmingPanelCollapsed = value;
     }
 
     /// <summary>Whether ATD automatically releases excavators from a tower when there are no pending excavation jobs.</summary>

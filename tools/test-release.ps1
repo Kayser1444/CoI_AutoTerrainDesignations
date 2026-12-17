@@ -34,12 +34,13 @@ function Get-CandidateHash {
         Get-ChildItem "$root/assets" -Recurse -File
         Get-ChildItem "$root/translations" -File -Filter *.json
         Get-ChildItem "$root/external/CoI_AutoHelpers/build" -File -Filter *.targets
-        foreach ($part in 'Logging','Persistence','InputControl','Runtime','Preferences','Settings','VanillaAttachments') {
+        foreach ($part in 'Logging','Persistence','InputControl','Runtime','Preferences','Settings','SteamCloud','VanillaAttachments') {
             Get-ChildItem "$root/external/CoI_AutoHelpers/src/CoI.AutoHelpers/$part" -Recurse -File -Filter *.cs
         }
         Get-ChildItem "$lab/*" -File -Include *.cs,*.csproj,*.csv,*.model,test-*.ps1
         Get-Item $controller,"$root/../CoI_KaysersWorkspace/tools/coi-game-readiness.ps1"
         Get-ChildItem $Managed -File -Filter 'Mafi*.dll'
+        Get-Item "$Managed/Facepunch.Steamworks.Win64.dll"
     )
     $lines = foreach ($file in $files | Sort-Object FullName) {
         "$([IO.Path]::GetRelativePath($root,$file.FullName)) $((Get-FileHash -LiteralPath $file.FullName).Hash)"

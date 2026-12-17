@@ -3,6 +3,25 @@
 See the [storage and load order](../dev/done/playerprefs-migration.md) and
 [settings guide](../player/mining-designations.md#settings-and-console-commands).
 
+## Steam Cloud and resets on 2026-12-17
+
+- The Debug builds of AutoHelpers, AFD, DesignerToolkit and ATD passed. All
+  12 ATD fixture groups passed, including a simulated second device using
+  the shared file format. It kept the saved world and tower overrides, used
+  the synced defaults and retained local limits. The AutoHelpers preference
+  contracts and 32 Steam Cloud checks passed.
+- In the Replay Lab build on 0.8.8d build 633, run `atd_settings_reset_test`
+  on a loaded world. The test constructs the Player controls and a Defaults
+  page with one toggle. It checks the initially disabled reset, enables it
+  with an in-memory edit, opens confirmation, then restores the target value.
+  The button disabled and the confirmation closed without a preference save.
+- With sync enabled, the Steam cache contained four ATD player preferences
+  and four new-world defaults. No local-only keys appeared. Both previous
+  DesignerToolkit records remained. Steam logged a successful upload of
+  the shared file. The next normal Debug launch left its hash and timestamp
+  unchanged. The second PC was simulated. Both English and Swedish trials
+  returned no translation errors. The English bundle was restored.
+
 ## Verified on 2026-12-16
 
 - Debug builds of ATD, AutoHelpers, AFD and DesignerToolkit passed.

@@ -3,13 +3,20 @@
 ## Paint farmland
 
 1. Research **Terrain Leveling** and open **Farmland designations** from the main toolbar or Mine Tower inspector. The default shortcut is **J**, except during track and lift placement.
-2. Drag to paint a flat plot. Use **+1** or **−1** to change the target height. The plot uses the first cell as the height reference while dragging.
+2. Drag to paint a flat plot. Use **+1** or **−1** to change the target height. The plot uses the first cell as the height reference while dragging. Painting replaces terrain and surface designations in the selected cells, even outside tower coverage.
 3. Make sure a Mine Tower covers the plot and has vehicles and access to farmable material. ATD coordinates excavation, vehicle access, edge work, and filling. By default, pending cells are clay-colored and ready cells are brown.
 4. Right-click or right-drag to clear farmland and terrain designations. **Shift-click Clear designations** in a tower clears farmland across its area.
 
-Farmland supports up to 256 painted designation cells (4×4 terrain tiles per cell). A plot can wait for tower coverage after painting.
+Each cell covers 4×4 terrain tiles. A drag has the same reach as vanilla terrain tools. Use additional drags to extend a plot or create more plots anywhere on the map. ATD has no world-wide farmland cell limit.
 
-Farm Placement Assist can paint a farm's footprint when you confirm placement on ground that needs work. It holds the farm until the site is ready. This also applies to batches containing only farms.
+## Place multiple farms
+
+When you confirm a farm on ground that needs work, Farm Placement Assist paints its footprint and replaces any terrain and surface designations there. Previewing a farm leaves existing work alone. Farms on ready ground place normally.
+
+- **Shift-click** to keep placing farms. Each click queues a separate site that can finish independently.
+- **Drag** to place a line or **Shift-drag** to fill a rectangular grid with the default shortcuts. ATD prepares the combined footprint and places the group once the whole site is ready. This also works for blueprints containing only farms.
+
+For tightly packed farms, use a single drag at one height. If two separate placements share a 4×4 farmland cell, the first one to build consumes that cell and cancels the other placement.
 
 When upgrading an older save, previous flat Leveling designations remain ordinary leveling work. Paint a Farmland designation wherever you want that terrain prepared for farming. Previously queued farm placements can still complete once their ground is ready.
 
@@ -32,19 +39,12 @@ When enabled, the selected vehicle class is automatically unassigned while none 
 - **Soft release** temporarily unassigns idle trucks so they can work anywhere and recalls them when excavation work returns.
 - Set the truck idle policy for this world on **This World**. Choose the policy for future worlds on **Defaults**.
 
-### Farmland preparation panel
-
-The panel starts collapsed. Turn off **Player → Farming panel collapsed** to
-start it expanded. ATD saves this preference locally. A tower’s saved panel
-state takes precedence.
-
 ## Console commands
 
 Open the in-game developer console (default: **F8** or **~**) to run these.
 
 | Command | What it does |
 |---|---|
-| `atd_set_farming_panel_collapsed true\|false` | Sets whether the **Farmland preparation** panel starts collapsed by default. Run `atd_save_settings` to keep the change. |
 | `atd_farming_analyze_origin x y` | Prints the read-only farming analysis for the designation at tile (x, y). Coordinates snap to the 4×4 designation origin. Useful for checking why a tile is `Blocked` or `NeedsPreparation`. |
 | `atd_farming_dump_all` | Prints full session state and terrain analysis for every mine tower. Useful for a broad overview of what all towers are doing. |
 

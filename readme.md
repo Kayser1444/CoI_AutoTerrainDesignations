@@ -17,7 +17,7 @@ Kayser’s Automatic Terrain Designations is a quality-of-life mod for Captain o
 - Open **Tower settings** with the gears beside **Create Designations** to change scanner limits, idle behavior and hazard visibility. Find **Dumping priority** above the dumpable products.
 - Set **Mining Priority** on tower level
 - **Ore Sorting Plant** — Drag a product to another output port to move it. Hold **Ctrl** when dropping to copy it. Route output to compatible storages and Mine Towers, set export priority, and assign trucks.
-- **Mod Settings** — Use **Player** for personal preferences, **Defaults** for future worlds and **This World** for the current save. See the [settings guide](docs/player/mining-designations.md#settings-and-console-commands) for resets and upgrades.
+- **Mod Settings** — Steam Cloud can sync your personal settings and new-world defaults across PCs. Manage sync under **Player**. **This World** stays with the current save. See the [settings guide](docs/player/mining-designations.md#settings-and-console-commands) for local settings, resets and upgrades.
 - **Corner Designations** for manual placement
 - **Farmland designations** and **Farm Placement Assist** prepare plots and farm footprints with farmable soil
 

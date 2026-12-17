@@ -178,6 +178,8 @@ Choose **Idle excavator behavior** and **Idle truck behavior** separately in the
 
 Request removal of reachable debris in the tower area without spending Unity on Quick remove. ATD temporarily works around conflicting terrain designations and restores them after cleanup. Ctrl-click also includes debris that is not currently reachable.
 
+**Player → Debris requests per frame** controls how many requests ATD queues before waiting for the next frame. The default is 30. Pausing the game removes this delay.
+
 ### 📐 Corner designations
 
 ![image.png](/content-images/111cee97faf31168bf46bb5daf4b83e39f5fc49b1a67f55fe935e594840aa306/image.png)*Outer, inner, and planar corner tools integrated into the terrain-designation toolbar.*
@@ -198,7 +200,9 @@ Research **Terrain Leveling**, then open **Farmland designations** from the main
 
 A Mine Tower covering the plot prepares the ground, clears unsuitable material, and brings in farmable soil. For deep plots, the crew can dig an access ramp, fill the rim and finish leveling the soil before the plot is marked ready. Pending tiles appear light clay and turn brown when ready.
 
-**Farm Placement Assist** can mark the footprint of a Farm (family) and hold construction until the ground is ready.
+Painting farmland replaces existing terrain and surface designations in the selected cells. Each drag reaches as far as the vanilla terrain tools. Use additional drags to extend a plot or start new ones anywhere on the map.
+
+**Farm Placement Assist** marks the footprint when you confirm a farm on ground that needs work. Previewing leaves existing designations alone. **Shift-click** to queue independent farms or **Shift-drag** to fill a grid. For tightly packed farms, use one drag at a common height so ATD can prepare shared cells and place the group together.
 
 > When upgrading from an earlier version, ordinary Leveling designations stay as leveling work. Paint a Farmland designation or use Farm Placement Assist to prepare the ground for farming.
 
@@ -206,12 +210,12 @@ A Mine Tower covering the plot prepares the ground, clears unsuitable material, 
 
 Open **Mod Settings → Auto Terrain Designations** to choose which settings follow you between worlds.
 
-- **Player** remembers your panel layout, notifications, landslide estimates and other personal preferences on this device.
+- **Player** remembers your panel layout, notifications and landslide estimates. **Sync via Steam Cloud** is on by default for personal settings and new-world defaults. Diagnostics, performance limits and the sync switch stay on this PC.
 - **Defaults** sets the rules and tower defaults for future worlds.
 - **This World** changes the current save. **Use for new worlds** copies these rules and tower defaults to **Defaults**. Free excavation stays specific to each world.
 - **Ore quality** and **Pathfinder** let you tune thresholds, search limits and route costs across worlds.
 
-Use the arrow to reset one setting. Resetting a whole tab asks for confirmation. **Restore new-world defaults** applies your saved defaults to this world. ATD imports your previous settings when you upgrade.
+Use the arrow to reset one setting. The tab reset button becomes available when a setting differs from its default and asks for confirmation. **Restore new-world defaults** applies your saved defaults to this world. ATD imports your previous settings when you upgrade.
 
 **World and tower options**
 

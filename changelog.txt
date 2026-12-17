@@ -1,3 +1,12 @@
+v0.14.1 | 2026-12-17
+
+* **Sync via Steam Cloud** is on by default for personal settings and new-world defaults. Turn it off under **Player** for this PC. Diagnostics and performance limits stay local, and each save keeps its world and tower settings
+* Fixed: Painting farmland or confirming a farm that needs ground preparation now replaces existing terrain and surface designations in its footprint. Previewing a farm leaves existing work alone
+* Fixed: The 256-cell farmland limit could block a second farm. Queue separate farms with **Shift-click** or prepare a whole grid with **Shift-drag**. The farmland brush now has the same reach per drag as vanilla terrain tools
+* Fixed: Tab reset buttons now disable when all settings match their defaults. **This World** compares against your saved new-world defaults
+* Moved **Use for new worlds** beside the reset button and removed the obsolete Farmland preparation panel setting
+* Renamed **Batch size** to **Debris requests per frame** to clarify that it controls **Remove Debris** while the game is running
+
 v0.14.0 | 2026-12-17
 
 * Drag a product between output ports on the same **Ore Sorting Plant** to move it. Hold **Ctrl** when dropping to copy it and keep the original assignment

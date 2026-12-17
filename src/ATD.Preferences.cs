@@ -31,6 +31,8 @@ public static partial class AutoDepthDesignation
         internal readonly object Factory;
         internal object Preferred;
         internal bool World => Group == PreferenceGroup.World;
+        internal bool CanReset(bool defaults) =>
+            !Equals(defaults ? Preferred : Current(), World && !defaults ? Preferred : Factory);
 
         internal Preference(string key, PreferenceGroup group, Func<object> read,
             Action<object> apply, Func<object, bool> valid)
@@ -44,7 +46,17 @@ public static partial class AutoDepthDesignation
         }
     }
 
+    // Logging and performance budgets are specific to the machine running the game.
+    private static readonly string[] s_localOnlyPreferences =
+    {
+        "diagnosticLevel", "batchSize", "accessMaxVisitedNodes", "accessSearchTimeoutSeconds",
+        "accessSearchFrameBudgetMs", "accessSnapshotMemoryCeilingMiB", "accessManagerAutomatedFrameBudgetMs",
+        "accessManagerInteractiveFrameBudgetMs", "accessManagerPausedMaxFrameBudgetMs",
+    };
+
     private static PreferenceStore s_preferences = null!;
+    internal static bool CloudEnabled => s_preferences.CloudEnabled;
+    internal static void SetCloudEnabled(bool enabled) => s_preferences.SetCloudEnabled(enabled);
     private static Dictionary<string, Preference> s_fields = new();
     internal static Preference Field(string key) => s_fields[key];
     internal static IEnumerable<Preference> Fields(PreferenceGroup group) =>
@@ -82,7 +94,6 @@ public static partial class AutoDepthDesignation
         Add(player, "oreCompositionPanelCollapsed", () => Mod.OreCompositionPanelCollapsed, Mod.SetOreCompositionPanelCollapsed);
         Add(player, "excavatorCompletionNotifications", () => Mod.ExcavatorCompletionNotificationsEnabled, Mod.SetExcavatorCompletionNotificationsEnabled);
         Add(player, "rampNotificationsEnabled", () => Mod.RampNotificationsEnabled, Mod.SetRampNotificationsEnabled);
-        Add(player, "farmingPanelCollapsed", () => Mod.FarmingPanelCollapsed, Mod.SetFarmingPanelCollapsed);
         Add(player, "cursorOverlayEnabled", () => ShowCursorOverlay, v => ShowCursorOverlay = v);
         Add(player, "experimentalAccessSearchOverlayEnabled", () => ShowExperimentalAccessSearchOverlay, v => ShowExperimentalAccessSearchOverlay = v);
         Add(player, "experimentalAccessPotentialOverlayEnabled", () => ShowExperimentalAccessPotentialOverlay, v => ShowExperimentalAccessPotentialOverlay = v);
@@ -186,6 +197,7 @@ public static partial class AutoDepthDesignation
         s_fields = DefinePreferences();
         try
         {
+            SteamPreferences.Attach(store, s_localOnlyPreferences);
             LoadPreferences(store, path);
         }
         catch (UnityEngine.PlayerPrefsException ex)

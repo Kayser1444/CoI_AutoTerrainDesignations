@@ -41,19 +41,21 @@ or a rewrite of the sorter, allocation or farmland formats.
 
 The revision 7 writer emitted 60 scalar settings and four arrays of five
 entries under `purityLevels`. Two scalars are compatibility inputs. The
-[preference registry](../../../src/ATD.Preferences.cs) has 55 personal keys
-and 23 new-world keys. Comments, `settingsVersion` and
+[preference registry](../../../src/ATD.Preferences.cs) has 54 personal keys
+and 23 new-world keys. A valid legacy `farmingPanelCollapsed` flag is ignored.
+Comments, `settingsVersion` and
 `settingsDefaultsRevision` are metadata.
 
 | Destination | Legacy fields |
 | --- | --- |
 | Player, diagnostics and appearance | `diagnosticLevel`, `farmlandColor`, `readyFarmlandColor`, `includeLandslides` |
-| Player, initial panel state | `terrainDesignationsPanelCollapsed`, `oreCompositionPanelCollapsed`, `farmingPanelCollapsed` |
+| Player, initial panel state | `terrainDesignationsPanelCollapsed`, `oreCompositionPanelCollapsed` |
 | Player, notifications and debug overlays | `excavatorCompletionNotifications`, `rampNotificationsEnabled`, `cursorOverlayEnabled`, `experimentalAccessSearchOverlayEnabled`, `experimentalAccessPotentialOverlayEnabled`, `accessClusterOverlayEnabled` |
 | New-world defaults for towers | `maxSlopeHeightDiff`, `vehicleClearance`, `maxLayersToExcavate`, `maxDepthToDigTo`, `orePurityLevel`, `excavatorIdlePolicy`, `truckIdlePolicy` |
 | New-world defaults for existing world rules | `dumpingPriority`, `accessAvoidOcean`, `accessAvoidBuildings`, `useWorkerThread`, `experimentalHybridAccess`, `globalPathfinder`, `reduceOversizedAreas`, `filterOreSpikes`, `allowRampsOutsideTowerAreas`, `accessHarvestDisruptedTrees`, `accessAllowDigToRemoveDebris`, `accessQuickRemoveDebrisPolicy` |
 | New-world defaults for terrain disturbance | `miningHazardOverlayEnabled`, `dumpingHazardOverlayEnabled`, `hazardFenceEnabled`, `miningHazardFencePreviewEnabled` |
-| Player, global planning controls | `batchSize`, `bottomFlatteningEnabled`, `bottomFlatteningStrength`, `suppressLegacyAccessRamps` |
+| Player, global planning controls | `bottomFlatteningEnabled`, `bottomFlatteningStrength`, `suppressLegacyAccessRamps` |
+| Player, local debris requests per frame | `batchSize` |
 | Player, global pathfinder costs and geometry | `accessLandscapingCostDistanceScale`, `accessPropCleanupLandscapingCost`, `accessLandslideRunPerHeight`, `accessGeneratedVFixedCost`, `accessDirectWorkWeight`, `accessSideRayWeight`, `accessRaySlopeConservatism`, `accessRayEndBuffer`, `accessCandidateRayMaxDistance`, `accessRayMaxCost`, `accessRayUnresolvedPenalty` |
 | Player, local resource limits | `accessMaxVisitedNodes`, `accessSearchTimeoutSeconds`, `accessSearchFrameBudgetMs`, `accessSnapshotMemoryCeilingMiB`, `accessManagerAutomatedFrameBudgetMs`, `accessManagerInteractiveFrameBudgetMs`, `accessManagerPausedMaxFrameBudgetMs` |
 | Compatibility inputs only | `rampWidth` supplies the old mode if `vehicleClearance` is absent. Derive `minCorridorClearance` from the mode. |
@@ -62,7 +64,7 @@ and 23 new-world keys. Comments, `settingsVersion` and
 Retaining global tuning means that changing a threshold or search weight can
 affect future plans in existing worlds. The selected ore quality level belongs
 to the tower. The thresholds that define each level remain shared. Keep
-resource limits local if cross-device sync is added later. Free excavation
+resource limits local across devices. Free excavation
 (`defaultMineEnabled`) already belongs to the world and has no legacy global
 key. Preserve its existing missing-field behavior.
 
@@ -104,8 +106,20 @@ keys. See the [player guide](../../player/mining-designations.md#settings-and-co
 for the five tabs and console commands. PlayerPrefs access stays on the
 Unity thread. Search workers consume the existing planning inputs.
 
-Steam Cloud integration is a separate experiment. This implementation uses
-local PlayerPrefs.
+## Steam Cloud
+
+ATD imports AutoHelpers' `CoI.SteamCloud.targets` and attaches the store on
+the Unity thread before importing settings. The 45 eligible personal keys
+and 23 new-world defaults share `coi-autohelpers-preferences-v1.json` with
+AFD and BDT. The nine local exceptions are diagnostics, the debris request
+rate and the seven Pathfinder resource limits. The per-device switch is
+outside the registry and tab resets. Save records and migration receipts
+never participate in sync.
+
+AutoHelpers compares timestamps per key and represents resets explicitly.
+Previously unstamped preferences seed missing entries. A valid existing
+cloud entry takes precedence on first sync. Local edits made offline or
+with sync off can merge on the next enabled world load.
 
 ## Verification
 

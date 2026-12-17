@@ -285,12 +285,11 @@ origins and has no persisted batch, tower, cohort, or execution identity. One
 drag may cross several preparation cohorts and unmanaged space; each origin is
 classified from current servicing relationships after the edit is applied.
 
-Existing vanilla work does not prevent painting intent. If the live
-designation at an origin exactly matches the materialized role ATD currently
-needs, ATD may adopt it and persist a structural ownership record. If it does
-not match, ATD leaves it untouched and the intent remains blocked until that
-designation disappears or becomes compatible. Declarative placement therefore
-succeeds without granting permission to overwrite unrelated player work.
+Explicit painting and confirmed Farm Placement Assist footprints replace
+vanilla terrain and surface designations at the selected origins. Repainting
+the same height keeps matching owned work. This replacement happens once
+when the player commits the edit. The automation and load reconciliation
+rules below still protect unrelated work placed later.
 
 While any unmanaged farmland intent exists, ATD should show one continuous
 warning notification with player-facing text equivalent to **"Farmland

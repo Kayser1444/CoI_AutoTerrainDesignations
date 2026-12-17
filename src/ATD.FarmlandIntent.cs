@@ -23,7 +23,6 @@ namespace AutoTerrainDesignations;
 public static partial class AutoDepthDesignation
 {
     internal const string FarmlandIntentConfigKey = "atdFarmlandIntent";
-    private const int FarmlandIntentLimit = 256;
     // Leave room for the preparation floor and the outer edge of its shoulder.
     private static readonly int s_minFarmlandTarget = HeightTilesF.MinValue.TilesHeightCeiled.Value + 2;
     private static readonly int s_maxFarmlandTarget = HeightTilesF.MaxValue.TilesHeightFloored.Value;
@@ -63,7 +62,7 @@ public static partial class AutoDepthDesignation
     private static readonly ConcurrentQueue<FarmlandEdit> s_farmlandEdits = new();
     private static readonly Dictionary<Tile2i, int> s_farmlandIntent = new();
     private static readonly Dictionary<Tile2i, FarmlandWork> s_farmlandWork = new();
-    private static FarmlandIntent[] s_farmlandSnapshot = Array.Empty<FarmlandIntent>();
+    private static Dictionary<Tile2i, int> s_farmlandSnapshot = new();
     private static Dictionary<Tile2i, int> s_readyFarmlandSnapshot = new();
     private static TerrainOccupancyManager? s_farmlandOccupancy;
     private static readonly Dictionary<MineTower, LooseProductProto[]> s_farmlandOriginalDumpRules = new();
@@ -96,7 +95,6 @@ public static partial class AutoDepthDesignation
                     || !TryGetInt(cell, "x", out int x) || !TryGetInt(cell, "y", out int y)
                     || !TryGetInt(cell, "height", out int height)
                     || !IsFarmlandOriginValid(new Tile2i(x, y)) || !IsFarmlandHeightRepresentable(height)
-                    || s_farmlandIntent.Count >= FarmlandIntentLimit
                     || s_farmlandIntent.ContainsKey(new Tile2i(x, y)))
                 {
                     skipped++;
@@ -195,9 +193,8 @@ public static partial class AutoDepthDesignation
             return "Enable farmland intent with atd_farmland_intent_enable first.";
         var start = new Tile2i(x, y);
         var end = new Tile2i(endX, endY);
-        if (!IsFarmlandOriginValid(start) || !IsFarmlandOriginValid(end)
-            || FarmlandRectangleSize(start, end) > FarmlandIntentLimit)
-            return $"Use 4×4-aligned origins on the map and at most {FarmlandIntentLimit} intent cells.";
+        if (!IsFarmlandOriginValid(start) || !IsFarmlandOriginValid(end))
+            return "Use 4×4-aligned origins on the map.";
         if (height.HasValue && !IsFarmlandHeightRepresentable(height.Value))
             return "The target is outside the game's representable terrain heights.";
         s_farmlandEdits.Enqueue(new FarmlandEdit(start, end, height));
@@ -206,9 +203,6 @@ public static partial class AutoDepthDesignation
 
     private static bool IsFarmlandHeightRepresentable(int height) =>
         height >= s_minFarmlandTarget && height <= s_maxFarmlandTarget;
-
-    private static int FarmlandRectangleSize(Tile2i start, Tile2i end) =>
-        (Math.Abs(start.X - end.X) / 4 + 1) * (Math.Abs(start.Y - end.Y) / 4 + 1);
 
     private static IEnumerable<Tile2i> FarmlandRectangle(Tile2i start, Tile2i end)
     {
@@ -224,34 +218,44 @@ public static partial class AutoDepthDesignation
 
         while (s_farmlandEdits.TryDequeue(out FarmlandEdit edit))
         {
-            var rectangle = FarmlandRectangle(edit.Start, edit.End);
-            if (edit.Height.HasValue && s_farmlandIntent.Count + rectangle.Count(cell => !s_farmlandIntent.ContainsKey(cell)) > FarmlandIntentLimit)
+            foreach (Tile2i origin in FarmlandRectangle(edit.Start, edit.End))
             {
-                Log.Warning("[ATD Farmland Intent] Paint rejected because the 256-cell farmland limit would be exceeded.");
-                continue;
-            }
-            foreach (Tile2i origin in rectangle)
-            {
-                if (s_farmlandIntent.TryGetValue(origin, out int formerHeight))
+                if (edit.Height is int height)
                 {
-                    if (formerHeight == edit.Height)
-                        continue;
+                    if (s_desigManager is { } manager && manager.IsDesignationAllowed(
+                        new DesignationData(origin, new HeightTilesI(height)), out _))
+                        PaintFarmlandCell(manager, origin, height);
+                }
+                else if (s_farmlandIntent.TryGetValue(origin, out int formerHeight))
+                {
                     CancelFarmlandPlacementsAt(origin);
                     RemoveOwnedFarmlandWork(origin, formerHeight);
-                }
-                if (edit.Height.HasValue)
-                {
-                    AllowFarmlandSupportNear(origin);
-                    RemoveFarmlandAccessRampAt(origin);
-                    RemoveFarmlandRimAt(origin);
-                    RemoveFarmlandShoulderAt(origin);
-                    s_farmlandIntent[origin] = edit.Height.Value;
-                }
-                else
                     s_farmlandIntent.Remove(origin);
+                }
             }
         }
         FinishFarmlandIntentEdits();
+    }
+
+    // Only an explicit paint can displace other work. Match vanilla's replacement
+    // at this origin even when no tower is ready to materialize the new work.
+    private static void PaintFarmlandCell(TerrainDesignationsManager manager, Tile2i origin, int height)
+    {
+        if (s_farmlandIntent.TryGetValue(origin, out int previous))
+        {
+            if (previous != height)
+                CancelFarmlandPlacementsAt(origin);
+            else if (s_farmlandWork.TryGetValue(origin, out var role) && OwnedFarmlandWorkMatches(origin, height, role))
+                return;
+        }
+        AllowFarmlandSupportNear(origin);
+        RemoveFarmlandAccessRampAt(origin);
+        RemoveFarmlandRimAt(origin);
+        RemoveFarmlandShoulderAt(origin);
+        s_farmlandWork.Remove(origin);
+        manager.RemoveDesignation(origin);
+        manager.m_surfaceDesignationsManager.Value.RemoveDesignation(origin);
+        s_farmlandIntent[origin] = height;
     }
 
     private static void FinishFarmlandIntentEdits()
@@ -264,12 +268,12 @@ public static partial class AutoDepthDesignation
 
     private static void PublishFarmlandIntent()
     {
-        var snapshot = s_farmlandIntent.Select(cell => new FarmlandIntent(cell.Key, cell.Value)).ToArray();
+        var snapshot = new Dictionary<Tile2i, int>(s_farmlandIntent);
         var ready = new Dictionary<Tile2i, int>();
         if (s_desigManager is { } manager)
             foreach (var cell in snapshot)
-                if (IsFarmlandReady(cell.Origin, cell.Height, manager))
-                    ready.Add(cell.Origin, cell.Height);
+                if (IsFarmlandReady(cell.Key, cell.Value, manager))
+                    ready.Add(cell.Key, cell.Value);
         Volatile.Write(ref s_readyFarmlandSnapshot, ready);
         Volatile.Write(ref s_farmlandSnapshot, snapshot);
     }
@@ -341,14 +345,14 @@ public static partial class AutoDepthDesignation
         var status = new StringBuilder();
         foreach (var tower in towers)
         {
-            var covered = cells.Where(cell => CoversFarmlandOrigin(tower, cell.Origin)).ToArray();
+            int covered = cells.Keys.Count(origin => CoversFarmlandOrigin(tower, origin));
             var work = tower.ManagedDesignations.Where(designation => s_farmlandWork.ContainsKey(designation.OriginTileCoord)).ToArray();
             string roles = string.Join(", ", work.GroupBy(designation => s_farmlandWork[designation.OriginTileCoord])
                 .OrderBy(group => group.Key).Select(group => $"{group.Key}={group.Count()}"));
             string products = string.Join(",", tower.DumpableProducts.Select(product => product.Id).OrderBy(id => id.Value));
             string shared = string.Join(" ", work.Where(designation => towers.Any(other => other != tower
                 && other.ManagedDesignations.Contains(designation))).Select(designation => designation.OriginTileCoord));
-            status.AppendLine($"Tower {tower.Id}: enabled={tower.IsEnabled}, intent={covered.Length}, work=[{roles}], shared=[{shared}], soilOnly={s_farmlandOriginalDumpRules.ContainsKey(tower)}, dump=[{products}]");
+            status.AppendLine($"Tower {tower.Id}: enabled={tower.IsEnabled}, intent={covered}, work=[{roles}], shared=[{shared}], soilOnly={s_farmlandOriginalDumpRules.ContainsKey(tower)}, dump=[{products}]");
         }
         return status.ToString().TrimEnd();
     }
@@ -409,14 +413,15 @@ public static partial class AutoDepthDesignation
 
         var towers = GetFarmlandTowers();
         var cells = Volatile.Read(ref s_farmlandSnapshot);
-        var coverage = cells.ToDictionary(cell => cell.Origin,
-            cell => towers.Where(tower => CoversFarmlandOrigin(tower, cell.Origin)).ToArray());
+        var coverage = cells.Keys.ToDictionary(origin => origin,
+            origin => towers.Where(tower => CoversFarmlandOrigin(tower, origin)).ToArray());
         var towerCohorts = GroupFarmlandByCoverage(coverage);
         var rampPlots = FindFarmlandWithPreparationAccess();
         var status = new StringBuilder();
         var ready = new Dictionary<Tile2i, int>();
-        foreach (FarmlandIntent cell in cells)
+        foreach (var pair in cells)
         {
+            var cell = new FarmlandIntent(pair.Key, pair.Value);
             var live = s_desigManager.GetDesignationAt(cell.Origin);
             if (s_farmlandWork.TryGetValue(cell.Origin, out var role)
                 && !OwnedFarmlandWorkMatches(cell.Origin, cell.Height, role))

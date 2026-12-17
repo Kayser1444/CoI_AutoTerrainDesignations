@@ -144,8 +144,6 @@ namespace AutoTerrainDesignations
                 allEntityIds.Add(pair.Key);
             foreach (var pair in s_orePanelCollapsedByEntityId)
                 allEntityIds.Add(pair.Key);
-            foreach (var pair in s_farmingPanelCollapsedByEntityId)
-                allEntityIds.Add(pair.Key);
             foreach (var pair in s_generatedDesignationOriginsByTowerEntityId)
                 if (pair.Value.Count > 0) allEntityIds.Add(pair.Key);
             foreach (var pair in s_generatedHarvestTreePositionsByTowerEntityId)
@@ -163,14 +161,13 @@ namespace AutoTerrainDesignations
                 bool hasPriority = s_excavatorPriorityByTowerEntityId.TryGetValue(entityId, out LooseProductProto priority);
                 bool hasTerrainCollapsed = s_terrainPanelCollapsedByEntityId.TryGetValue(entityId, out bool terrainCollapsed);
                 bool hasOreCollapsed = s_orePanelCollapsedByEntityId.TryGetValue(entityId, out bool oreCollapsed);
-                bool hasFarmingCollapsed = s_farmingPanelCollapsedByEntityId.TryGetValue(entityId, out bool farmingCollapsed);
                 bool hasGeneratedOrigins = s_generatedDesignationOriginsByTowerEntityId.TryGetValue(entityId, out System.Collections.Generic.HashSet<Tile2i> generatedOrigins)
                     && generatedOrigins.Count > 0;
                 bool hasGeneratedHarvestTrees = s_generatedHarvestTreePositionsByTowerEntityId.TryGetValue(entityId, out System.Collections.Generic.HashSet<Tile2i> generatedHarvestTrees)
                     && generatedHarvestTrees.Count > 0;
 
                 // Skip towers with no non-default state to persist.
-                if ((!hasSettings || settings.MatchesWorldDefaults()) && !hasOre && (!hasPriority || priority == null) && !hasTerrainCollapsed && !hasOreCollapsed && !hasFarmingCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees)
+                if ((!hasSettings || settings.MatchesWorldDefaults()) && !hasOre && (!hasPriority || priority == null) && !hasTerrainCollapsed && !hasOreCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees)
                 {
                     continue;
                 }
@@ -233,12 +230,6 @@ namespace AutoTerrainDesignations
                 {
                     sb.Append(",\"orePanelCollapsed\":");
                     AppendJsonBool(sb, oreCollapsed);
-                }
-
-                if (hasFarmingCollapsed)
-                {
-                    sb.Append(",\"farmingPanelCollapsed\":");
-                    AppendJsonBool(sb, farmingCollapsed);
                 }
 
                 if (hasGeneratedOrigins)
@@ -350,7 +341,6 @@ namespace AutoTerrainDesignations
             s_excavatorPriorityByTowerEntityId.Clear();
             s_terrainPanelCollapsedByEntityId.Clear();
             s_orePanelCollapsedByEntityId.Clear();
-            s_farmingPanelCollapsedByEntityId.Clear();
             s_generatedDesignationOriginsByTowerEntityId.Clear();
             s_generatedAccesswayOriginsByTowerEntityId.Clear();
             s_generatedHarvestTreePositionsByTowerEntityId.Clear();
@@ -434,8 +424,6 @@ namespace AutoTerrainDesignations
                     s_terrainPanelCollapsedByEntityId[entityId] = terrainPanelCollapsed;
                 if (TryGetBool(entry, "orePanelCollapsed", out bool orePanelCollapsed))
                     s_orePanelCollapsedByEntityId[entityId] = orePanelCollapsed;
-                if (TryGetBool(entry, "farmingPanelCollapsed", out bool farmingPanelCollapsed))
-                    s_farmingPanelCollapsedByEntityId[entityId] = farmingPanelCollapsed;
                 RestoreTileOrigins(entry, "generatedDesignationOrigins", entityId);
                 RestoreTileOrigins(entry, "generatedHarvestTreePositions", entityId,
                     s_generatedHarvestTreePositionsByTowerEntityId);

@@ -293,8 +293,6 @@ namespace AutoTerrainDesignations
             new Dictionary<EntityId, bool>();
         private static readonly Dictionary<EntityId, bool> s_orePanelCollapsedByEntityId =
             new Dictionary<EntityId, bool>();
-        private static readonly Dictionary<EntityId, bool> s_farmingPanelCollapsedByEntityId =
-            new Dictionary<EntityId, bool>();
         private static readonly Dictionary<EntityId, HashSet<Tile2i>> s_generatedAccesswayOriginsByTowerEntityId =
             new Dictionary<EntityId, HashSet<Tile2i>>();
         private static readonly Dictionary<EntityId, HashSet<Tile2i>> s_generatedDesignationOriginsByTowerEntityId =
@@ -1127,27 +1125,14 @@ namespace AutoTerrainDesignations
                 s_orePanelCollapsedByEntityId[id] = collapsed;
         }
 
-        internal static bool GetTowerFarmingPanelCollapsed(IAreaManagingTower tower)
-        {
-            if (TryGetTowerEntityId(tower, out EntityId id) && s_farmingPanelCollapsedByEntityId.TryGetValue(id, out bool v)) return v;
-            return AutoTerrainDesignationsMod.FarmingPanelCollapsed;
-        }
-
-        internal static void SetTowerFarmingPanelCollapsed(IAreaManagingTower tower, bool collapsed)
-        {
-            if (TryGetTowerEntityId(tower, out EntityId id))
-                s_farmingPanelCollapsedByEntityId[id] = collapsed;
-        }
-
         internal static string FormatPanelStateDebug()
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("[ATD] Panel collapsed dict contents:");
-            sb.AppendLine($"  Globals: terrain={AutoTerrainDesignationsMod.TerrainDesignationsPanelCollapsed}, ore={AutoTerrainDesignationsMod.OreCompositionPanelCollapsed}, farming={AutoTerrainDesignationsMod.FarmingPanelCollapsed}");
+            sb.AppendLine($"  Globals: terrain={AutoTerrainDesignationsMod.TerrainDesignationsPanelCollapsed}, ore={AutoTerrainDesignationsMod.OreCompositionPanelCollapsed}");
             var allIds = new System.Collections.Generic.HashSet<EntityId>();
             foreach (var p in s_terrainPanelCollapsedByEntityId) allIds.Add(p.Key);
             foreach (var p in s_orePanelCollapsedByEntityId) allIds.Add(p.Key);
-            foreach (var p in s_farmingPanelCollapsedByEntityId) allIds.Add(p.Key);
             if (allIds.Count == 0)
             {
                 sb.Append("  (no per-tower panel state stored)");
@@ -1158,8 +1143,7 @@ namespace AutoTerrainDesignations
                 {
                     string t = s_terrainPanelCollapsedByEntityId.TryGetValue(id, out bool tv) ? tv.ToString() : "-";
                     string o = s_orePanelCollapsedByEntityId.TryGetValue(id, out bool ov) ? ov.ToString() : "-";
-                    string f = s_farmingPanelCollapsedByEntityId.TryGetValue(id, out bool fv) ? fv.ToString() : "-";
-                    sb.AppendLine($"  entityId={id.Value}: terrain={t}, ore={o}, farming={f}");
+                    sb.AppendLine($"  entityId={id.Value}: terrain={t}, ore={o}");
                 }
             }
             return sb.ToString();
@@ -1273,7 +1257,6 @@ namespace AutoTerrainDesignations
             s_excavatorPriorityByTowerEntityId.Clear();
             s_terrainPanelCollapsedByEntityId.Clear();
             s_orePanelCollapsedByEntityId.Clear();
-            s_farmingPanelCollapsedByEntityId.Clear();
             s_generatedDesignationOriginsByTowerEntityId.Clear();
             s_generatedAccesswayOriginsByTowerEntityId.Clear();
             s_generatedHarvestTreePositionsByTowerEntityId.Clear();

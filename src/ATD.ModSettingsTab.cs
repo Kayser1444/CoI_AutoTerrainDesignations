@@ -154,8 +154,7 @@ namespace AutoTerrainDesignations
                 var fields = keys.Select(AutoDepthDesignation.Field).ToArray();
                 m_visibleFields.UnionWith(fields);
                 PreferenceUi.AddReset(row,
-                    () => fields.Any(f => !Equals(m_defaults ? f.Preferred : f.Current(),
-                        f.World && !m_defaults ? f.Preferred : f.Factory)),
+                    () => fields.Any(f => f.CanReset(m_defaults)),
                     () => (m_group == PreferenceGroup.World && !m_defaults
                         ? AtdLocalization.SettingsRestoreDefaults : AtdLocalization.SettingsFactoryReset).AsFormatted,
                     () => Reset(fields));
@@ -191,30 +190,79 @@ namespace AutoTerrainDesignations
             internal UiComponent Finish()
             {
                 bool world = m_group == PreferenceGroup.World && !m_defaults;
+                var reset = PreferenceUi.ConfirmReset(
+                    (world ? AtdLocalization.SettingsRestoreDefaults : AtdLocalization.SettingsResetGroup).AsFormatted,
+                    AtdLocalization.SettingsConfirmReset.AsFormatted, AtdLocalization.SettingsCancelReset.AsFormatted,
+                    () => Reset(m_visibleFields), () => m_visibleFields.Any(f => f.CanReset(m_defaults)));
                 if (world)
                 {
-                    Content.Add(new ButtonText(Button.Primary, AtdLocalization.SettingsSaveAsGlobal.AsFormatted, () =>
+                    var actions = new Row(2.pt()).AlignItemsCenter().JustifyItemsSpaceBetween();
+                    actions.Add(reset.NoShrink());
+                    actions.Add(new ButtonText(Button.Primary, AtdLocalization.SettingsSaveAsGlobal.AsFormatted, () =>
                     {
                         bool saved = AutoDepthDesignation.SaveCurrentPreferences(m_visibleFields);
                         if (saved) ++s_defaultsRevision;
                         m_status.Value((saved ? AtdLocalization.SettingsSavedToFile : AtdLocalization.SettingsSaveFailed).AsFormatted);
-                    }).Tooltip(AtdLocalization.SettingsSaveAsGlobalTooltip.AsFormatted));
+                    }).Tooltip(AtdLocalization.SettingsSaveAsGlobalTooltip.AsFormatted)
+                        .Compact().FlexShrink(1f).TextOverflow(TextOverflow.Wrap));
+                    Content.Add(actions);
+                    Content.Add(m_status.AlignSelfEnd());
                 }
-                Content.Add(m_status);
-                Content.Add(PreferenceUi.ConfirmReset(
-                    (world ? AtdLocalization.SettingsRestoreDefaults : AtdLocalization.SettingsResetGroup).AsFormatted,
-                    AtdLocalization.SettingsConfirmReset.AsFormatted, AtdLocalization.SettingsCancelReset.AsFormatted,
-                    () => Reset(m_visibleFields)));
+                else
+                {
+                    Content.Add(m_status);
+                    Content.Add(reset);
+                }
                 return Content;
             }
         }
 
+#if ATD_REPLAY_LAB
+        // Inspect real toolkit controls on the Unity thread. Never click the confirm button.
+        internal static string TestResetControls()
+        {
+            var field = AutoDepthDesignation.Field("miningHazardOverlayEnabled");
+            object original = field.Preferred;
+            try
+            {
+                var player = BuildPlayerContent();
+                if (player.AllChildren.First() is not Toggle)
+                    throw new InvalidOperationException("Missing Steam Cloud toggle.");
+                var page = new Page(PreferenceGroup.World, defaults: true);
+                field.Preferred = field.Factory;
+                page.Toggle(field.Key, AtdLocalization.SettingsMiningHazardOverlayLabel, AtdLocalization.SettingsMiningHazardOverlayTooltip);
+                var reset = page.Finish().AllChildren.Last();
+                var button = (ButtonText)reset.AllChildren.First();
+                var confirmation = reset.AllChildren.Last();
+                void Check(bool enabled, bool confirming)
+                {
+                    reset.m_updater.Value.SyncUpdate();
+                    reset.m_updater.Value.RenderUpdate();
+                    if (button.ButtonElement.enabledSelf != enabled || confirmation.IsVisible() != confirming)
+                        throw new InvalidOperationException($"Expected enabled={enabled}, confirming={confirming}.");
+                }
+                Check(false, false);
+                field.Preferred = !(bool)field.Factory;
+                Check(true, false);
+                button.m_onClick.Value();
+                Check(true, true);
+                field.Preferred = field.Factory;
+                Check(false, false);
+                return $"[ATD Regression] settings-reset OK cloud={AutoDepthDesignation.CloudEnabled}";
+            }
+            finally { field.Preferred = original; }
+        }
+#endif
+
         private static UiComponent BuildPlayerContent()
         {
             var page = new Page(PreferenceGroup.Player);
+            // This device's opt-out survives a Player tab reset.
+            page.Content.Add(new Toggle(standalone: true).Label(AtdLocalization.CloudSync.AsFormatted)
+                .Value(AutoDepthDesignation.CloudEnabled).OnValueChanged(AutoDepthDesignation.SetCloudEnabled)
+                .Tooltip(AtdLocalization.CloudSyncTip.AsFormatted));
             page.Toggle("terrainDesignationsPanelCollapsed", AtdLocalization.SettingsMiningPanelCollapsedLabel, AtdLocalization.SettingsMiningPanelCollapsedTooltip);
             page.Toggle("oreCompositionPanelCollapsed", AtdLocalization.SettingsOrePanelCollapsedLabel, AtdLocalization.SettingsOrePanelCollapsedTooltip);
-            page.Toggle("farmingPanelCollapsed", AtdLocalization.SettingsFarmingPanelCollapsedLabel, AtdLocalization.SettingsFarmingPanelCollapsedTooltip);
             page.Toggle("includeLandslides", AtdLocalization.OreSlides, AtdLocalization.OreSlidesTip);
             page.AddBottomFlattening();
             page.Integer("batchSize", AtdLocalization.SettingsBatchSizeLabel, AtdLocalization.SettingsBatchSizeTooltip);

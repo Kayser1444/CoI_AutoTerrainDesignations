@@ -1,8 +1,8 @@
 {
 "metadata":{
 	"generator":"Captain of Industry v0.8.8d b633",
-	"export_time_utc":"2026-12-17 05:46:11Z",
-	"count":292
+	"export_time_utc":"2026-12-17 21:51:00Z",
+	"count":290
 },
 "strings":{
 	"ATD_DebrisCleanupNoneFound__name":{
@@ -100,6 +100,14 @@
 	"AutoTerrainDesignations.AccesswayModeT3Tip":{
 		"translation":["Generate two-lane routed accessways using T3/Mega excavator pathability."],
 		"description":"Tooltip for the T3 accessway mode."
+	},
+	"AutoTerrainDesignations.CloudSync":{
+		"translation":["Sync via Steam Cloud"],
+		"description":"Local toggle under Player preferences."
+	},
+	"AutoTerrainDesignations.CloudSyncTip":{
+		"translation":["Sync personal settings and new world defaults across PCs. Diagnostics and performance limits stay local. ATD shares one file with AFD and BDT. At the Cloud file limit, an older save may become local only. Turning sync back on takes effect at the next world load."],
+		"description":"Tooltip for ATD's local Steam Cloud toggle."
 	},
 	"AutoTerrainDesignations.CornerInnerTip":{
 		"translation":["Corner (inner): place concave corner ramps."],
@@ -241,10 +249,6 @@
 		"translation":["Keep assigned excavators at their current location when idle."],
 		"description":"Tooltip for the Stay put excavator option."
 	},
-	"AutoTerrainDesignations.FarmingDescription":{
-		"translation":["Automates the preparation and final filling of flat level designations so their top layer becomes farmable."],
-		"description":"Tooltip on the farmland preparation panel title."
-	},
 	"AutoTerrainDesignations.FarmingSoftReleasedExcavatorsLabel":{
 		"translation":["Soft released excavators: "],
 		"description":"Label for the soft-released excavator card in the excavator idle-release tooltip."
@@ -252,10 +256,6 @@
 	"AutoTerrainDesignations.FarmingSoftReleasedTrucksLabel":{
 		"translation":["Soft released trucks: "],
 		"description":"Label for the soft-released truck card in the idle truck behavior tooltip."
-	},
-	"AutoTerrainDesignations.FarmingTitle":{
-		"translation":["Farmland preparation"],
-		"description":"Title of the farmland preparation inspector panel."
 	},
 	"AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping":{
 		"translation":["Help dumping"],
@@ -318,7 +318,7 @@
 		"description":"Label for the live farmland designation color picker."
 	},
 	"AutoTerrainDesignations.FarmlandFootprintConflict":{
-		"translation":["The farm footprint overlaps a building, conflicts with painted farmland, or exceeds the farmland limit."],
+		"translation":["The farm footprint overlaps a building or conflicts with painted farmland."],
 		"description":"Farm placement error when its footprint is incompatible with the world or current farmland."
 	},
 	"AutoTerrainDesignations.FarmlandPlacementFailed":{
@@ -674,12 +674,12 @@
 		"description":"World safety setting tooltip for ocean avoidance."
 	},
 	"AutoTerrainDesignations.SettingsBatchSizeLabel":{
-		"translation":["Batch size"],
-		"description":"Settings row label for scan batch size."
+		"translation":["Debris requests per frame"],
+		"description":"Settings row for the Remove Debris action."
 	},
 	"AutoTerrainDesignations.SettingsBatchSizeTooltip":{
-		"translation":["Designations placed per coroutine frame while the game is unpaused. Range: 1-200."],
-		"description":"Tooltip for scan batch size setting."
+		"translation":["How many requests Remove Debris queues per frame while the game is running (1–200). Pausing removes this limit."],
+		"description":"Tooltip for manual debris removal on a Mine Tower."
 	},
 	"AutoTerrainDesignations.SettingsBottomFlatteningLabel":{
 		"translation":["Bottom flattening"],
@@ -748,14 +748,6 @@
 	"AutoTerrainDesignations.SettingsFactoryReset":{
 		"translation":["Reset to factory value"],
 		"description":"ATD preference controls."
-	},
-	"AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel":{
-		"translation":["Farming panel collapsed"],
-		"description":"Settings toggle label for default farming panel collapsed state."
-	},
-	"AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip":{
-		"translation":["Whether the Farmland preparation panel starts collapsed by default."],
-		"description":"Tooltip for default farming panel collapsed state."
 	},
 	"AutoTerrainDesignations.SettingsFilterOreSpikesLabel":{
 		"translation":["Filter ore spikes"],

@@ -42,6 +42,13 @@ public static partial class AutoDepthDesignation
 
     internal static void ToggleFarmlandTool() => s_farmlandTool?.Toggle();
 
+    // Vanilla clamps the cursor displacement before snapping either end to the grid.
+    private static Tile2i GetFarmlandPaintEnd(Tile2i start, Tile2i cursor)
+    {
+        int limit = TerrainDesignationController.MAX_AREA_SIZE_ADD.Value;
+        return SnapToDesignationGrid(start + (cursor - start).Clamp(-limit, limit));
+    }
+
     internal static Func<Option<UiComponent>> CreateFarmlandToolTooltip()
     {
         var shortcut = CustomKeybindsInjector.GetHandle(nameof(AutoTerrainDesignationsMod.FarmlandDesignationTool));
@@ -248,7 +255,8 @@ public static partial class AutoDepthDesignation
             }
 
             Tile2i cursor = m_cursor.Tile2iClampedToLimits;
-            Tile2i end = SnapToDesignationGrid(cursor);
+            Tile2i end = m_dragBaseHeight.HasValue && m_dragOrigin is Tile2i dragStart
+                ? GetFarmlandPaintEnd(dragStart, cursor) : SnapToDesignationGrid(cursor);
             bool clearing = m_dragOrigin.HasValue && !m_dragBaseHeight.HasValue;
             bool beginClear = !m_dragOrigin.HasValue && shortcuts.IsDown(Shortcuts.ClearDesignation);
             if (!clearing && !beginClear && !IsFarmlandOriginValid(end))
@@ -259,7 +267,7 @@ public static partial class AutoDepthDesignation
                 return false;
             }
 
-            int surfaceHeight = GetSurfaceHeight(m_cursor.TerrainManager, end);
+            int surfaceHeight = GetSurfaceHeight(m_cursor.TerrainManager, SnapToDesignationGrid(cursor));
             if (beginClear)
             {
                 m_dragOrigin = cursor;
@@ -269,7 +277,7 @@ public static partial class AutoDepthDesignation
             {
                 if (shortcuts.IsPrimaryActionDown)
                 {
-                    m_dragOrigin = end;
+                    m_dragOrigin = cursor;
                     m_dragBaseHeight = surfaceHeight;
                 }
             }
@@ -293,8 +301,12 @@ public static partial class AutoDepthDesignation
                         m_context.UiSounds.Play(UiSound.InvalidOp);
                 }
                 else if (m_dragBaseHeight is int baseHeight)
+                {
+                    start = SnapToDesignationGrid(start);
                     Log.Info("[ATD Farmland Intent] " + QueueFarmlandIntent(start.X, start.Y, end.X, end.Y, TargetHeight(baseHeight)));
+                }
                 FinishDrag();
+                end = SnapToDesignationGrid(cursor);
             }
 
             m_context.CameraController.SetIgnoreRightClickCapture(m_dragOrigin.HasValue);
@@ -314,19 +326,10 @@ public static partial class AutoDepthDesignation
             }
             else if (!IsFarmlandOriginValid(end))
                 HidePreview();
-            else if (FarmlandRectangleSize(anchor, end) > FarmlandIntentLimit)
-            {
-                var min = new Tile2i(Math.Min(anchor.X, end.X), Math.Min(anchor.Y, end.Y));
-                var max = new Tile2i(Math.Max(anchor.X, end.X), Math.Max(anchor.Y, end.Y));
-                var size = new RelTile2i(max.X - min.X + 4, max.Y - min.Y + 4);
-                ClearFarmlandBrushPreview();
-                m_outline.SetArea(new RectangleTerrainArea2i(min, size), new ColorRgba(255, 88, 88, 220).ToColor());
-                m_outline.Show();
-            }
             else
             {
                 m_outline.Hide();
-                DrawFarmlandBrushPreview(anchor, end, TargetHeight(m_dragBaseHeight ?? surfaceHeight));
+                DrawFarmlandBrushPreview(SnapToDesignationGrid(anchor), end, TargetHeight(m_dragBaseHeight ?? surfaceHeight));
             }
             if (clearing)
                 m_cursors.ShowClearDesignationCursor();

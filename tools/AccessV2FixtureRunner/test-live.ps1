@@ -86,8 +86,11 @@ $start = (Get-Item $log).Length
 Send-Console 'atd_diagnostic_level debug'
 $null = Wait-Log $start 'Diagnostic level set for this session: active=Debug'
 function Invoke-Probe($action, $id, $coords='') {
+    Invoke-RegressionCommand "atd_regression $action $id$coords" $id
+}
+function Invoke-RegressionCommand($command, $id) {
     $offset = (Get-Item $log).Length
-    Send-Console "atd_regression $action $id$coords"
+    Send-Console $command
     $pattern = "(?m)\[ATD Regression\] $id (OK|FAIL) (.+)"
     $result = Wait-Log $offset $pattern
     if ($result -notmatch $pattern -or $Matches[1] -ne 'OK') { throw $result }
@@ -265,6 +268,10 @@ if ($Fixture -in 'farm','plot') {
     }
     if ($Fixture -in 'nh','ys') { $null = Invoke-Probe dump "$Fixture-demand" }
     if ($Fixture -eq 'ys') { $null = Invoke-Probe sorter 'ys-routes' }
+    if ($Fixture -eq 'nh') {
+        $null = Invoke-RegressionCommand 'atd_settings_reset_test' 'settings-reset'
+        $null = Invoke-RegressionCommand 'atd_farmland_placement_test' 'farmland-placement'
+    }
 }
 $endGame = Read-Game
 if (!$endGame.isPaused -or $endGame.sessionId -ne $game.sessionId -or

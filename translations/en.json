@@ -721,11 +721,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",
-    "Batch size"
+    "Debris requests per frame"
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeTooltip",
-    "Designations placed per coroutine frame while the game is unpaused. Range: 1-200."
+    "How many requests Remove Debris queues per frame while the game is running (1–200). Pausing removes this limit."
   ],
   [
     "AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel",
@@ -742,14 +742,6 @@
   [
     "AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip",
     "Whether the Ore composition panel starts collapsed by default."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel",
-    "Farming panel collapsed"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip",
-    "Whether the Farmland preparation panel starts collapsed by default."
   ],
   [
     "AutoTerrainDesignations.SettingsExcavatorNotificationsLabel",
@@ -916,14 +908,6 @@
     "Only the assigned trucks (and trucks assigned to participating mine towers) will be allowed to collect or deliver cargo here."
   ],
   [
-    "AutoTerrainDesignations.FarmingTitle",
-    "Farmland preparation"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingDescription",
-    "Automates the preparation and final filling of flat level designations so their top layer becomes farmable."
-  ],
-  [
     "AutoTerrainDesignations.FarmlandTool",
     "Farmland designations"
   ],
@@ -945,7 +929,7 @@
   ],
   [
     "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "The farm footprint overlaps a building, conflicts with painted farmland, or exceeds the farmland limit."
+    "The farm footprint overlaps a building or conflicts with painted farmland."
   ],
   [
     "AutoTerrainDesignations.FarmlandSiteOccupied",
@@ -1134,5 +1118,13 @@
   [
     "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
     "Enters and toggles corner designation mode"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSync",
+    "Sync via Steam Cloud"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSyncTip",
+    "Sync personal settings and new world defaults across PCs. Diagnostics and performance limits stay local. ATD shares one file with AFD and BDT. At the Cloud file limit, an older save may become local only. Turning sync back on takes effect at the next world load."
   ]
 ]

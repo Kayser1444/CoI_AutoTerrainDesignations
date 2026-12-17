@@ -35,6 +35,8 @@ public static partial class AutoDepthDesignation
             string key = pair.Key;
             if (key.StartsWith("_comment", StringComparison.Ordinal) ||
                 key is "settingsVersion" or "settingsDefaultsRevision") continue;
+            // The retired Farmland preparation panel had a boolean startup preference.
+            if (key == "farmingPanelCollapsed" && pair.Value is bool) continue;
             if (key == "purityLevels")
             {
                 if (pair.Value is not Dict<string, object> tables || !ReadPurityTables(tables, migrate, values))

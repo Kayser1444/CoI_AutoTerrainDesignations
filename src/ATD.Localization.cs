@@ -195,6 +195,10 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.SettingsModName", "Auto Terrain Designations", "Mod name in the shared Mod Settings window.");
         public static readonly LocStr SettingsTabPlayer =
             Loc.Str("AutoTerrainDesignations.SettingsTabPlayer", "Player", "ATD preference controls.");
+        public static readonly LocStr CloudSync =
+            Loc.Str("AutoTerrainDesignations.CloudSync", "Sync via Steam Cloud", "Local toggle under Player preferences.");
+        public static readonly LocStr CloudSyncTip =
+            Loc.Str("AutoTerrainDesignations.CloudSyncTip", "Sync personal settings and new world defaults across PCs. Diagnostics and performance limits stay local. ATD shares one file with AFD and BDT. At the Cloud file limit, an older save may become local only. Turning sync back on takes effect at the next world load.", "Tooltip for ATD's local Steam Cloud toggle.");
         public static readonly LocStr SettingsFactoryReset =
             Loc.Str("AutoTerrainDesignations.SettingsFactoryReset", "Reset to factory value", "ATD preference controls.");
         public static readonly LocStr SettingsResetGroup =
@@ -409,10 +413,10 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.SettingsBottomFlatteningLabel", "Bottom flattening", "Settings row label for bottom flattening.");
         public static LocStr SettingsBottomFlatteningTooltip =
             Loc.Str("AutoTerrainDesignations.SettingsBottomFlatteningTooltip", "Bottom-flattening strength from 0 to 10. 0 disables the bottom-flattening pass.", "Tooltip for bottom flattening setting.");
-        public static LocStr SettingsBatchSizeLabel =
-            Loc.Str("AutoTerrainDesignations.SettingsBatchSizeLabel", "Batch size", "Settings row label for scan batch size.");
-        public static LocStr SettingsBatchSizeTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsBatchSizeTooltip", "Designations placed per coroutine frame while the game is unpaused. Range: 1-200.", "Tooltip for scan batch size setting.");
+        public static readonly LocStr SettingsBatchSizeLabel =
+            Loc.Str("AutoTerrainDesignations.SettingsBatchSizeLabel", "Debris requests per frame", "Settings row for the Remove Debris action.");
+        public static readonly LocStr SettingsBatchSizeTooltip =
+            Loc.Str("AutoTerrainDesignations.SettingsBatchSizeTooltip", "How many requests Remove Debris queues per frame while the game is running (1–200). Pausing removes this limit.", "Tooltip for manual debris removal on a Mine Tower.");
         public static LocStr SettingsMiningPanelCollapsedLabel =
             Loc.Str("AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel", "Mining panel collapsed", "Settings toggle label for default mining panel collapsed state.");
         public static LocStr SettingsMiningPanelCollapsedTooltip =
@@ -421,10 +425,6 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.SettingsOrePanelCollapsedLabel", "Ore panel collapsed", "Settings toggle label for default ore panel collapsed state.");
         public static LocStr SettingsOrePanelCollapsedTooltip =
             Loc.Str("AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip", "Whether the Ore composition panel starts collapsed by default.", "Tooltip for default ore panel collapsed state.");
-        public static LocStr SettingsFarmingPanelCollapsedLabel =
-            Loc.Str("AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel", "Farming panel collapsed", "Settings toggle label for default farming panel collapsed state.");
-        public static LocStr SettingsFarmingPanelCollapsedTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip", "Whether the Farmland preparation panel starts collapsed by default.", "Tooltip for default farming panel collapsed state.");
         public static LocStr SettingsExcavatorNotificationsLabel =
             Loc.Str("AutoTerrainDesignations.SettingsExcavatorNotificationsLabel", "Excavator completion notifications", "Settings toggle label for excavator completion notifications.");
         public static LocStr SettingsExcavatorNotificationsTooltip =
@@ -517,12 +517,8 @@ namespace AutoTerrainDesignations
                 "Tooltip for the ore sorting plant assigned-trucks-only toggle.");
 
         // ------------------------------------------------------------------ //
-        // Farming analysis panel
+        // Farmland designations
         // ------------------------------------------------------------------ //
-        public static LocStr FarmingTitle =
-            Loc.Str("AutoTerrainDesignations.FarmingTitle", "Farmland preparation", "Title of the farmland preparation inspector panel.");
-        public static LocStr FarmingDescription =
-            Loc.Str("AutoTerrainDesignations.FarmingDescription", "Automates the preparation and final filling of flat level designations so their top layer becomes farmable.", "Tooltip on the farmland preparation panel title.");
         internal static readonly LocStr FarmlandToolTitle = Loc.Str(
             "AutoTerrainDesignations.FarmlandTool", "Farmland designations",
             "Name of the Farmland tool in the toolbar, tower inspector and research unlock list.");
@@ -537,7 +533,7 @@ namespace AutoTerrainDesignations
         internal static readonly LocStr ReadyFarmlandColor = Loc.Str(
             "AutoTerrainDesignations.ReadyFarmlandColor", "Ready farmland", "Color for farmland intent that is ready to build on.");
         internal static readonly LocStr FarmlandFootprintConflict = Loc.Str(
-            "AutoTerrainDesignations.FarmlandFootprintConflict", "The farm footprint overlaps a building, conflicts with painted farmland, or exceeds the farmland limit.",
+            "AutoTerrainDesignations.FarmlandFootprintConflict", "The farm footprint overlaps a building or conflicts with painted farmland.",
             "Farm placement error when its footprint is incompatible with the world or current farmland.");
         internal static readonly LocStr FarmlandSiteOccupied = Loc.Str(
             "AutoTerrainDesignations.FarmlandSiteOccupied", "A building now occupies the farm site.",

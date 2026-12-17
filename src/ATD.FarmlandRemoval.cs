@@ -49,9 +49,10 @@ public static partial class AutoDepthDesignation
     private static IEnumerable<FarmlandIntent> GetFarmlandRemovalCells(Tile2i start, Tile2i end)
     {
         TerrainDesignationsManager.GetCanonicalDesignationRange(start, end, out Tile2i min, out Tile2i max);
-        foreach (var cell in Volatile.Read(ref s_farmlandSnapshot))
-            if (cell.Origin.X >= min.X && cell.Origin.X <= max.X && cell.Origin.Y >= min.Y && cell.Origin.Y <= max.Y)
-                yield return cell;
+        var snapshot = Volatile.Read(ref s_farmlandSnapshot);
+        foreach (var origin in FarmlandRectangle(min, max))
+            if (snapshot.TryGetValue(origin, out int height))
+                yield return new FarmlandIntent(origin, height);
     }
 
     internal static void ClearFarmlandDesignationsInTower(IAreaManagingTower tower)
@@ -186,8 +187,13 @@ public static partial class AutoDepthDesignation
         FinishFarmlandIntentEdits();
     }
 
-    private static void AllowFarmlandSupportNear(Tile2i origin) => s_farmlandClearedSupportOrigins.RemoveWhere(
-        cell => Math.Abs(cell.X - origin.X) <= 4 && Math.Abs(cell.Y - origin.Y) <= 4);
+    private static void AllowFarmlandSupportNear(Tile2i origin)
+    {
+        if (s_farmlandClearedSupportOrigins.Count == 0) return;
+        for (int x = -4; x <= 4; x += 4)
+            for (int y = -4; y <= 4; y += 4)
+                s_farmlandClearedSupportOrigins.Remove(origin + new RelTile2i(x, y));
+    }
 
     private static void SaveFarmlandClearedSupportOrigins(StringBuilder json)
     {

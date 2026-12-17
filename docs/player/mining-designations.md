@@ -174,12 +174,21 @@ See [Corner Designations](corner-designations.md) for the standalone guide.
 ## Settings and console commands
 
 Open **Mod Settings → Auto Terrain Designations**. Changes on **Player**,
-**Defaults**, **Ore quality** and **Pathfinder** save immediately to local
-PlayerPrefs. They stay on this device when you switch worlds or update ATD.
+**Defaults**, **Ore quality** and **Pathfinder** save immediately on this PC.
+**Player → Sync via Steam Cloud** is on by default. When Steam Cloud is
+available, ATD syncs these preferences and resets between PCs. Logging,
+debris requests per frame and Pathfinder resource limits stay on each PC.
+
+ATD, AFD and BDT share one Steam Cloud file. At the file limit an older save
+may become local only. Disabling sync affects only ATD on this PC. Switch
+it back on and load a world to resume. On first sync a valid cloud value
+takes precedence over a local setting without an edit time. Later changes
+are compared separately for each setting. If Steam is offline, ATD keeps
+your edits locally and tries again when you load a world with Steam online.
 
 | Tab | What changes |
 | --- | --- |
-| **Player** | Initial panel state, landslide estimates, notifications, batch size and bottom flattening across worlds. |
+| **Player** | Steam Cloud sync, initial panel state, landslide estimates, notifications, debris requests per frame and bottom flattening. |
 | **Defaults** | Rules and tower defaults for future worlds. |
 | **This World** | Rules and tower defaults in the current save. Save the game to keep changes. |
 | **Ore quality** | The thresholds used by each quality level across worlds. Each tower keeps its chosen level. |
@@ -189,7 +198,14 @@ Choose **Use for new worlds** on **This World** to copy its rules and tower
 defaults to **Defaults**. Free excavation stays with this world. The reset
 arrow restores one setting. The button at the bottom asks for confirmation
 before resetting a tab. **This World** restores your new-world defaults.
-Other tabs restore the built-in values.
+Other tabs restore the built-in values. A tab’s reset button is disabled
+when every resettable row matches its target. Resetting **Player** leaves
+the Steam Cloud switch alone.
+
+**Debris requests per frame** (formerly **Batch size**) controls how many
+requests **Remove Debris** queues before waiting for the next frame. The
+default is 30. Pausing removes this delay. Mining plans and farmland use
+separate placement commands.
 
 Each save keeps its tower overrides, Ore Sorting Plant priorities, routes
 and truck assignments, depot queues and farmland designations. An older save
@@ -349,7 +365,7 @@ Useful console commands:
 | `atd_set_auto_release_when_idle on\|off` | Sets this world’s default for the **Auto-release when idle** feature; individual towers can override this via the inspector toggle. |
 | `atd_set_dumping_priority 1..15\|Passive` | Sets the current world's default dumping priority. Lower numbers are more urgent; `Passive` uses vanilla dumping and only imports from active exporters. |
 | `atd_set_access_astar on\|off` | Switches the access-search algorithm for the current session. A* is enabled by default and this choice is not saved. |
-| `atd_save_settings` | Saves player, ore quality and pathfinder settings on this device. |
+| `atd_save_settings` | Saves player, ore quality and pathfinder settings locally and queues eligible changes for sync when enabled. |
 | `atd_reset_to_defaults` | Resets those same settings in memory. Run `atd_save_settings` to keep the reset. |
 
 For setter commands, omit the value (or values) to print the currently set value to the console and ATD log without changing it.

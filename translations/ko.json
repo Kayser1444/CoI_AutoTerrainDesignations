@@ -721,11 +721,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",
-    "일괄 처리 크기"
+    "프레임당 잔해 제거 요청 수"
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeTooltip",
-    "게임이 일시 정지되지 않았을 때 코루틴 프레임당 배치할 지정 수입니다. 범위: 1-200."
+    "게임이 진행되는 동안 잔해 제거 작업을 프레임당 몇 건씩 대기열에 추가할지 정합니다(1–200). 일시 정지 중에는 제한이 없습니다."
   ],
   [
     "AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel",
@@ -742,14 +742,6 @@
   [
     "AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip",
     "광석 구성 패널을 기본적으로 접힌 상태로 시작할지 여부입니다."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel",
-    "농경 패널 접기"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip",
-    "농경지 준비 패널을 기본적으로 접힌 상태로 시작할지 여부입니다."
   ],
   [
     "AutoTerrainDesignations.SettingsExcavatorNotificationsLabel",
@@ -916,14 +908,6 @@
     "배정된 트럭(및 참여 중인 채굴 관제탑에 배정된 트럭)만 이곳에서 화물을 수거하거나 배달할 수 있습니다."
   ],
   [
-    "AutoTerrainDesignations.FarmingTitle",
-    "농경지 준비"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingDescription",
-    "평탄화 지정의 준비와 최종 채우기를 자동화하여 최상층을 농사 가능한 땅으로 만듭니다."
-  ],
-  [
     "AutoTerrainDesignations.FarmlandTool",
     "농지 지정"
   ],
@@ -945,7 +929,7 @@
   ],
   [
     "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "농장 부지가 건물과 겹치거나 지정한 농지와 충돌하거나 농지 한도를 초과합니다."
+    "농장 부지가 건물과 겹치거나 지정한 농지와 충돌합니다."
   ],
   [
     "AutoTerrainDesignations.FarmlandSiteOccupied",
@@ -1134,5 +1118,13 @@
   [
     "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
     "모서리 지정 모드를 켜고 전환합니다."
+  ],
+  [
+    "AutoTerrainDesignations.CloudSync",
+    "Steam Cloud로 동기화"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSyncTip",
+    "개인 설정과 새 월드의 기본값을 여러 PC 간에 동기화합니다. 진단 설정과 성능 제한은 이 PC에만 저장됩니다. ATD는 AFD 및 BDT와 파일 하나를 공유합니다. Steam Cloud의 파일 수 제한에 도달하면 이전 저장 파일이 이 PC에만 남을 수 있습니다. 동기화를 다시 켜면 다음에 월드를 불러올 때 적용됩니다."
   ]
 ]

@@ -129,6 +129,12 @@ public sealed class AtdConsoleCommands
     private string atdDefaultMineStatus() => AutoDepthDesignation.DescribeDefaultMine();
 
 #if ATD_REPLAY_LAB
+    [ConsoleCommand(true, true, "Exercise the settings reset controls without saving preferences.", "atd_settings_reset_test")]
+    private string TestSettingsReset() => AtdModSettingsTab.TestResetControls();
+
+    [ConsoleCommand(false, false, "Test manual paint and two farm placements on a fresh paused lab world.", "atd_farmland_placement_test")]
+    private void TestFarmlandPlacement() => AutoDepthDesignation.TestFarmlandPlacement();
+
     [ConsoleCommand(true, true, "Paused lab world only. Survey, capture or run a terrain fixture, or check logistics.", "atd_regression")]
     private string Regression(string action, string id, int x = 0, int y = 0)
         => AutoDepthDesignation.QueueRegression(action, id, x, y);
@@ -179,7 +185,6 @@ public sealed class AtdConsoleCommands
         sb.AppendLine($"  MinCorridorClearance  = {AutoTerrainDesignationsMod.MinCorridorClearance}");
         sb.AppendLine($"  TerrainPanelCollapsed = {AutoTerrainDesignationsMod.TerrainDesignationsPanelCollapsed}");
         sb.AppendLine($"  OrePanelCollapsed     = {AutoTerrainDesignationsMod.OreCompositionPanelCollapsed}");
-        sb.AppendLine($"  FarmingPanelCollapsed = {AutoTerrainDesignationsMod.FarmingPanelCollapsed}");
         sb.AppendLine($"  ExcavatorCompleteNtf  = {AutoTerrainDesignationsMod.ExcavatorCompletionNotificationsEnabled}");
         sb.AppendLine($"  RampNotifications     = {AutoTerrainDesignationsMod.RampNotificationsEnabled}");
         sb.AppendLine($"  AutoReleaseExcavators = {AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle}");
@@ -386,19 +391,6 @@ public sealed class AtdConsoleCommands
 
         AutoTerrainDesignationsMod.SetRampNotificationsEnabled(parsed);
         return $"[ATD] RampNotifications set to {AutoTerrainDesignationsMod.RampNotificationsEnabled}.";
-    }
-
-    [ConsoleCommand(false, false, "Sets whether the Farming panel starts collapsed by default (true/false, on/off, 1/0).", null)]
-    private string atdSetFarmingPanelCollapsed(string? value = null)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return ReportCurrentValue($"FarmingPanelCollapsed currently set to {AutoTerrainDesignationsMod.FarmingPanelCollapsed}.");
-
-        if (!TryParseConsoleBool(value, out bool parsed))
-            return $"[ATD] Invalid value '{value}'. Use true/false, on/off, yes/no, or 1/0.";
-
-        AutoTerrainDesignationsMod.SetFarmingPanelCollapsed(parsed);
-        return $"[ATD] FarmingPanelCollapsed set to {AutoTerrainDesignationsMod.FarmingPanelCollapsed}.";
     }
 
     [ConsoleCommand(false, false, "Sets this world's default for both Auto-release when idle toggles on new towers (true/false, on/off, 1/0).", null)]

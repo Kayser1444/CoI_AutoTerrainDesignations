@@ -721,11 +721,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",
-    "Tamaño de lote"
+    "Órdenes de limpieza por fotograma"
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeTooltip",
-    "Designaciones colocadas por fotograma de corrutina mientras el juego no está en pausa. Rango: 1-200."
+    "Cuántas órdenes pone en cola Eliminar escombros por fotograma con el juego en marcha (1–200). En pausa no hay límite."
   ],
   [
     "AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel",
@@ -742,14 +742,6 @@
   [
     "AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip",
     "Si el panel de composición del mineral empieza contraído de forma predeterminada."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel",
-    "Panel agrícola contraído"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip",
-    "Si el panel de preparación de tierras de cultivo empieza contraído de forma predeterminada."
   ],
   [
     "AutoTerrainDesignations.SettingsExcavatorNotificationsLabel",
@@ -916,14 +908,6 @@
     "Solo los camiones asignados (y los camiones asignados a torres mineras participantes) podrán recoger o entregar carga aquí."
   ],
   [
-    "AutoTerrainDesignations.FarmingTitle",
-    "Preparación de tierra de cultivo"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingDescription",
-    "Automatiza la preparación y el rellenado final de designaciones planas para que su capa superior sea cultivable."
-  ],
-  [
     "AutoTerrainDesignations.FarmlandTool",
     "Designaciones de cultivo"
   ],
@@ -945,7 +929,7 @@
   ],
   [
     "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "La superficie de la granja se solapa con un edificio, entra en conflicto con una designación de cultivo o supera el límite de terreno de cultivo."
+    "La superficie de la granja se solapa con un edificio o entra en conflicto con una designación de cultivo."
   ],
   [
     "AutoTerrainDesignations.FarmlandSiteOccupied",
@@ -1134,5 +1118,13 @@
   [
     "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
     "Activa y alterna el modo de designaciones de esquina"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSync",
+    "Sincronizar con Steam Cloud"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSyncTip",
+    "Sincroniza los ajustes personales y los valores predeterminados de mundos nuevos entre equipos. El diagnóstico y los límites de rendimiento se guardan en local. ATD comparte un archivo con AFD y BDT. Al alcanzar el límite de archivos de Steam Cloud, una partida antigua podría quedar solo en local. Si reactivas la sincronización, comenzará la próxima vez que cargues un mundo."
   ]
 ]

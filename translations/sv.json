@@ -721,11 +721,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",
-    "Batchstorlek"
+    "Skräpborttagningar per bildruta"
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeTooltip",
-    "Markeringar som placeras per coroutine-bildruta när spelet inte är pausat. Intervall: 1-200."
+    "Hur många uppdrag för skräpborttagning som köas per bildruta medan spelet körs (1–200). Gränsen gäller inte när spelet är pausat."
   ],
   [
     "AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel",
@@ -742,14 +742,6 @@
   [
     "AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip",
     "Om panelen för malmsammansättning ska börja hopfälld som standard."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel",
-    "Jordbrukspanel hopfälld"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip",
-    "Om panelen för jordbruksförberedelse ska börja hopfälld som standard."
   ],
   [
     "AutoTerrainDesignations.SettingsExcavatorNotificationsLabel",
@@ -916,14 +908,6 @@
     "Endast tilldelade lastbilar (och lastbilar tilldelade till deltagande gruvtorn) får hämta eller leverera last här."
   ],
   [
-    "AutoTerrainDesignations.FarmingTitle",
-    "Förberedelse av odlingsmark"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingDescription",
-    "Automatiserar förberedelse och slutlig fyllning av plana utjämningsanvisningar så att det översta lagret blir odlingsbart."
-  ],
-  [
     "AutoTerrainDesignations.FarmlandTool",
     "Odlingsanvisningar"
   ],
@@ -945,7 +929,7 @@
   ],
   [
     "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "Gårdens yta överlappar en byggnad, krockar med en odlingsanvisning eller överskrider gränsen för odlingsmark."
+    "Gårdens yta överlappar en byggnad eller krockar med en odlingsanvisning."
   ],
   [
     "AutoTerrainDesignations.FarmlandSiteOccupied",
@@ -1134,5 +1118,13 @@
   [
     "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
     "Aktiverar och växlar läget för hörnmarkeringar"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSync",
+    "Synkronisera via Steam Cloud"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSyncTip",
+    "Synkronisera personliga inställningar och standardvärden för nya världar mellan datorer. Diagnostik och prestandagränser sparas lokalt. ATD delar en fil med AFD och BDT. När filgränsen i Steam Cloud nås kan en äldre sparfil bli kvar enbart lokalt. Om du aktiverar synkroniseringen igen börjar den nästa gång du laddar en värld."
   ]
 ]

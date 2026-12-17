@@ -721,11 +721,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",
-    "Stapelgröße"
+    "Räumaufträge pro Frame"
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeTooltip",
-    "Markierungen pro Coroutine-Frame, während das Spiel nicht pausiert ist. Bereich: 1-200."
+    "So viele Aufträge stellt „Trümmer entfernen“ im laufenden Spiel pro Frame in die Warteschlange (1–200). Bei pausiertem Spiel entfällt das Limit."
   ],
   [
     "AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel",
@@ -742,14 +742,6 @@
   [
     "AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip",
     "Ob das Erz-Zusammensetzungs-Panel standardmäßig eingeklappt startet."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel",
-    "Farm-Panel eingeklappt"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip",
-    "Ob das Panel für Ackerlandvorbereitung standardmäßig eingeklappt startet."
   ],
   [
     "AutoTerrainDesignations.SettingsExcavatorNotificationsLabel",
@@ -916,14 +908,6 @@
     "Nur die zugewiesenen Lkw (und Lkw, die teilnehmenden Minentürmen zugewiesen sind) dürfen hier Fracht aufnehmen oder abliefern."
   ],
   [
-    "AutoTerrainDesignations.FarmingTitle",
-    "Feldvorbereitung"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingDescription",
-    "Automatisiert die Vorbereitung und endgültige Auffüllung flacher Planierungsgebiete, damit ihre oberste Schicht fruchtbar wird."
-  ],
-  [
     "AutoTerrainDesignations.FarmlandTool",
     "Ackerbaugebiete"
   ],
@@ -945,7 +929,7 @@
   ],
   [
     "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "Die Hoffläche überschneidet sich mit einem Gebäude oder einem inkompatiblen Ackerbaugebiet oder überschreitet das Ackerlandlimit."
+    "Die Hoffläche überschneidet sich mit einem Gebäude oder einem inkompatiblen Ackerbaugebiet."
   ],
   [
     "AutoTerrainDesignations.FarmlandSiteOccupied",
@@ -1134,5 +1118,13 @@
   [
     "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
     "Aktiviert den Eckmarkierungsmodus und schaltet ihn um"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSync",
+    "Über Steam Cloud synchronisieren"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSyncTip",
+    "Synchronisiert persönliche Einstellungen und Vorgaben für neue Welten zwischen PCs. Diagnoseeinstellungen und Leistungsgrenzen bleiben lokal. ATD nutzt mit AFD und BDT eine gemeinsame Datei. Beim Erreichen des Dateilimits in der Steam Cloud bleibt ein älterer Spielstand eventuell nur lokal gespeichert. Nach dem erneuten Einschalten beginnt die Synchronisierung beim nächsten Laden einer Welt."
   ]
 ]

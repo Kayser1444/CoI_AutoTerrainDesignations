@@ -721,11 +721,11 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",
-    "批量大小"
+    "每帧清理杂物的请求数"
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeTooltip",
-    "游戏未暂停时，每个协程帧放置的指定数量。范围：1-200。"
+    "游戏运行时，“清除杂物”每帧加入队列的请求数（1–200）。暂停游戏时不受此限制。"
   ],
   [
     "AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel",
@@ -742,14 +742,6 @@
   [
     "AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip",
     "矿石组成面板是否默认以折叠状态开始。"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel",
-    "农田面板折叠"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsFarmingPanelCollapsedTooltip",
-    "农田准备面板是否默认以折叠状态开始。"
   ],
   [
     "AutoTerrainDesignations.SettingsExcavatorNotificationsLabel",
@@ -916,14 +908,6 @@
     "只有已分配的卡车（以及分配给参与采矿塔的卡车）才能在此处装载或交付货物。"
   ],
   [
-    "AutoTerrainDesignations.FarmingTitle",
-    "农地处理"
-  ],
-  [
-    "AutoTerrainDesignations.FarmingDescription",
-    "针对平整命令自动化顶层铺土，创造可耕种地块。"
-  ],
-  [
     "AutoTerrainDesignations.FarmlandTool",
     "农田指定"
   ],
@@ -945,7 +929,7 @@
   ],
   [
     "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "农场占地与建筑重叠、与已划定的农田冲突，或超出农田上限。"
+    "农场占地与建筑重叠或与已划定的农田冲突。"
   ],
   [
     "AutoTerrainDesignations.FarmlandSiteOccupied",
@@ -1134,5 +1118,13 @@
   [
     "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
     "进入并切换角点指定模式"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSync",
+    "通过 Steam 云同步"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSyncTip",
+    "在多台电脑之间同步个人设置和新世界的默认设置。诊断和性能限制仅保存在本机。ATD 与 AFD 和 BDT 共用一个文件。达到 Steam 云文件数量上限后，较早的存档可能仅保留在本机。重新开启同步后，下次加载世界时生效。"
   ]
 ]

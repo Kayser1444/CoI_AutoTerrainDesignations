@@ -20,7 +20,7 @@ public static partial class AutoDepthDesignation
     private static readonly Dictionary<Tile2i, int> s_farmlandBrushHeights = new();
     private static readonly Dictionary<Tile2i, int> s_farmlandBrushDesired = new();
     private static readonly List<Tile2i> s_farmlandBrushExpired = new();
-    private static FarmlandIntent[]? s_farmlandRenderedSnapshot;
+    private static Dictionary<Tile2i, int>? s_farmlandRenderedSnapshot;
     private static readonly Dictionary<Tile2i, TerrainDesignationProto> s_farmlandProbeDrawn = new();
     private static readonly HashSet<Tile2i> s_farmlandProbeCovered = new();
     private static TerrainDesignationProto? s_farmlandProbeProto;
@@ -186,14 +186,20 @@ public static partial class AutoDepthDesignation
         if (__instance != s_desigRenderer || !__instance.IsActive || s_desigManager == null)
             return;
 
-        FarmlandIntent[] snapshot = Volatile.Read(ref s_farmlandSnapshot);
+        var snapshot = Volatile.Read(ref s_farmlandSnapshot);
         if (snapshot != s_farmlandRenderedSnapshot)
         {
-            foreach (Tile2i origin in s_farmlandIntentPreviewCells.Keys)
-                RemoveFarmlandProbePreview(origin);
-            s_farmlandIntentPreviewCells.Clear();
-            foreach (FarmlandIntent cell in snapshot)
-                s_farmlandIntentPreviewCells.Add(cell.Origin, new DesignationData(cell.Origin, new HeightTilesI(cell.Height)));
+            // Don't tear down every existing plot when another farm is painted.
+            if (s_farmlandRenderedSnapshot != null)
+                foreach (var cell in s_farmlandRenderedSnapshot)
+                    if (!snapshot.TryGetValue(cell.Key, out int height) || height != cell.Value)
+                    {
+                        RemoveFarmlandProbePreview(cell.Key);
+                        s_farmlandIntentPreviewCells.Remove(cell.Key);
+                    }
+            foreach (var cell in snapshot)
+                if (!s_farmlandIntentPreviewCells.ContainsKey(cell.Key))
+                    s_farmlandIntentPreviewCells.Add(cell.Key, new DesignationData(cell.Key, new HeightTilesI(cell.Value)));
             s_farmlandRenderedSnapshot = snapshot;
         }
 
