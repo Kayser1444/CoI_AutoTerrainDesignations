@@ -1,4 +1,4 @@
-v0.14.1 [packaged]
+v0.14.1 [released]
 
 - Built from ATD `a0915a2` and AutoHelpers `caf6de7`. All 12 shipping DLL fixture groups passed. Verified 18 ZIP entries against build inputs, including CRC, portable paths, manifest, save compatibility flags, public release notes and language keys and placeholders. Package SHA-256 `078F682419BD722E28C18617DEC29A6B2599AD9237F373E693F718B956D9882E`.
 - Sync personal preferences, ore quality, Pathfinder tuning and new-world defaults through the Steam Cloud file shared with AFD and BDT. Keep diagnostics, performance limits and the sync switch local. Preserve current-world settings and entity overrides in the save.
