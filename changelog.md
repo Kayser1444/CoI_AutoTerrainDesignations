@@ -1,5 +1,6 @@
-v0.14.0 [unreleased]
+v0.14.0 [packaged]
 
+- Built from ATD `f5ed365` with AutoHelpers `c6b1b07`. All 12 shipping DLL fixture groups passed. The 18 ZIP entries match the build inputs. Verified CRC, paths, manifest, save compatibility flags, release notes, language keys and placeholders. Package SHA-256 `366097FFC999CA6683F3263DD9E74FDB35D1CC8E5982322F4FA9EA2EB36B55DF`.
 - Drag an Ore Sorting Plant product to another output row to move it. Ctrl at release copies the assignment. Show the destination preview and Move or Copy hint. Preserve a normal click and avoid duplicate assignments.
 - Add opt-in Global Pathfinder for a distant empty work area with the None filter. Support built and planned towers, one or two lanes, a bounded terrain capture, and gold and purple preview guides. Recheck the destination and work before placement.
 - Show search stages, refine guided routes locally, repair ground approaches and check T3 turns and grades. Allow travel through drivable forestry cells while protecting them from work and cleanup. Validate approaches on planned mine floors and account for overlapping or inactive tower dump rules.
