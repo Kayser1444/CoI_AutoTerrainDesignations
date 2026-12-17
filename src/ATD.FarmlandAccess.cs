@@ -125,6 +125,45 @@ public static partial class AutoDepthDesignation
         s_farmlandAccessRamps.TryGetValue(live.OriginTileCoord, out var expected)
         && live.Prototype == expected.Prototype && live.Data.Equals(expected.Data);
 
+    // Sharing a tower does not mean sharing a ramp. Only a contiguous plot
+    // at the same grade needs a clear floor all the way from its entrance.
+    private static HashSet<Tile2i>? FindFarmlandWithPreparationAccess()
+    {
+        if (s_farmlandAccessRamps.Count == 0)
+            return null;
+
+        var served = new HashSet<Tile2i>();
+        var pending = new Queue<Tile2i>();
+        foreach (var cell in s_farmlandIntent)
+        {
+            foreach (var dir in NeighborCoord.All4Neighbors)
+            {
+                var neighbor = cell.Key + new RelTile2i(dir.Dx * 4, dir.Dy * 4);
+                if (!s_farmlandAccessRamps.TryGetValue(neighbor, out var ramp)
+                    || !s_farmlandAccessSessions.TryGetValue(ramp.Tower, out var access) || access.IsFilling)
+                    continue;
+                var live = s_desigManager!.GetDesignationAt(neighbor);
+                if (!live.HasValue || !FarmlandAccessRampMatches(live.Value))
+                    continue;
+                served.Add(cell.Key);
+                pending.Enqueue(cell.Key);
+                break;
+            }
+        }
+        while (pending.Count > 0)
+        {
+            var origin = pending.Dequeue();
+            foreach (var dir in NeighborCoord.All4Neighbors)
+            {
+                var neighbor = origin + new RelTile2i(dir.Dx * 4, dir.Dy * 4);
+                if (s_farmlandIntent.TryGetValue(neighbor, out int height)
+                    && height == s_farmlandIntent[origin] && served.Add(neighbor))
+                    pending.Enqueue(neighbor);
+            }
+        }
+        return served;
+    }
+
     private static void TrackFarmlandAccessRamps(FarmingPreparationSession session, bool isFilling,
         IEnumerable<Tile2i> placedOrigins)
     {

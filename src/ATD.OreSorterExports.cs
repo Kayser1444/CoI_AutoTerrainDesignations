@@ -348,6 +348,7 @@ public static partial class AutoDepthDesignation
 
     internal static void ApplyOreSorterExportPatches(Harmony harmony)
     {
+        ApplyOreSorterDragPatch(harmony);
         try
         {
             var assembly = typeof(Mafi.Unity.Entities.EntityMb).Assembly;

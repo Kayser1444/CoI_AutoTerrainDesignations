@@ -40,6 +40,10 @@ Click the **gears** to the left of **Create Designations** to open **Tower setti
 
 Under **Visuals**, choose **Default**, **Yes** or **No** separately for predicted collapse, predicted dumping spread and the hazard fence. **Default** follows the current world setting. The game saves explicit choices with the tower and keeps them active when the inspector closes. They apply to hazards caused by the tower’s designations, including spillover beyond its area. If towers share a designation or their hazards overlap, a hazard remains visible wherever any contributing tower shows it. The two striped overlays still require visible terrain designations.
 
+Predicted dumping spread uses the loosest material allowed by any mine tower that owns the designation, including paused towers and placed construction ghosts. You can compare rock alone with dirt and rock while the game is paused. If another owner still allows dirt, removing it from one tower may leave the markers unchanged. Forestry towers do not count. Designations without a mine tower use global dumping rules.
+
+The preview shows the planned material mix. While all owners are inactive, trucks can still dump under global rules. The route planner accounts for both possibilities.
+
 ### `Max height diff`
 
 Controls how much vertical difference ATD allows between neighboring designation cells.
@@ -56,6 +60,14 @@ Controls the width of generated access ramps.
 - `2` (`T3`) generates a two-lane routed accessway for T3/Mega excavators.
 - `3`–`5` use the legacy straight-ramp generator and reserve more width for vehicles.
 - Routed accessways are enabled automatically for eligible modes; the old experimental toggle is no longer needed.
+
+Routed accessways can cross tree planting designations wherever the selected excavator can drive. ATD leaves those designations in place. Trees, steep slopes and other obstacles can still block the route.
+
+On steep hillsides, the single-lane guide looks for enough room to climb along the slope. The first pass favors cuts into the hillside where a raised road would spill far downhill. Later passes can try other heights, longer banks and a wider area.
+
+Before offering a route, ATD checks whether projected dumping or collapse would reach the ground vehicles need to cross, including the approach to the ramp and the space needed around turns. Changing materials updates the markers. To change an already placed route, clear it and run the search again.
+
+On a switchback, the upper bank needs room to settle without refilling the excavation below. ATD checks the spacing as it searches and projects cuts and fills along exposed edges and around outside corners before offering a route. It allows for the selected tower’s planned materials and the current dumping permissions in the search area. This safety margin can rule out a route that would work with a particular material.
 
 If ramp generation fails or produces a questionable result, ATD shows a warning notification on the tower.
 
@@ -94,7 +106,7 @@ Controls whether ATD connects separated ore regions with passable corridors.
 ### `Scanning filter`
 
 - **Mixed mined material** is the default for new towers. It scans for useful products, excluding Dirt and Rock as targets, even when the tower area already has terrain designations.
-- **None** plans accessways to existing terrain work or a planned Mine Tower. An empty area without a planned tower produces no designations.
+- **None** plans accessways to existing terrain work or a planned Mine Tower. With **Global Pathfinder** enabled, an area away from the tower with no terrain work or tower ghosts can also serve as the destination.
 - **An individual product** limits the scan to that product. Select **Dirt** directly to scan for it. Debris cleanup uses the separate **Remove Debris** action.
 
 ### `Dumping priority`
@@ -106,13 +118,13 @@ Controls ATD's active input demand for dumping and leveling designations managed
 
 Neutral storage contents can be used as active sources without changing storage sliders. Explicit storage-to-tower routes, disabled outputs, protected quantities, reachability, truck filters, and vanilla partial-load and continuation rules still apply. A designation outside all tower areas remains governed by global dumping rules. During farmland filling, the tower's current dumpable products determine which materials can be delivered.
 
-Set the tower’s priority above the product picker in **What can be dumped here**. The default is **Passive**. The world default is in **Mod Settings → Defaults**. **Save as global default** writes that world default to `ATDsettings.json` for future worlds. Existing towers keep their concrete priority when the world default changes. The console command `atd_set_dumping_priority 1..15|Passive` changes the current world's default (omitting the argument reports it).
+Set the tower’s priority above the product picker in **What can be dumped here**. The default is **Passive**. Change this world’s default in **Mod Settings → This World**. Use **Defaults** for future worlds. Existing towers keep their concrete priority when the world default changes. The console command `atd_set_dumping_priority 1..15|Passive` changes the current world's default (omitting the argument reports it).
 
 ## Ore composition panel
 
 Open a mine tower or an assigned excavator to see the remaining quantity, percentage and estimated units per minute (`/m`) for each material. The scan covers all 16 tiles of each managed mining or leveling designation, including ramps and partially completed cuts.
 
-**Include landslides** is on by default. Turn it off to count only material directly above the target surfaces. With it on, ATD also estimates material from the surrounding banks using the collapse predictor. A bank can extend beyond the managed area. ATD counts overlapping cuts once within each tower. Separate towers may count the same ground, so avoid adding their forecasts together if their areas or slopes overlap. Planned dumping is ignored. The checkbox saves immediately to `ATDsettings.json` for all games.
+**Include landslides** is on by default. Turn it off to count only material directly above the target surfaces. With it on, ATD also estimates material from the surrounding banks using the collapse predictor. A bank can extend beyond the managed area. ATD counts overlapping cuts once within each tower. Separate towers may count the same ground, so avoid adding their forecasts together if their areas or slopes overlap. Planned dumping is ignored. The checkbox saves this preference immediately for all worlds on this device.
 
 The tower total includes every assigned excavator except those manually paused. Each excavator shows its own potential output even while paused. Unassigned excavators have no composition panel. Use the vanilla selector for individual priorities. Tower cards still let you set a common priority. Priorities change the extraction order and leave the long-term forecast unchanged.
 
@@ -124,7 +136,16 @@ ATD scans mine towers one at a time in the background. Opening a tower or an ass
 
 While the panel is open, it refreshes about every ten seconds and after designation edits. The previous results stay visible during a scan. The refresh button is disabled until the new figures are ready.
 
-## Ore Sorting Plant exports
+## Ore Sorting Plant outputs and exports
+
+Drag an assigned product icon to another output to move it. Hold **Ctrl**
+when dropping to copy it instead. A faded icon previews the destination.
+A small **+** on that icon indicates copy mode. To see **Move** or **Copy**
+before dropping, hover over the empty symbol on an unused output or the
+**+** button on an occupied output.
+Dropping on another product shares its output and keeps that product in place.
+Drop outside the outputs or back on the original output to cancel. A simple
+click still removes the assignment.
 
 ATD adds export controls to **Ore Sorting Plant** inspectors. Use the export
 route panel to assign a destination building for all sorted products or for a
@@ -150,9 +171,36 @@ ATD also adds manual **Corner Designations** for terrain tools, but they are use
 
 See [Corner Designations](corner-designations.md) for the standalone guide.
 
-## Global settings and console commands
+## Settings and console commands
 
-The per-tower settings in the inspector are separate from the global defaults. On Windows, ATD keeps those defaults in `%APPDATA%\Captain of Industry\ModConfigs\AutoTerrainDesignations\ATDsettings.json`. If the old file is still in the mod folder on first load, ATD copies it to the new location.
+Open **Mod Settings → Auto Terrain Designations**. Changes on **Player**,
+**Defaults**, **Ore quality** and **Pathfinder** save immediately to local
+PlayerPrefs. They stay on this device when you switch worlds or update ATD.
+
+| Tab | What changes |
+| --- | --- |
+| **Player** | Initial panel state, landslide estimates, notifications, batch size and bottom flattening across worlds. |
+| **Defaults** | Rules and tower defaults for future worlds. |
+| **This World** | Rules and tower defaults in the current save. Save the game to keep changes. |
+| **Ore quality** | The thresholds used by each quality level across worlds. Each tower keeps its chosen level. |
+| **Pathfinder** | Search limits, costs and safety tuning across worlds. |
+
+Choose **Use for new worlds** on **This World** to copy its rules and tower
+defaults to **Defaults**. Free excavation stays with this world. The reset
+arrow restores one setting. The button at the bottom asks for confirmation
+before resetting a tab. **This World** restores your new-world defaults.
+Other tabs restore the built-in values.
+
+Each save keeps its tower overrides, Ore Sorting Plant priorities, routes
+and truck assignments, depot queues and farmland designations. An older save
+may omit some tower defaults. ATD fills those gaps from your preferences
+when you first load it and records the result when you save.
+
+On upgrade, ATD imports settings from
+`%APPDATA%\Captain of Industry\ModConfigs\AutoTerrainDesignations\ATDsettings.json`
+on Windows. Your existing preferences and explicit resets take precedence.
+ATD removes the external file only after a later game launch verifies the
+import and the unchanged file. It leaves files in the mod folder alone.
 
 ### Vanilla fixes
 
@@ -191,12 +239,56 @@ and goals. Its purpose is to find some usable route in very large modded tower
 areas; it may choose a different route than a full-area search. A failed
 reduced search is inconclusive and does not prove that the full area has no
 route.
-**Save as global default** makes the current world settings the defaults for new worlds.
+
+### Global Pathfinder (experimental)
+
+To connect two plateaus, enable **Global Pathfinder** in ATD's **This World**
+tab. This setting is off by default.
+
+1. Use a built or planned Mine Tower on the starting plateau. Choose **AUTO**
+   with excavators or select **T1**, **T2** or **T3** explicitly. **T3** plans
+   a two-lane accessway.
+2. Draw the tower's area on the destination plateau. Keep the tower itself
+   outside the area. Leave the area free of terrain work and tower ghosts.
+3. Set **Scanning filter** to **None** and click **Create Designations**.
+
+ATD looks for a route from the tower to drivable ground anywhere inside the
+polygon. **It can place digging, filling and cleanup work outside the area.**
+The tower's work area stays where you drew it. You may need to move the area
+or use additional towers to carry out the work along the route.
+
+You can leave forestry designations around the tower, along the route and
+inside the destination. Vehicles can cross them wherever the selected vehicle
+has clearance. ATD leaves those cells alone when planning digging, filling
+and cleanup.
+
+The first pass samples terrain in 8×8 blocks. When it finds a corridor,
+ATD automatically draws the **coarse route in gold** and outlines the
+**search area for new terrain work in purple**. The detailed search can
+follow existing drivable ground beyond the purple line. With hybrid search
+enabled, the cyan route and yellow work markers replace this overlay when
+the first route is ready for review.
+
+Reaching the area only counts if the whole drive stays clear after the
+planned work. On single-lane routes ATD tries to drive around any ground
+that a later cut or fill would disturb. With hybrid search on, ATD tries
+a wider corridor to improve the preview, then finishes after local
+refinement. It runs a full search only if neither guided pass found a
+valid route. Use **Accept route** to take the displayed route sooner.
+
+For T3 vehicles, the first guided pass tries one continuous climb with
+room for both lanes. ATD then adjusts the ramp and turns near that route.
+Once a valid route is available, the wider pass spends up to eight
+seconds looking for a cheaper crossing.
+
+ATD aims to stay within 10% of the cheapest route. The estimate can
+miss a better crossing, especially when memory limits narrow the search.
+An unsuccessful search can also miss a usable route.
 
 ### Hybrid access search (experimental)
 
 **Hybrid access search (experimental)** is on by default. Change it in ATD's
-**Accessways** tab. It requires **Use worker thread** under **World settings**.
+**This World** tab. It requires **Use worker thread** on the same tab.
 Existing worlds keep their saved choice. **Create Designations** uses it for narrow T1/T2 routes
 and wide T3/Mega routes. **AUTO** picks the width from the excavators as
 usual. Without excavators, AUTO stays off. Straight-only modes and automatic
@@ -208,13 +300,28 @@ Yellow squares mark proposed terrain work and cleanup. The panel shows
 travel, weighted landscaping and total cost, which also includes fixed
 charges. A cheaper route replaces the preview as soon as it is ready.
 
+The toast shows the active search stage, even when the preview stays the same.
+
+- **Guided search** looks for a first route in a narrow corridor.
+- **Local refinement** tries cheaper changes along a valid route. For a
+  single lane it adjusts short sections of the grade and moves turns. If
+  projected dumping or collapse covers the approach, it can try driving
+  around the affected ground. The total includes extra travel and cleanup.
+  Two-lane routes keep both lanes together and search close to the preview.
+- **Wider guided search** explores a broader corridor. A better route can
+  trigger another round of local refinement.
+- **Full search** drops the corridor limits. The toast names the algorithm,
+  A* or Dijkstra, according to the active search.
+
+The preview stays available throughout these stages.
+
 - **Accept route** stops refinement and sends the displayed route through
   the usual placement and vehicle access checks. If a check fails, ATD
   won't substitute an unseen straight ramp.
 - **Cancel search** discards the preview and stops the remaining access
   search. Mining designations and routes already placed stay in the world.
 - **If you wait**, ATD automatically accepts the cheapest valid route as
-  soon as the search finishes. All three passes share the search timeout,
+  soon as the search finishes. All passes share the search timeout,
   normally 60 seconds. If time runs out during refinement, ATD keeps the
   best route found so far. Placement still has to pass the usual checks.
 
@@ -226,24 +333,24 @@ Useful console commands:
 
 | Command | What it does |
 |---|---|
-| `atd_get_settings` | Prints the current global defaults and purity arrays. |
-| `atd_set_max_height_diff n` | Sets the global default maximum height difference between adjacent designation cells. |
-| `atd_set_ramp_width n` | Sets the global default ramp width. |
-| `atd_set_max_layers_to_excavate n` | Sets the global default surface-depth limit. `0` means no limit. |
-| `atd_set_max_depth_to_dig_to n` | Sets the global default minimum elevation. Use `-` for no limit. |
-| `atd_set_ore_purity_level n` | Sets the global default ore purity preset. |
+| `atd_get_settings` | Prints the current player settings, world settings and ore quality tables. |
+| `atd_set_max_height_diff n` | Sets this world’s default maximum height difference between adjacent designation cells. |
+| `atd_set_ramp_width n` | Sets this world’s default ramp width. |
+| `atd_set_max_layers_to_excavate n` | Sets this world’s default surface-depth limit. `0` means no limit. |
+| `atd_set_max_depth_to_dig_to n` | Sets this world’s default minimum elevation. Use `-` for no limit. |
+| `atd_set_ore_purity_level n` | Sets this world’s default ore purity preset. |
 | `atd_set_bottom_flattening on\|off` | Toggles the extra bottom-flattening pass. |
 | `atd_set_bottom_flattening_strength n` | Sets how aggressively the bottom-flattening pass levels the designation floor (1–10). 1 = mildest (few tiles affected), 5 = median target (default), 10 = strongest (everything pulled to the deepest tile). |
-| `atd_set_safety_policy MIN\|LOW\|MED\|HIGH\|MAX` | Applies a World safety preset. |
+| `atd_set_safety_policy MIN\|LOW\|MED\|HIGH\|MAX` | Applies a Pathfinder safety preset. |
 | `atd_set_landslide_predictor_slope_factor n` | Sets the expert slope factor behind **Safety policy**. |
 | `atd_set_landslide_buffer n` | Sets the expert protected-area buffer behind **Safety policy**. |
-| `atd_set_min_corridor_clearance n` | Sets the global default corridor clearance. |
+| `atd_set_min_corridor_clearance` | Shows the clearance derived from the accessway mode. |
 | `atd_set_ramp_notifications on\|off` | Enables or disables ramp access warning notifications on mine towers (Failed, Truncated, NotAccessible icons). |
-| `atd_set_auto_release_when_idle on\|off` | Sets the global default for the **Auto-release when idle** feature; individual towers can override this via the inspector toggle. |
+| `atd_set_auto_release_when_idle on\|off` | Sets this world’s default for the **Auto-release when idle** feature; individual towers can override this via the inspector toggle. |
 | `atd_set_dumping_priority 1..15\|Passive` | Sets the current world's default dumping priority. Lower numbers are more urgent; `Passive` uses vanilla dumping and only imports from active exporters. |
 | `atd_set_access_astar on\|off` | Switches the access-search algorithm for the current session. A* is enabled by default and this choice is not saved. |
-| `atd_save_settings` | Writes the current in-memory defaults to `ATDsettings.json`. |
-| `atd_reset_to_defaults` | Resets the in-memory defaults to the built-in values. |
+| `atd_save_settings` | Saves player, ore quality and pathfinder settings on this device. |
+| `atd_reset_to_defaults` | Resets those same settings in memory. Run `atd_save_settings` to keep the reset. |
 
 For setter commands, omit the value (or values) to print the currently set value to the console and ATD log without changing it.
 

@@ -105,7 +105,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigCreateTip",
-    "Сканирует и размещает разметку карьерных работ в области действия этой вышки."
+    "Поиск мест для добычи или планирование подъездов. Если включён глобальный поиск пути, фильтр «Нет» позволяет прокладывать подъезды за пределами зоны вышки."
   ],
   [
     "AutoTerrainDesignations.DesigDebrisTip",
@@ -281,11 +281,43 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Смесь сыпучих материалов — поиск полезных продуктов, даже если разметка уже есть. Нет — только планирование подъезда к существующим работам или запланированной горной вышке. Чтобы найти конкретный продукт, выберите его в списке."
+    "«Смесь сыпучих материалов» ищет полезные продукты даже при наличии разметки. «Нет» позволяет спланировать подъезд к месту работ или запланированной горной вышке. Если включён глобальный поиск пути, целью также может быть удалённый пустой участок. Для поиска конкретного продукта выберите его в списке."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",
     "Автоматическая разметка рельефа"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabPlayer",
+    "Игрок"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFactoryReset",
+    "Вернуть заводское значение"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsResetGroup",
+    "Сбросить настройки вкладки"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsConfirmReset",
+    "Подтвердить сброс"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCancelReset",
+    "Отмена"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFutureWorlds",
+    "Настройки по умолчанию для новых миров"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCurrentWorld",
+    "Правила и настройки вышек по умолчанию для этого мира"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveColors",
+    "Сохранить цвета"
   ],
   [
     "AutoTerrainDesignations.SettingsTabDefaults",
@@ -293,7 +325,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabWorldSettings",
-    "Настройки мира"
+    "Этот мир"
   ],
   [
     "AutoTerrainDesignations.SettingsTabOreQuality",
@@ -352,16 +384,16 @@
     "Показывать зону распространения насыпи"
   ],
   [
-    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
-    "Когда видна разметка земляных работ, коричнево-жёлтые полосы показывают, куда может осыпаться материал при отсыпке или выравнивании. Включите оба слоя, чтобы увидеть конфликтующие участки красным и жёлтым."
-  ],
-  [
     "AutoTerrainDesignations.SettingsHazardFenceLabel",
     "Показывать сигнальное ограждение"
   ],
   [
     "AutoTerrainDesignations.SettingsHazardFenceTooltip",
     "Ограждает столбиками с лентой участки, где возможен обвал или осыпание отсыпаемого материала. Ограждение остаётся видимым, когда разметка земляных работ скрыта."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Когда видна разметка земляных работ, коричнево-жёлтые полосы показывают, куда может осыпаться материал при отсыпке или выравнивании. Включите оба слоя, чтобы увидеть конфликтующие участки красным и жёлтым."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -397,11 +429,43 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHybridAccessTooltip",
-    "При выборе «Создать разметку» показывает узкие и широкие пути, в том числе в режиме AUTO. Подтвердите маршрут досрочно или отмените поиск, пока ATD его уточняет. По окончании поиска лучший маршрут применяется автоматически. Требует включить «Использовать рабочий поток» в настройках мира. Автоматическая подготовка сельхозугодий работает как обычно."
+    "При выборе «Создать разметку» показывает узкие и широкие пути, в том числе в режиме AUTO. Подтвердите маршрут досрочно или отмените поиск, пока ATD его уточняет. По окончании поиска лучший маршрут применяется автоматически. Требует включить «Использовать рабочий поток» на вкладке «Этот мир». Автоматическая подготовка сельхозугодий работает как обычно."
   ],
   [
-    "AutoTerrainDesignations.HybridAccessRefining",
-    "Уточнение маршрута · Автоматическое подтверждение по завершении"
+    "AutoTerrainDesignations.SettingsGlobalPathfinderLabel",
+    "Глобальный поиск пути (экспериментальный)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsGlobalPathfinderTooltip",
+    "Выделите вдали от горной вышки участок без земляных работ и запланированных вышек. В фильтре сканирования выберите «Нет» и нажмите «Создать разметку». Техника может пересекать проезжие участки зон посадки деревьев. ATD может размечать земляные работы за пределами зоны вышки."
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessLegend",
+    "Золотой · Примерный маршрут     Фиолетовый · Граница поиска земляных работ"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStage",
+    "{0} · Автопринятие по завершении"
+  ],
+  [
+    "AutoTerrainDesignations.AccessGuidedSearch",
+    "Направленный поиск"
+  ],
+  [
+    "AutoTerrainDesignations.AccessWiderSearch",
+    "Расширенный направленный поиск"
+  ],
+  [
+    "AutoTerrainDesignations.AccessLocalRefinement",
+    "Локальная оптимизация"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullAStar",
+    "Полный поиск (A*)"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullDijkstra",
+    "Полный поиск (Дейкстра)"
   ],
   [
     "AutoTerrainDesignations.HybridAccessStats",
@@ -525,7 +589,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabPathfinder",
-    "Подъездные пути"
+    "Поиск пути"
   ],
   [
     "AutoTerrainDesignations.SettingsPathfinderCostsHeading",
@@ -757,35 +821,23 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Сохранить как общие настройки"
+    "Использовать в новых мирах"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
-    "Сохранить эти настройки в «ATDsettings.json». Они будут использоваться как значения по умолчанию для всех новых игр."
+    "Скопировать правила и настройки вышек по умолчанию из этого мира в новые. «Свободная выемка грунта» действует только в этом мире."
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Восстановить общие настройки"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Применить к этой игре последние сохранённые общие настройки."
+    "Восстановить настройки по умолчанию для новых миров"
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
-    "Сохранено в «ATDsettings.json»."
+    "Настройки сохранены."
   ],
   [
     "AutoTerrainDesignations.SettingsSaveFailed",
-    "Не удалось сохранить — проверьте журнал."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreFailed",
-    "Не удалось восстановить настройки. См. журнал."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Общие настройки восстановлены."
+    "Не удалось сохранить. Проверьте журнал."
   ],
   [
     "AutoTerrainDesignations.OreSlides",
@@ -852,6 +904,14 @@
     "Установить приоритет вышки для карьерных работ на {0}."
   ],
   [
+    "AutoTerrainDesignations.OreSorterMove",
+    "Переместить"
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterCopy",
+    "Копировать"
+  ],
+  [
     "AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
     "Здесь смогут забирать или доставлять грузы только назначенные грузовики (а также грузовики, назначенные участвующим шахтным вышкам)."
   ],
@@ -884,6 +944,18 @@
     "Готовые сельхозугодья"
   ],
   [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "Площадка фермы пересекается со зданием, конфликтует с разметкой сельхозугодий или превышает предел площади сельхозугодий."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "Площадка фермы теперь занята зданием."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "Игра не подтвердила размещение."
+  ],
+  [
     "AutoTerrainDesignations.FarmlandPlacementFailed",
     "Размещение фермы отменено"
   ],
@@ -893,7 +965,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
-    "Выберите, где будут ждать назначенные экскаваторы во время простоя. Мягкий выпуск лучше всего работает, когда в настройках мира включена «Свободная выемка грунта»."
+    "Выберите, где будут ждать назначенные экскаваторы во время простоя. Мягкий выпуск лучше всего работает, когда на вкладке «Этот мир» включена «Свободная выемка грунта»."
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleParkTip",
@@ -905,7 +977,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
-    "Временно снимает назначение экскаваторов, когда у вышки нет работ по выемке или она приостановлена. При возобновлении работы экскаваторы назначаются обратно. Включите «Свободная выемка грунта» в настройках мира, чтобы освободившиеся экскаваторы могли работать вне зон горных вышек."
+    "Временно снимает назначение экскаваторов, когда у вышки нет работ по выемке или она приостановлена. При возобновлении работы экскаваторы назначаются обратно. Включите «Свободная выемка грунта» на вкладке «Этот мир», чтобы освободившиеся экскаваторы могли работать вне зон горных вышек."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -1048,23 +1120,19 @@
     "Щёлкните, удерживая клавиши «Shift+Alt», чтобы заказать новый {0} для {2} в {1}"
   ],
   [
-    "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "Площадка фермы пересекается со зданием, конфликтует с разметкой сельхозугодий или превышает предел площади сельхозугодий."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandSiteOccupied",
-    "Площадка фермы теперь занята зданием."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
-    "Игра не подтвердила размещение."
-  ],
-  [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
     "Открывает или закрывает инструмент разметки сельхозугодий"
   ],
   [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
     "Разметка сельхозугодий"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__label",
+    "Режим угловых разметок"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
+    "Включает и переключает режим угловых разметок"
   ]
 ]

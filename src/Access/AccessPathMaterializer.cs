@@ -14,8 +14,16 @@ namespace AutoTerrainDesignations.Access
 
         public static AccessDesignationPlan Materialize(
             AccessSearchWorkspace workspace, AccessSearchResult result)
+            => Materialize(workspace, result, out _);
+
+        internal static AccessDesignationPlan Materialize(
+            AccessSearchWorkspace workspace, AccessSearchResult result, out AccessRouteWork? obstruction)
         {
+            obstruction = null;
             AccessSearchSnapshot snapshot = workspace.Snapshot;
+#if ATD_REPLAY_LAB
+            using var planTiming = GlobalSearchProfile.Current?.Plans.Measure();
+#endif
             if (!result.Success) return AccessDesignationPlan.Invalid("SearchFailed", result.StartOrigin);
             if (result.V2Route != null)
                 return MaterializeV2(workspace, result);
@@ -100,6 +108,13 @@ namespace AutoTerrainDesignations.Access
                                     candidate.Tile == node.Position
                                     && candidate.Operation == node.HandoffOperation
                                     && candidate.SpanLength == node.HandoffSpanLength);
+                        }
+                        else if (pathIndex == 0)
+                        {
+                            validHandoff = AccessPathSearch.GetInitialHandoffs(
+                                workspace, previousPosition, previousProfile).Any(candidate =>
+                                    candidate.Tile == node.Position
+                                    && candidate.Operation == node.HandoffOperation);
                         }
                         else
                         {
@@ -198,9 +213,8 @@ namespace AutoTerrainDesignations.Access
                 }
                 else
                 {
-                    if (!AccessPathSearch.IsGeneratedProfileFeasible(
-                        snapshot, node.Position, profile, previousNode, stepDirection,
-                        out string reason))
+                    if (!workspace.IsGeneratedProfileFeasible(
+                        node.Position, profile, out string reason))
                         return Invalid("Plan" + reason, result, designations, reusedNodes, groundNodes);
                     bool hasTerrainDelta = ProfileHasTerrainDelta(
                         snapshot, node.Position, profile);
@@ -274,6 +288,18 @@ namespace AutoTerrainDesignations.Access
             if (!end.IsGround && end.Mode != AccessSearchMode.Existing)
                 return Invalid("PlanGoalMissing", result, designations, reusedNodes, groundNodes);
 
+            var work = workspace.RouteWork.Project(designations, handoffOperationsByOrigin);
+            if (work.OpposingWork)
+                return Invalid("PlanOpposingWork", result, designations, reusedNodes, groundNodes);
+            // A later ramp can spill onto the approach used to reach it.
+            // Search history only knew about work preceding each ground step.
+            if (work.BlocksGroundPath(snapshot, result.Path.Select(node =>
+                    node.IsGround ? node.Position : (Tile2i?)null), out int blockedAt))
+            {
+                workspace.RouteWork.RememberBlockedApproach(result.StartOrigin, result.Path, blockedAt);
+                obstruction = work;
+                return Invalid("PlanGroundDisturbed", result, designations, reusedNodes, groundNodes);
+            }
             return new AccessDesignationPlan(true, string.Empty, result.StartOrigin, handoffGround,
                 handoffOperation,
                 designations, reusedNodes, groundNodes,
@@ -419,6 +445,17 @@ namespace AutoTerrainDesignations.Access
                     if (!route.GeneratedProfiles.ContainsKey(origin))
                         fixedOrigins.Add(origin);
                 }
+            var work = workspace.RouteWork.Project(designations, operations);
+            if (work.OpposingWork)
+                return Invalid("PlanOpposingWork", result, designations, fixedOrigins.Count, groundNodes);
+            // Legacy routes only carry the ground list. Modern routes can
+            // have multiple separate ground runs with ramps between them.
+            var groundSteps = route.RouteSteps.Count == 0
+                ? route.GroundPath.Select(center => (Tile2i?)center)
+                : route.RouteSteps.Select(step => step.GroundCenter);
+            if (work.BlocksGroundPath(snapshot, groundSteps)
+                || handoffs.Any(h => h.EscapeCenters.Any(center => work.BlocksGround(snapshot, center))))
+                return Invalid("PlanGroundDisturbed", result, designations, fixedOrigins.Count, groundNodes);
             return new AccessDesignationPlan(
                 true, string.Empty, result.StartOrigin,
                 handoffGround, commonOperation,

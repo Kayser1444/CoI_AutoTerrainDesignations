@@ -39,6 +39,18 @@
       "group": "build"
     },
     {
+      "label": "Check AutoTerrainDesignations release (offline and in game)",
+      "type": "process",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "./tools/test-release.ps1"
+      ],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
       "label": "Build AutoTerrainDesignations (Release with Package)",
       "type": "shell",
       "command": "pwsh",

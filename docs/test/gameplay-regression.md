@@ -1,0 +1,348 @@
+# ATD gameplay regression checks
+
+## Required for every ATD release
+
+After finalizing the candidate and before the release-preparation commit,
+run the following from the installed ATD checkout in PowerShell 7.
+
+```powershell
+pwsh -NoProfile -File ./tools/test-release.ps1
+```
+
+The VS Code test task **Check AutoTerrainDesignations release (offline and
+in game)** runs the same command.
+
+Allow about 15–20 minutes. Close Captain of Industry first. Sign in to Steam
+and leave an ATD-enabled test save as the most recent save. The workspace
+launcher opens that save first. Use the desktop session with the local game,
+.NET 8, the sibling `CoI_KaysersWorkspace` and the [private inputs](#private-inputs).
+For another game installation, set `CAPTAIN_INDUSTRY_MANAGED_PATH` to its
+`Captain of Industry_Data/Managed` folder for both testing and packaging.
+
+The command builds the Debug Replay Lab, runs every terrain case and the
+embedded fixture groups, then uses that same assembly in a new managed game.
+It loads eight scenarios from five pinned saves. These cover four live mine
+routes, both dumping priority tests, sorter routes, the overlapping towers,
+the saved plot, new ramp placement and **both** deep completion sequences.
+The controller closes its own game without saving test changes. The script
+restores the prior DLLs and rechecks all five save hashes. It refuses to use
+an existing game. Keep other builds and game sessions closed during the run.
+
+Review `artifacts/regression/release/latest.json`. Its `run` directory holds
+the per-run report, terrain measurements, embedded fixture output and managed
+session record. The report also identifies the game log. Keep these private.
+Report the offline and live outcomes separately in the release handoff.
+
+- **FAIL** or an incomplete run blocks packaging and publication. Check the
+  reported stage and log. Correct the regression or restore the pinned inputs.
+- **REVIEW** also blocks release, even when the path still works. Inspect the
+  offline `detail` and live `reviews` fields. Follow [Reviewing changes](#reviewing-changes),
+  document the reason for an intentional change in the preparation commit,
+  and rerun the full command. The command never rewrites expectations.
+- **PASS** lets the ordinary release workflow continue. Keep the existing
+  preparation commit, push, package and ZIP verification order. The Replay
+  Lab is for testing only. The package uses the ordinary Release build.
+
+Release packaging checks the latest complete pass before building and again
+before archiving any ZIP. The check covers ATD and linked helper code, build
+and test inputs, game assemblies, configuration, translations and manifest.
+A new attempt supersedes the last pass immediately. A candidate change
+requires another full run. Commits and the private changelog status change
+do not invalidate the run. Before handing off or uploading the checked ZIP,
+confirm the same candidate still passes with the read-only command below.
+
+```powershell
+pwsh -NoProfile -File ./tools/test-release.ps1 -Verify
+```
+
+The individual commands below are for diagnosis. Running a subset does
+not qualify a release.
+
+## Offline terrain
+
+From the ATD root in PowerShell 7, with the local game assemblies and .NET 8
+runtime installed, run
+
+```powershell
+.\tools\AccessV2FixtureRunner\test-terrain.ps1
+```
+
+This builds the Debug Replay Lab and runner without deploying the mod. Use
+`-SkipBuild` to repeat with existing binaries, `-Case nh-edge,dt-gold` for a
+subset, or `-Inputs <directory>` for another copy of the private snapshots.
+Each process gets one case, a 24-second search budget and a 45-second outer
+limit. Build time is separate. Reports in `artifacts/regression/results`
+include the DLL and Mafi.Core hashes, inputs, observations and timings.
+
+| Result | Meaning |
+| --- | --- |
+| FAIL | Input missing or changed, timeout, empty mine, unreachable destination, invalid plan, no sloped work, or a case minimum missed. The script fails after reporting all cases. |
+| REVIEW | Still usable, but the mine size, maximum cut, work count, ramp count or cost changed. Inspect the delta before release. |
+| PASS | All invariants hold and the recorded measurements match. A path can turn in different places and still pass. |
+
+[Terrain recipes](../../tools/AccessV2FixtureRunner/terrain.csv) use a square
+mining zone centered at x,y. Side is in tiles. Depth limits layers before
+smoothing. Quality selects ATD's built-in ore thresholds, from 0 through 4.
+Width 1 uses the T1 pathability sample and width 2 uses T3. The destination
+is a fixed surface tile. The 20 cases use nine New Haven samples, seven
+Dragontail Isle samples and four You Shall Not Pass samples. Some zones sample
+different parts of one deposit. They include thin copper in rock, rich coal,
+a shallow broad sand cut and a deep gold pit.
+
+The harness loads 193 × 193 terrain columns per case with layer thicknesses,
+ocean, building footprints and both native navigation masks. It runs
+`MiningPlanner` including safety checks, feeds the resulting corner profiles
+to the hybrid search and stops at its first feasible offer. It materializes
+that route again in a fresh workspace, checks the destination and requires
+sloped designations. Starting at the lowest planned centers, it follows
+shared mine edges until it finds an adjoining access designation with matching
+corner heights. A route serving only a separate higher patch fails. The
+second materialization must match the first one **within that run**.
+There is no stored reference path.
+
+The fixture supplies the zone, synthetic tower approach, clearance and policy.
+It bypasses tower UI, arbitrary polygon capture, the live worker queue, prop
+cleanup and native mining batch placement. Both the offline and paused-world
+mine tests ask for one route from the scanned work. They do not prove access
+to every disconnected cluster or vehicle travel from the deepest point.
+Use the separate [mining lab](mining-worker-laboratory.md) for exact geometry,
+cancellation and placement checks.
+
+## Reviewing changes
+
+[Expected measurements](../../tools/AccessV2FixtureRunner/terrain-expected.csv)
+are separate from the input recipes. `mine` counts ore designations, `cut`
+measures the largest rounded surface-to-target drop, `work` counts generated
+access designations and `ramps` counts the sloped subset. The lower bounds are
+initial, deliberately loose regression limits. For a review, reproduce the
+same case with the previous and candidate DLLs, examine the report and use
+the live fixture for surprising changes. Update only the affected reference
+values after confirming the change was intentional. Review limits separately.
+Never refresh a checksum to make a failed test green without validating the
+new capture.
+
+## Managed game
+
+Use a disposable session. Run these commands from ATD with the game closed
+and an ATD-enabled startup save. The workspace controller targets the newest
+save initially. Wait for the final `Game was initialized` marker. The live
+script requires a Debug Replay Lab build. A lab build without
+`SkipModDeployment` replaces the installed development DLL.
+
+```powershell
+dotnet build AutoTerrainDesignations.csproj -c Debug -p:EnableReplayLab=true
+$controller = '../CoI_KaysersWorkspace/tools/coi-game.ps1'
+& $controller -Action Start
+```
+
+**Loading discards unsaved test changes.** Run each fixture sequentially.
+Omitting `-Load` requires the exact world, checkpoint, and paused tick to be
+active. The scripts verify the source save hash, game ID, session, loading
+markers and ATD timestamp. They read fresh results from the log after each
+request. The API acknowledgement alone cannot tell whether a command passed.
+
+```powershell
+$live = './tools/AccessV2FixtureRunner/test-live.ps1'
+& $live -Fixture nh -Load
+& $live -Fixture dt -Load
+& $live -Fixture ys -Load
+& $live -Fixture plot -Load
+& $live -Fixture plot -Load -Ramp
+& $live -Fixture farm -Load
+```
+
+| Fixture | What must happen |
+| --- | --- |
+| nh | Fresh New Haven iron and two-lane copper plans. A tower registers demand at displayed priorities 1 and 15 and drops it on Passive. |
+| dt | A 30-layer gold scenario finds an exit to the specified surface tile. |
+| ys | Low-grade copper generates access. Test active demand again. Check a product-only sorter route, duplicate rejection, product exclusion, a generic route to the same tower, and removal. |
+| plot | Adopt a saved ramp. Set tower 2001 to Help Dumping. Within the 2,500-tick window four cells finish, rim work clears and the original dump rules return. |
+| plot -Ramp | Clear the old intent and paint a deeper 16-cell plot at height −3. Require a new valid access plan and evidence of pending terrain work. This short check ends before the vehicles finish. |
+| farm | Two overlapping towers finish 88 covered cells within the 11,000-tick window. All 39 uncovered cells stay outside coverage. Require rim placement, no remaining rim or shoulder work, and both towers' ordinary dump rules. |
+
+The windows use elapsed simulation ticks, with some overshoot between API
+polls. The script restores the speed and pauses the same session. It requests
+Debug diagnostics for the farm transitions. No quick fulfillment, console
+cheats or writes to the source saves are needed. Ordinary game autosaves
+remain enabled. The sorter checks read the adapters exposed to the game.
+They do not measure throughput or prove physical delivery to a selected
+destination. For the historical truck job assertion see
+[active dumping truck idle](active-dumping-truck-idle.md).
+
+Once saving has finished, stop the managed game. Restore the normal build
+that belongs on this installation, for example a normal developer Debug build.
+
+```powershell
+& $controller -Action Stop
+dotnet build AutoTerrainDesignations.sln -c Debug
+```
+
+## Private inputs
+
+The five original save names, playthrough IDs and hashes are in
+[worlds.csv](../../tools/AccessV2FixtureRunner/worlds.csv). The local archive
+`artifacts/regression/ATD-fixtures-20261216.zip` contains those saves,
+`terrain/` with the 20 accepted snapshots and the three CSV files. Keep this
+archive and the game log local. Game data and user saves stay out of Git and
+the mod package. Use the extracted `terrain/` directory with `-Inputs` or
+put its files directly under `artifacts/regression`. Restore missing saves
+under their recorded world names without overwriting newer saves.
+
+To expand the corpus, use `atd_regression survey <map-id>` on a paused
+disposable world. The CSV in `artifacts/regression` samples non-ocean
+columns every 16 tiles. Choose a zone centered on multiples of four, with
+at least 96 tiles of margin on each side. Capture one area with
+`atd_regression capture <case-id> <x> <y>`. For a whole map on a machine
+missing the original files, use `-Capture -Load` with its fixture. A capture
+refuses to overwrite a snapshot. Recaptures can differ across game builds,
+mod selections and settings. Prefer the pinned data when comparing two
+candidate assemblies.
+
+## Initial observations on 2026-12-16
+
+The local game was 0.8.8d build 633. The first Debug Lab build of the 0.13.1
+working tree logged an ATD build timestamp of 20:24:50. Six live planner
+runs matched the offline measurements, including the two extra probes
+`nh-coal` and `dt-copper`. New Haven tower 1305 and YSNP tower 455 passed
+the priority checks. YSNP sorter 448 supplied the dirt and rock routing
+fixture. The New Haven sorter lacked a suitable pair of accepted products.
+
+The final Debug Lab build (20:57:16) passed all 20 cases with the additional
+mine-floor connection check in 97.7 seconds excluding compilation. The
+offline report is `artifacts/regression/results/20261216-195725-091.json`.
+The four standard live cases matched these measurements. Both priority
+checks and the sorter test passed again. See the private log at
+`artifacts/regression/live-final-20261216.log`. All three older map saves
+emitted terrain fingerprint warnings for flags during loading. Their
+height, surface and material fingerprints matched. The reference measurements
+describe the loaded terrain on this installation.
+
+The shared plot reached 88 ready cells twice. Tower rules returned at
+tick 16,729,126 both times. On the four-cell plot, Soft Release left both
+trucks doing other work. After 3,683 ticks four cells and 12 rim designations
+still needed fill. With Help Dumping the same save finished all four cells,
+cleared the rim and restored the original products. This difference is
+sensitive to the available fleet and other jobs.
+
+### Deep farmland completion
+
+```powershell
+& $live -Fixture plot -Load -FinishRamp
+& $live -Fixture plot -Load -ExpandDuringFill
+```
+
+Both checks start from the same paused save and require a new access ramp.
+`-FinishRamp` lowers the cleared plot directly. `-ExpandDuringFill` first
+repaints the four original cells at height 2 and verifies active filling
+before expanding to the deep plot. Each allows another 45,000 simulation
+ticks after the short ramp check. Both are part of every release check.
+Allow about four minutes per run at 20×.
+
+For manual review, launch the controller with `-Action Start -Visible`.
+After initialization use `& $live -Fixture plot -Load -PrepareRamp`. It
+clears the original intent and leaves the game paused with the new plot
+queued. Resume to watch tower 2001 work from the first excavation. This
+mode does not report a test pass.
+
+All 16 origins must be Ready at −3. The test rechecks each origin against
+live terrain for a farmable surface, fulfilled dumping on the shared edges
+and no pending shoulders. It checks rim placement after the deep paint,
+completion of all tower work and restoration of the original dump rules.
+The early four-cell fill cannot satisfy the deep plot's rim check.
+
+#### Before the fix
+
+In the first exploration, the original plot was cleared, repainted at height
+2 and allowed to enter filling before expanding it to (388,1336) through
+(400,1348) at −3. ATD placed a six-designation accessway. The vehicles
+eventually reached preparation and rim work. At ticks 16,729,926 and
+16,739,486 only one cell was Ready. Fourteen waited for preparation, and
+(388,1336) stayed at Leveling. The surface range was −3.000 to −2.876,
+minimum farmable thickness 1.000 and dumping fulfilled. Both trucks were
+waiting for excavation at the same origin. The excavator had no true job.
+The observed difference of 0.124 exceeds ATD's 0.05 height tolerance. The
+initial run did not establish why excavation stopped.
+
+On a clean reload, the scripted check skipped the intermediate repaint and
+went directly from cleared intent to −3. The game created six access
+designations again. At tick 16,739,696 (45,844 ticks after load) seven
+origins still needed preparation and the other nine waited. No cell was
+Ready. Excavator 1998 and trucks 1999 and 2000 reported no active job.
+ATD reported four reachable approaches, with no inaccessible cluster.
+The seven pending origins were (400,1336), (400,1340), (400,1344),
+(400,1348), (396,1344), (396,1348) and (392,1348). They were substantially
+above the preparation floor. This run does not support a simple height
+tolerance explanation. Both runs failed completion at different stages.
+No older build was tested against the same fixture.
+
+#### Diagnosis
+
+The private logs are under `artifacts/regression/`. In `deep-stall-2209.log`
+the excavator stayed at (387,1341) for 4,300 ticks. All sampled heights and
+pathability flags were unchanged. Native jobs retried unreachable targets
+while ATD counted three reachable approaches. Clearing rock had exposed
+farmable material, so ATD withdrew unfinished cuts. Ridges in the remaining
+soil blocked travel off the ramp. For a plot connected to an owned
+preparation ramp, ATD now waits for the game's mining fulfillment on an
+owned preparation cut before switching it to filling. The plot follows
+edge-adjacent farmland at one target height.
+
+With that change alone, excavation finished. In `deep-level-2215.log`,
+dumping raised (388,1336) to −2.676 at its highest point. ATD withdrew
+other fill jobs for a leveling pass. The game marked this cell unreachable
+from the excavator at (394,1349). Clearing just this intent let the trucks
+finish the other 15. Repainting it then let the excavator drive across the
+filled surface and cut the high spot to −3.000. ATD now defers final
+leveling of fully supplied topsoil while other deliveries finish. It
+rechecks the surface before marking the cell Ready.
+
+There was a separate race when switching from excavation to filling. In
+`deep-rim-2223.log` the preparation ramp still occupied the entrance when
+ATD selected rim cells. At tick 16,726,196 a truck took an interior job.
+The rim appeared at 16,726,203. Both trucks eventually reported the stocked
+dirt source as unreachable from inside the partly filled pit. ATD now
+retires the cohort's owned preparation ramps before selecting rim cells.
+This keeps the entrance eligible for the first load without overriding
+the game's choice of truck or destination.
+
+For a stalled run, compare `atd_regression fleet 2001` in the paused Debug
+Lab with `atd_idle_dumping_status 2001` and
+`atd_farmland_shoulder_measure x y -3`. The fleet report includes the
+game's per-excavator reachability cache for up to 20 unfinished cuts.
+A job can be present without any change in terrain.
+
+#### Verification on 2026-12-16
+
+The Debug Lab build stamped 22:53:29 ran both checks from a fresh load of
+the original save. In the clean replay the rim appeared at tick 16,726,193,
+and at 16,726,196 the first truck selected (384,1340). The expansion replay
+confirmed four active fill cells at tick 16,694,320 before painting the
+deeper plot. Its first deep delivery also targeted the rim. The vehicle
+sequences differed. Both reached 16 Ready cells, cleared the rim and
+shoulders, and restored the tower's four original products.
+
+| Test | Final tick | Surface at all 16 origins | Minimum farmable thickness |
+| --- | ---: | --- | ---: |
+| Direct deep paint | 16,739,684 | −3.000 | 0.957 |
+| Expand during filling | 16,740,084 | −3.000 | 1.000 |
+
+These are observations. The checks use the same height and soil tolerances
+as ordinary farmland and require native dumping fulfillment.
+
+The same build held every preparation cut open, including on shallow
+ground. In the overlapping-tower fixture both trucks ended up full of
+mixed mined material with no delivery. Only 34 of 88 covered cells passed.
+This result and the two deep passes are in the private log
+`artifacts/regression/deep-fixed-2253.log`.
+
+The 23:11:23 build limited the extra excavation to ramp-connected plots.
+In the overlapping-tower run all 88 covered cells were ready at tick
+16,733,203, both towers restored their rules and all 39 uncovered cells
+still waited for coverage. The direct paint passed at tick 16,739,812
+and expansion during filling passed at tick 16,740,196. Both runs measured
+−3.000 across all 16 origins, with minimum farmable thickness 1.000.
+The four-cell plot, new ramp, four live mining routes, two demand checks
+and sorter routes also passed. All five source save hashes matched after
+the runs. See `artifacts/regression/deep-fixed-2311.log`. All 20 offline
+cases passed in 102.7 seconds with the same assembly in
+`artifacts/regression/results/20261216-221223-810.json`.

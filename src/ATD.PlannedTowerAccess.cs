@@ -19,6 +19,7 @@ using Mafi.Core.PathFinding;
 using Mafi.Core.Terrain;
 using Mafi.Core.Terrain.Designation;
 using AutoTerrainDesignations.Access;
+using AutoTerrainDesignations.Access.Reduction;
 
 namespace AutoTerrainDesignations
 {
@@ -32,43 +33,19 @@ namespace AutoTerrainDesignations
             public bool MarkerFound;
             public bool Connected;
             public bool RequestCancelled;
+            public string? FailureReason;
+#if ATD_REPLAY_LAB
+            public bool CaptureOnly;
+            public AccessPathRequest? CapturedRequest;
+#endif
         }
 
         private sealed class PlannedTowerApproach
         {
-            public MineTower Ghost { get; }
-            public Tile2i AccessTile { get; }
             public IReadOnlyDictionary<Tile2i, AccessHeightProfile> Profiles { get; }
 
-            public PlannedTowerApproach(
-                MineTower ghost,
-                Tile2i accessTile,
-                IReadOnlyDictionary<Tile2i, AccessHeightProfile> profiles)
-            {
-                Ghost = ghost;
-                AccessTile = accessTile;
-                Profiles = profiles;
-            }
-        }
-
-        private sealed class PlannedTowerCandidate
-        {
-            public PlannedTowerApproach Approach { get; }
-            public AccessSearchSnapshot Snapshot { get; }
-            public AccessSearchResult SearchResult { get; }
-            public AccessDesignationPlan Plan { get; }
-
-            public PlannedTowerCandidate(
-                PlannedTowerApproach approach,
-                AccessSearchSnapshot snapshot,
-                AccessSearchResult searchResult,
-                AccessDesignationPlan plan)
-            {
-                Approach = approach;
-                Snapshot = snapshot;
-                SearchResult = searchResult;
-                Plan = plan;
-            }
+            public PlannedTowerApproach(IReadOnlyDictionary<Tile2i, AccessHeightProfile> profiles)
+                => Profiles = profiles;
         }
 
         private static IEnumerator TryConnectToPlannedMiningTowerGhostCoroutine(
@@ -160,15 +137,6 @@ namespace AutoTerrainDesignations
                 yield break;
             }
 
-            TerrainDesignationProto levelingProto = s_levelingProto;
-
-            VehiclePathFindingParams pathParams =
-                GetExcavatorPathFindingParamsForTower(tower, out _);
-            IPathabilityProvider pathability =
-                s_vehiclePathFindingManager.PathabilityProvider;
-            int requiredWidth = ExtractVehicleClearance(pathParams).Value > 4
-                ? 2
-                : 1;
             if (!(tower is MineTower homeTower))
             {
                 LogExperimentalAccessDebug(
@@ -185,16 +153,36 @@ namespace AutoTerrainDesignations
                     "AUTO request remains claimed by ghost marker");
                 yield break;
             }
+            IEnumerator connection = ConnectTowerToGround(
+                homeTower, terrMgr, ghosts, ghostGroundGoals, result, sliceControl);
+            try { while (connection.MoveNext()) yield return connection.Current; }
+            finally { (connection as IDisposable)?.Dispose(); }
+        }
+
+        private static IEnumerator ConnectTowerToGround(
+            MineTower tower, TerrainManager terrMgr, IReadOnlyList<MineTower> ghosts,
+            IReadOnlyList<Tile2i>? ghostGroundGoals, PlannedTowerAccessResult result,
+            ExperimentalAccessSliceControl? sliceControl,
+            ReducedAccessDomainPlan? globalDomain = null)
+        {
+            if (s_levelingProto == null || s_vehiclePathFindingManager == null) yield break;
+            bool global = globalDomain != null;
+            var destination = tower.Area;
+            string label = global ? "[ATD Global Pathfinder]" : "[ATD Planned Tower Access]";
+            TerrainDesignationProto levelingProto = s_levelingProto;
+            VehiclePathFindingParams pathParams = GetExcavatorPathFindingParamsForTower(tower, out _);
+            IPathabilityProvider pathability = s_vehiclePathFindingManager.PathabilityProvider;
+            int requiredWidth = ExtractVehicleClearance(pathParams).Value > 4 ? 2 : 1;
             List<PlannedTowerApproach> approaches =
                 BuildPlannedTowerApproaches(
-                    tower, new[] { homeTower }, terrMgr, pathability, pathParams,
+                    tower, new[] { tower }, terrMgr, pathability, pathParams,
                     requiredWidth,
-                    allowExactNaturalSourcesOutsideArea: true);
+                    allowExactNaturalSourcesOutsideArea: true,
+                    globalDomain?.SearchOrigins);
             if (approaches.Count == 0)
             {
-                LogExperimentalAccessDebug(
-                    $"[ATD Planned Tower Access] ghosts={ghosts.Count} " +
-                    "eligibleApproaches=0; AUTO request remains claimed by ghost marker");
+                result.FailureReason = "NoDrivableTowerApproach";
+                LogExperimentalAccessDebug($"{label} eligibleApproaches=0");
                 yield break;
             }
 
@@ -221,9 +209,8 @@ namespace AutoTerrainDesignations
             }
             if (profileConflict)
             {
-                LogExperimentalAccessDebug(
-                    "[ATD Planned Tower Access] merged approach profiles conflict; " +
-                    "AUTO request remains claimed by ghost marker");
+                result.FailureReason = "ConflictingTowerApproaches";
+                LogExperimentalAccessDebug($"{label} merged approach profiles conflict");
                 yield break;
             }
 
@@ -237,9 +224,9 @@ namespace AutoTerrainDesignations
                 generatedAreaMarginTiles: 0,
                 snapshotBuild,
                 sliceControl,
-                createWorkspace: !useWorkerThread);
-            while (snapshotPreparation.MoveNext())
-                yield return snapshotPreparation.Current;
+                createWorkspace: !useWorkerThread, reducedDomain: globalDomain);
+            try { while (snapshotPreparation.MoveNext()) yield return snapshotPreparation.Current; }
+            finally { (snapshotPreparation as IDisposable)?.Dispose(); }
 
             if (sliceControl?.CancellationRequested ?? false)
                 yield break;
@@ -248,12 +235,13 @@ namespace AutoTerrainDesignations
             string snapshotFailure = snapshotBuild.FailureReason;
             if (snapshot == null)
             {
+                result.FailureReason = snapshotFailure;
                 LogExperimentalAccessDebug(
-                    $"[ATD Planned Tower Access] snapshotFailed={snapshotFailure}");
+                    $"{label} snapshotFailed={snapshotFailure}");
                 yield break;
             }
 
-            var intent = new GenericWorkIntent("planned-mining-tower-ghost");
+            var intent = new GenericWorkIntent(global ? "global-pathfinder" : "planned-mining-tower-ghost");
             var origins = mergedProfiles.Keys
                 .Select(origin => new AccessWorkOrigin(
                     origin, intent, false,
@@ -265,6 +253,13 @@ namespace AutoTerrainDesignations
                 snapshot, cluster,
                 fixedGoalOrigins: Array.Empty<Tile2i>(),
                 groundGoalOverride: ghostGroundGoals);
+#if ATD_REPLAY_LAB
+            if (result.CaptureOnly)
+            {
+                result.CapturedRequest = request;
+                yield break;
+            }
+#endif
             var dryRun = new ExperimentalAccessDryRunResult();
             IEnumerator search = RunExperimentalAccessDryRunConfigured(
                 request,
@@ -275,8 +270,8 @@ namespace AutoTerrainDesignations
                 dryRun,
                 sliceControl,
                 useWorkerThread);
-            while (search.MoveNext())
-                yield return search.Current;
+            try { while (search.MoveNext()) yield return search.Current; }
+            finally { (search as IDisposable)?.Dispose(); }
             if (sliceControl?.CancellationRequested
                 ?? s_cancelExperimentalAccessSearch)
                 yield break;
@@ -300,32 +295,6 @@ namespace AutoTerrainDesignations
                         tower.Area.BoundingBoxMax),
                     reachedGoal))
                     .FirstOrDefault();
-            PlannedTowerApproach? selectedApproach =
-                selectedSourceApproach == null || selectedGhost == null
-                    ? null
-                    : new PlannedTowerApproach(
-                        selectedGhost,
-                        GetTowerAccessPosition(
-                            selectedGhost,
-                            tower.Area.BoundingBoxMin,
-                            tower.Area.BoundingBoxMax),
-                        selectedSourceApproach.Profiles);
-            PlannedTowerCandidate? best = searchResult != null
-                && searchResult.Success
-                && plan != null
-                && plan.IsValid
-                && selectedApproach != null
-                    ? new PlannedTowerCandidate(
-                        selectedApproach, snapshot, searchResult, plan)
-                    : null;
-            if (best != null)
-            {
-                LogExperimentalAccessDebug(
-                    $"[ATD Planned Tower Access] ghost={best.Approach.Ghost.Id} " +
-                    $"homeStarts={mergedProfiles.Count} reachedGhostGoal={reachedGoal}; " +
-                    "committing route");
-            }
-
             void AddCorner(Tile2i corner, int height)
             {
                 if (cornerHeights.TryGetValue(corner, out int existing)
@@ -337,53 +306,54 @@ namespace AutoTerrainDesignations
                 cornerHeights[corner] = height;
             }
 
-            if (best == null)
+            if (searchResult == null || !searchResult.Success || plan == null
+                || !plan.IsValid || selectedSourceApproach == null)
             {
+                result.FailureReason = searchResult?.Success != true ? searchResult?.FailureReason
+                    : plan?.IsValid != true ? plan?.FailureReason : "NoDrivableTowerApproach";
                 LogExperimentalAccessDebug(
-                    $"[ATD Planned Tower Access] ghosts={ghosts.Count} " +
-                    $"approaches={approaches.Count} reachable=0; " +
-                    "AUTO request remains claimed by ghost marker");
+                    $"{label} approaches={approaches.Count} reachable=0 " +
+                    $"reason={searchResult?.FailureReason} plan={plan?.FailureReason}");
                 yield break;
             }
 
-            if (!IsUnstartedMiningTowerGhost(best.Approach.Ghost))
+            bool MarkerStillValid() => global || selectedGhost != null
+                && IsUnstartedTowerGhost(selectedGhost);
+            if (!MarkerStillValid() || global && !ValidateGlobalAccess(
+                    tower, destination, terrMgr, globalDomain!, snapshot, searchResult, plan, reachedGoal))
             {
-                LogExperimentalAccessDebug(
-                    $"[ATD Planned Tower Access] selected ghost={best.Approach.Ghost.Id} " +
-                    "changed construction state during search; AUTO ore scan suppressed");
+                result.FailureReason = "DestinationOrRouteChanged";
+                LogExperimentalAccessDebug($"{label} destination or route changed during search");
                 yield break;
             }
 
-            if (best.Plan.Designations.Count == 0
-                && best.Plan.CleanupOrigins.Count == 0)
+            if (plan.Designations.Count == 0 && plan.CleanupOrigins.Count == 0)
             {
-                LastExperimentalAccessSearch = best.SearchResult;
-                LastExperimentalAccessPlan = best.Plan;
+                LastExperimentalAccessSearch = searchResult;
+                LastExperimentalAccessPlan = plan;
                 SetTowerLastRampOutcome(tower, RampPlacementOutcome.Crested);
                 result.Connected = true;
                 LogExperimentalAccessDebug(
-                    $"[ATD Planned Tower Access] ghost={best.Approach.Ghost.Id} " +
-                    $"access={best.Approach.AccessTile} selected=existing-route");
+                    $"{label} goal={reachedGoal} selected=existing-route");
                 yield break;
             }
 
             var placedOrigins = new List<Tile2i>();
-            var candidate = new ExperimentalAccessCandidate(
-                best.SearchResult, best.Plan);
+            var candidate = new ExperimentalAccessCandidate(searchResult, plan);
             if (!TryPlaceExperimentalAccessCandidate(
-                    best.Snapshot, levelingProto, candidate, tower,
+                    snapshot, levelingProto, candidate, tower,
                     placedOrigins, reservedRampTiles: null,
                     out Tile2i topRowTile,
                     out string placementFailure))
             {
+                result.FailureReason = placementFailure;
                 LogExperimentalAccessDebug(
-                    $"[ATD Planned Tower Access] ghost={best.Approach.Ghost.Id} " +
-                    $"placementFailed={placementFailure}; AUTO ore scan suppressed");
+                    $"{label} goal={reachedGoal} placementFailed={placementFailure}");
                 yield break;
             }
 
             AccessDesignationPlan placedPlan = LastExperimentalAccessPlan
-                ?? best.Plan;
+                ?? plan;
             ATDPropRemovalRequestHandle[] replayCleanupRequests =
                 SnapshotLastExperimentalPropRemovalRequests();
             string validationReason = "NotV2";
@@ -392,24 +362,20 @@ namespace AutoTerrainDesignations
             if (pendingPropRemoval)
                 validationReason = "AcceptedPendingPropRemoval";
             bool valid = pendingPropRemoval
-                || best.SearchResult.V2Route == null
+                || searchResult.V2Route == null
                 || ValidatePlacedV2Provider(
-                    best.SearchResult, placedPlan, levelingProto, terrMgr,
+                    searchResult, placedPlan, levelingProto, terrMgr,
                     out validationReason);
-            bool ghostStillUnstarted =
-                IsUnstartedMiningTowerGhost(best.Approach.Ghost);
-            if (!valid || !ghostStillUnstarted)
+            if (!valid || !MarkerStillValid())
             {
+                result.FailureReason = valid ? "DestinationOrRouteChanged" : validationReason;
                 RollBackExperimentalDesignations(
                     placedOrigins, tower, levelingProto,
                     reservedRampTiles: null);
                 RollBackLastExperimentalCleanupMaterialization(
                     tower, reservedRampTiles: null);
                 LogExperimentalAccessDebug(
-                    $"[ATD Planned Tower Access] ghost={best.Approach.Ghost.Id} " +
-                    $"post-placement validation failed reason={validationReason} " +
-                    $"ghostStillUnstarted={ghostStillUnstarted}; rolled back; " +
-                    "AUTO ore scan suppressed");
+                    $"{label} goal={reachedGoal} post-placement validation failed reason={validationReason}; rolled back");
                 yield break;
             }
 
@@ -420,23 +386,23 @@ namespace AutoTerrainDesignations
             candidate.MemoryEvidence = snapshotBuild.MemoryEvidence;
             AccessReplayCaptureOperation? replayCapture =
                 AccessSearchReplayRecorder.BeginRecordAccepted(
-                    candidate, "planned-tower-access");
+                    candidate, global ? "global-pathfinder" : "planned-tower-access");
             if (replayCapture != null)
             {
                 bool ValidateReplayLive(out string reason)
                 {
-                    if (!IsUnstartedMiningTowerGhost(best.Approach.Ghost))
+                    if (!MarkerStillValid())
                     {
                         reason = "Planned mining tower started before replay acceptance.";
                         return false;
                     }
-                    if (best.SearchResult.V2Route == null)
+                    if (searchResult.V2Route == null)
                     {
                         reason = "Non-V2 accepted route";
                         return true;
                     }
                     return ValidatePlacedV2Provider(
-                        best.SearchResult,
+                        searchResult,
                         placedPlan,
                         levelingProto,
                         terrMgr,
@@ -453,12 +419,11 @@ namespace AutoTerrainDesignations
             }
 #endif
             ClearLastExperimentalCleanupMaterialization();
-            LastExperimentalAccessSearch = best.SearchResult;
+            LastExperimentalAccessSearch = searchResult;
             SetTowerLastRampOutcome(tower, RampPlacementOutcome.Crested);
             result.Connected = true;
             LogExperimentalAccessDebug(
-                $"[ATD Planned Tower Access] ghost={best.Approach.Ghost.Id} " +
-                $"access={best.Approach.AccessTile} cost={best.SearchResult.Cost:0.##} " +
+                $"{label} ghost={selectedGhost?.Id} goal={reachedGoal} cost={searchResult.Cost:0.##} " +
                 $"designations={placedOrigins.Count} top={topRowTile}");
         }
 
@@ -472,7 +437,7 @@ namespace AutoTerrainDesignations
                 s_entitiesManager.GetAllEntitiesOfType<MineTower>())
             {
                 if (ReferenceEquals(candidate, tower)
-                    || !IsUnstartedMiningTowerGhost(candidate))
+                    || !IsUnstartedTowerGhost(candidate))
                     continue;
                 Tile2i access = GetTowerAccessPosition(
                     candidate,
@@ -535,7 +500,7 @@ namespace AutoTerrainDesignations
             return goals;
         }
 
-        private static bool IsUnstartedMiningTowerGhost(MineTower tower)
+        private static bool IsUnstartedTowerGhost(IStaticEntity tower)
         {
             if (tower.IsDestroyed || tower.IsConstructed
                 || tower.ConstructionState == ConstructionState.Invalid
@@ -557,7 +522,8 @@ namespace AutoTerrainDesignations
             IPathabilityProvider pathability,
             VehiclePathFindingParams pathParams,
             int requiredWidth,
-            bool allowExactNaturalSourcesOutsideArea = false)
+            bool allowExactNaturalSourcesOutsideArea = false,
+            AccessTileCoverage? globalOrigins = null)
         {
             var approaches = new List<PlannedTowerApproach>();
             foreach (MineTower ghost in ghosts)
@@ -580,6 +546,14 @@ namespace AutoTerrainDesignations
                     for (int y = firstY; y <= lastY; y += 4)
                     {
                         Tile2i origin = new Tile2i(x, y);
+                        if (globalOrigins != null)
+                        {
+                            if (!globalOrigins.Contains(origin)) continue;
+                            // This is a fixed, natural starting surface. Planting
+                            // stays reserved against all generated work and cleanup.
+                            var designation = s_desigManager!.GetDesignationAt(origin);
+                            if (designation.HasValue && !designation.Value.IsForestry) continue;
+                        }
                         if (TryBuildNaturalApproachProfile(
                                 tower, origin, seed, terrMgr,
                                 pathability, pathParams,
@@ -601,7 +575,6 @@ namespace AutoTerrainDesignations
                 {
                     foreach (Tile2i origin in ordered.Take(2))
                         approaches.Add(new PlannedTowerApproach(
-                            ghost, access,
                             new Dictionary<Tile2i, AccessHeightProfile>
                             {
                                 [origin] = profiles[origin],
@@ -627,7 +600,6 @@ namespace AutoTerrainDesignations
                         if (!seenPairs.Add(key))
                             continue;
                         pairedApproaches.Add(new PlannedTowerApproach(
-                            ghost, access,
                             new Dictionary<Tile2i, AccessHeightProfile>
                             {
                                 [origin] = profiles[origin],

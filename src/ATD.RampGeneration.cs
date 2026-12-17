@@ -212,12 +212,13 @@ namespace AutoTerrainDesignations
         // the managed area.
         private const int OUTSIDE_TOWER_RAMP_FALLBACK_TILES = 16;
 
-        private static void BuildBuildingOccupiedTiles(IAreaManagingTower tower, bool forceRefresh = false)
+        private static void BuildBuildingOccupiedTiles(IAreaManagingTower tower, bool forceRefresh = false,
+            AccessTileCoverage? corridor = null)
         {
             // Return the existing set if it was recently built for this same tower.
             bool hasTowerId = TryGetTowerEntityId(tower, out EntityId towerId);
             int ticksSinceCache = s_farmingAutomationTickIndex - s_buildingOccupiedTilesCachedTick;
-            if (!forceRefresh
+            if (corridor == null && !forceRefresh
                 && hasTowerId
                 && towerId == s_buildingOccupiedTilesCachedTowerId
                 && ticksSinceCache >= 0
@@ -245,8 +246,8 @@ namespace AutoTerrainDesignations
                     + AutoTerrainDesignationsMod.AccessRayEndBuffer);
             int captureMargin = accessCaptureMargin
                 + buildingRaySafetyBoundary;
-            Tile2i areaMin = tower.Area.BoundingBoxMin;
-            Tile2i areaMax = tower.Area.BoundingBoxMax;
+            Tile2i areaMin = corridor?.BoundsMin ?? tower.Area.BoundingBoxMin;
+            Tile2i areaMax = corridor?.BoundsMax ?? tower.Area.BoundingBoxMax;
             int captureMinX = areaMin.X - captureMargin;
             int captureMinY = areaMin.Y - captureMargin;
             int captureMaxX = areaMax.X + captureMargin;
@@ -307,7 +308,9 @@ namespace AutoTerrainDesignations
                 $"capturedEntities={capturedEntityCount} occupiedTiles={s_buildingOccupiedTiles.Count} " +
                 $"captureBounds=({captureMinX},{captureMinY})..({captureMaxX},{captureMaxY})");
 
-            if (hasTowerId)
+            if (corridor != null)
+                s_buildingOccupiedTilesCachedTowerId = EntityId.Invalid;
+            else if (hasTowerId)
             {
                 s_buildingOccupiedTilesCachedTowerId = towerId;
                 s_buildingOccupiedTilesCachedTick = s_farmingAutomationTickIndex;

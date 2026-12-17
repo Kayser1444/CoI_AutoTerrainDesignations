@@ -272,8 +272,32 @@ namespace AutoTerrainDesignations.Access
             new Dictionary<Tile2i, AccessHeightProfile>();
 
         public AccessSearchSnapshot Snapshot { get; }
+        internal AccessRouteWorkCache RouteWork { get; }
         public IAccessSearchEvaluator Evaluator { get; }
         internal Func<Tile2i, bool, int?, bool>? CorridorContains { get; set; }
+        internal bool PreferContainedFill { get; set; }
+        internal V2.AccessV2GlobalGuide? GlobalPairGuide { get; set; }
+
+        // Only snapshot geometry is shared. History, handoffs and cost still
+        // depend on the incoming path and are evaluated by each expansion.
+        private readonly Dictionary<AccessPathSearch.AccessV1GroundToVProfileKey, string>
+            m_profileRejections = new();
+        private readonly Dictionary<(Tile2i, int), bool> m_durability = new();
+
+        internal bool IsGeneratedProfileFeasible(
+            Tile2i origin, AccessHeightProfile profile, out string reason)
+        {
+            var key = new AccessPathSearch.AccessV1GroundToVProfileKey(origin, profile);
+            if (!m_profileRejections.TryGetValue(key, out reason))
+            {
+                Snapshot.IsGeneratedProfileFeasible(origin, profile, out reason, m_durability);
+                if (reason.Length == 0 && PreferContainedFill && Snapshot.AllowsMixedWork
+                    && AccessRouteWork.HasLongFillRay(Snapshot, origin, profile))
+                    reason = "CorridorLongFill";
+                m_profileRejections.Add(key, reason);
+            }
+            return reason.Length == 0;
+        }
 
         // V1 stores origins at the corner of a 4x4 designation. The proposal
         // and the displayed route both use its center. Keep fixed and ground
@@ -295,6 +319,7 @@ namespace AutoTerrainDesignations.Access
             bool register)
         {
             Snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));
+            RouteWork = new AccessRouteWorkCache(snapshot);
             Evaluator = evaluator ?? new SnapshotAccessSearchEvaluator(Snapshot);
             if (register)
             {

@@ -1155,10 +1155,10 @@ namespace AutoTerrainDesignations.Access.V2
             ICollection<AccessV2HandoffCandidate> result,
             AccessSearchDiagnostics? diagnostics)
         {
-            AccessGroundHandoff? levelBridge = SelectLevelBridge();
-            if (levelBridge.HasValue)
+            bool hasLevelBridge = false;
+            foreach (AccessGroundHandoff bridge in LevelBridges())
             {
-                AccessGroundHandoff bridge = levelBridge.Value;
+                hasLevelBridge = true;
                 bool bridgeIsLane0 = lane0.Any(candidate =>
                     candidate.Operation == AccessHandoffOperation.Leveling
                     && candidate.Tile == bridge.Tile);
@@ -1205,9 +1205,10 @@ namespace AutoTerrainDesignations.Access.V2
                         isQuickPath: true,
                         centerSpokeCost:
                             centerSpokeCost + outwardSteps));
+                    return;
                 }
-                return;
             }
+            if (hasLevelBridge) return;
 
             for (int leftIndex = 0; leftIndex < lane0.Count; leftIndex++)
             {
@@ -1327,7 +1328,7 @@ namespace AutoTerrainDesignations.Access.V2
                 }
             }
 
-            AccessGroundHandoff? SelectLevelBridge()
+            IEnumerable<AccessGroundHandoff> LevelBridges()
             {
                 IEnumerable<AccessGroundHandoff> bridges = lane0.Concat(lane1)
                     .Where(candidate =>
@@ -1335,11 +1336,15 @@ namespace AutoTerrainDesignations.Access.V2
                 if (requiredGroundEntry.HasValue)
                     bridges = bridges.Where(candidate =>
                         candidate.Tile == requiredGroundEntry.Value);
-                foreach (AccessGroundHandoff candidate in bridges
-                    .OrderBy(item => item.Tile.X)
-                    .ThenBy(item => item.Tile.Y))
-                    return candidate;
-                return null;
+                // A contact at the outer corner can put part of the vehicle
+                // on a side bank. Prefer the middle of the paired surface,
+                // retaining edge contacts and exact reverse-entry requests.
+                int Across(Tile2i tile) => exitDirection.X != 0 ? tile.Y : tile.X;
+                int middle = Math.Min(Across(lane0TerminalOrigins[lane0TerminalOrigins.Count - 1]),
+                    Across(lane1TerminalOrigins[lane1TerminalOrigins.Count - 1])) + 4;
+                return bridges.OrderBy(item => Math.Abs(Across(item.Tile) - middle))
+                    .ThenBy(item => item.Tile.X)
+                    .ThenBy(item => item.Tile.Y);
             }
         }
 

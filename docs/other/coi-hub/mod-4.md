@@ -8,7 +8,7 @@
 
 ***Kayser’s Automatic Terrain Designations (ATD)*** is a quality-of-life mod for Captain of Industry that generates tailored mining designations for Mine Towers. Instead of manually maintaining designations across complex deposits, ATD analyzes the terrain and creates a mining plan that follows the ore body.
 
-Beyond its core one-click mining workflow, ATD provides routed accessways, live ore composition, tower-level mining and dumping priorities, controlled Ore Sorting Plant exports, vehicle ordering and idle policies, debris clearing, manual corner designations, and automated farmland preparation.
+Use **Global Pathfinder** to connect distant plateaus or drag products between **Ore Sorting Plant** output ports. ATD also estimates mine output, manages vehicle assignments and priorities, clears debris, and prepares level farmland.
 
 For forestry automation, see [*Automatic Forestry Designations (AFD)*](https://coigame.com/Mod/5/Kaysers-Automatic-Forestry-Designations). Blueprint authors may also like [*Blueprint Designer's Toolkit (BDT)*](https://coigame.com/Mod/1081/Kaysers-Blueprint-Designers-Toolkit).
 
@@ -25,6 +25,8 @@ All tower settings are persisted in the vanilla save file. The mod can be added 
 [🛠️ **Vanilla fixes**](#vanilla-fixes)
 
 [🛣️ **Routed accessways**](#routed-accessways)
+
+[🗺️ **Global Pathfinder**](#global-pathfinder)
 
 [🧹 **Clear designations**](#clear-designations)
 
@@ -54,7 +56,7 @@ All tower settings are persisted in the vanilla save file. The mod can be added 
 4. If needed, clear the result, adjust the settings, and create it again.
 5. Watch your mining crews work through the deposit.
 
-For excavation without a tower, place Mining designations outside all Mine Tower areas and leave **Free excavation** enabled under **World settings &gt; Additional features**.
+For excavation without a tower, place Mining designations outside all Mine Tower areas and leave **Free excavation** enabled under **This World → Additional features**.
 
 ### ⛏️ Create designations
 
@@ -66,7 +68,7 @@ Use the **Scanning filter** to decide what **Create Designations** does:
 
 - **Mixed mined material** is the default. It scans for useful products even when the tower area already has terrain designations. Dirt and Rock are excluded as targets.
 - **An individual product** scans for that product. Select **Dirt** directly when you want to mine it.
-- **None** plans accessways to existing terrain work or a planned Mine Tower. An empty area without a planned tower produces no designations.
+- **None** plans accessways to existing terrain work or a planned Mine Tower. With **Global Pathfinder** enabled, an empty area away from the tower can also serve as the destination.
 
 Choose the scanning filter, ore quality and accessway mode on the tower. Click the gears beside **Create Designations** to open **Tower settings**. Under **Scanner Limits**, set the maximum number of layers and the absolute depth limit. **Vehicle Behaviors** controls idle excavators and trucks.
 
@@ -80,7 +82,7 @@ Choose the scanning filter, ore quality and accessway mode on the tower. Click t
 
 ### 🚜 Free excavators
 
-With **Free excavation** enabled under **World settings &gt; Additional features**, unassigned excavators can work eligible designations outside Mine Tower areas. The option is on by default for new worlds. It is saved per world, and paused towers still exclude their areas.
+With **Free excavation** enabled under **This World → Additional features**, unassigned excavators can work eligible designations outside Mine Tower areas. The option is on by default for new worlds. It is saved per world, and paused towers still exclude their areas.
 
 Each excavator requests an available global truck to collect its scoops and deliver the material. The truck follows the excavator until it becomes full or no eligible Mining designations remain for the excavator. Without an available truck, the excavator holds one scoop and waits.
 
@@ -88,7 +90,7 @@ Truck pickup and delivery respect Logistics Zones.
 
 ### 👁️ Terrain disturbance
 
-Open the terrain designation overlay to see **Show predicted collapse** and **Show predicted dumping spread** when enabled. Both are on by default and can be changed under **World Settings → Terrain disturbance**. Black-and-yellow stripes mark possible collapse and brown-and-yellow stripes mark possible spread. With both layers enabled, red-and-yellow checks highlight conflicting work. Ordinary Leveling contributes to either layer where applicable. The predictions refresh as nearby terrain changes. Farmland work, completed designations, and isolated hazard patches smaller than 16 terrain tiles are excluded.
+Open the terrain designation overlay to see **Show predicted collapse** and **Show predicted dumping spread** when enabled. Both are on by default and can be changed under **This World → Terrain disturbance**. Black-and-yellow stripes mark possible collapse and brown-and-yellow stripes mark possible spread. With both layers enabled, red-and-yellow checks highlight conflicting work. Ordinary Leveling contributes to either layer where applicable. The predictions refresh as nearby terrain changes. Farmland work, completed designations, and isolated hazard patches smaller than 16 terrain tiles are excluded.
 
 **Show hazard fence** is on by default. It follows the exposed rim of a predicted pit or pile with timber posts, striped tape, and warning signs. The fence updates as designations or nearby terrain change, bridges small bays, and stops at water and map edges. It is cosmetic and remains visible with terrain designations hidden. Vehicles can drive through it, and you can build over it. Existing worlds keep their saved choices.
 
@@ -108,7 +110,20 @@ ATD automatically enables routed turning accessways for eligible modes, sized fo
 
 Large accessway searches run in short slices and can use a dedicated worker thread.
 
-**Hybrid access search (experimental)** is on by default and can be changed in the ATD **Accessways** tab. It requires **Use worker thread** in **World settings**. Existing worlds keep their saved choice. **Create Designations** can preview routes in the T1, T2, T3/Mega, and **AUTO** accessway modes while ATD looks for a lower-cost route. The cyan line shows the route, and yellow squares show proposed terrain work and cleanup. Select **Accept route** to use the current route early, or **Cancel search** to stop while keeping designations already placed. If you wait, ATD automatically submits the best route it found for the usual placement and access checks.
+**Hybrid access search (experimental)** is on by default. It requires **Use worker thread**. You can change both options under **This World**. The preview shows which search stage is running. Existing worlds keep their saved choice. **Create Designations** can preview routes in the T1, T2, T3/Mega, and **AUTO** accessway modes while ATD looks for a lower-cost route. The cyan line shows the route, and yellow squares show proposed terrain work and cleanup. Select **Accept route** to use the current route early, or **Cancel search** to stop while keeping designations already placed. If you wait, ATD automatically submits the best route it found for the usual placement and access checks.
+
+### 🗺️ Global Pathfinder
+
+Want a road up to a plateau before you start a mine there? Try **Global Pathfinder (experimental)**. It starts off disabled.
+
+1. Enable **Global Pathfinder** under **Mod Settings → Auto Terrain Designations → This World**.
+2. Select a built or planned Mine Tower at the starting point. Use **AUTO** with assigned excavators, or pick **T1**, **T2** or **T3**. T3 needs two lanes.
+3. Draw the tower's work area on the destination plateau. Keep the starting tower outside it. Leave the destination free of terrain work and planned towers.
+4. Set **Scanning filter** to **None** and click **Create Designations**.
+
+The gold line shows the approximate route. The purple boundary shows where ATD looks for new terrain work. Vehicles can follow existing ground beyond that boundary and cross tree planting areas where they have room. ATD leaves the planting cells clear of digging, filling and cleanup.
+
+**The route can include work outside the tower area.** ATD leaves the area where you drew it. Move the area or use additional towers to cover the work along the way.
 
 ### 🧹 Clear designations
 
@@ -136,7 +151,9 @@ Find **Dumping priority** above the product picker in **What can be dumped here*
 
 ![image.png](/content-images/875cd1e0a758d3cea39fd5d1809df0cc56cbba8beb26e2c3baed5ea918dfeb7a/image.png)*Control where Ore Sorting Plants send their output and which trucks may handle it.*
 
-ATD adds vanilla-style export controls to Ore Sorting Plants: configure compatible storage and Mine Tower destinations, set an export priority, and assign trucks directly. Enable **Assigned trucks only** to restrict cargo collection and delivery to trucks assigned to the plant or its participating Mine Towers. Routes and settings are saved with the game.
+Drag a product icon from one output row to another on the same plant. Drop it to **move** the assignment, or hold **Ctrl** as you drop it to **copy** it to both ports. The preview shows the destination and current action. Drop outside the other rows to cancel.
+
+For truck deliveries, choose compatible storage or Mine Tower destinations, set an export priority and assign trucks directly. Enable **Assigned trucks only** to restrict cargo collection and delivery to trucks assigned to the plant or its participating Mine Towers. Routes and settings are saved with the game.
 
 ### 🏗️ Vehicle ordering
 
@@ -179,7 +196,7 @@ Place outer, inner, Planar, and Saddle profiles with the Mining, Dumping, and Le
 
 Research **Terrain Leveling**, then open **Farmland designations** from the main toolbar, Mine Tower inspector, or with **J**. Drag to paint a flat plot and use the **+1** and **−1** controls to adjust its target height. Right-click or right-drag to clear work.
 
-A Mine Tower covering the plot prepares the ground, clears unsuitable material, and brings in farmable soil. ATD can arrange vehicle access and repair ground along the plot edges. Pending tiles appear light clay and turn brown when ready.
+A Mine Tower covering the plot prepares the ground, clears unsuitable material, and brings in farmable soil. For deep plots, the crew can dig an access ramp, fill the rim and finish leveling the soil before the plot is marked ready. Pending tiles appear light clay and turn brown when ready.
 
 **Farm Placement Assist** can mark the footprint of a Farm (family) and hold construction until the ground is ready.
 
@@ -187,21 +204,23 @@ A Mine Tower covering the plot prepares the ground, clears unsuitable material, 
 
 ### ⚙️ Additional settings
 
-*ATD's Mod Settings tabs provide worldwide behavior, reusable defaults, and optional expert controls.*
+Open **Mod Settings → Auto Terrain Designations** to choose which settings follow you between worlds.
 
-Open ATD in the Mod Settings window for controls that are not available directly from an individual Mine Tower:
+- **Player** remembers your panel layout, notifications, landslide estimates and other personal preferences on this device.
+- **Defaults** sets the rules and tower defaults for future worlds.
+- **This World** changes the current save. **Use for new worlds** copies these rules and tower defaults to **Defaults**. Free excavation stays specific to each world.
+- **Ore quality** and **Pathfinder** let you tune thresholds, search limits and route costs across worlds.
+
+Use the arrow to reset one setting. Resetting a whole tab asks for confirmation. **Restore new-world defaults** applies your saved defaults to this world. ATD imports your previous settings when you upgrade.
+
+**World and tower options**
 
 - **Terrain disturbance** — Control the collapse overlay, dumping spread overlay, and hazard fence independently.
 - **Terrain safety** — Choose how cautiously ATD predicts landslides and keeps generated work away from oceans and buildings.
 - **Vanilla fixes** — Keep the ore-spike correction enabled, or disable it for exact unfiltered vanilla deposit geometry.
 - **Ramps outside tower areas** — Allow a bounded retry just beyond the tower boundary when no valid in-area accessway can be found.
 - **Debris and tree handling** — Control disrupted-tree harvesting, terrain changes used to remove debris, and when accessway cleanup may spend Unity on Quick remove.
-- **Notifications** — Enable or disable excavator-completion and accessway warning notifications.
-- **Tower panel defaults** — Choose whether the Mining Designations, Ore Composition, and Farmland Preparation panels start collapsed.
-- **Defaults** — Set initial tower options. **Save as global default** stores your choices for new games. **Restore global default** applies the last saved choices to the current game.
-- **Performance** — Choose whether new planning requests use a dedicated worker thread or the game thread; **Save as global default** sets the default for future worlds. **Reduce oversized areas** lets very large access areas make a best-effort attempt through a geometry-only sparse corridor when the full snapshot exceeds the memory ceiling.
-
-For mining connoisseurs who enjoy tuning the last grain of ore, ATD also exposes expert ore-quality thresholds and accessway pathfinder controls. Most players can safely leave these at their defaults.
+- **Performance** — Choose whether planning runs on a dedicated worker thread or the game thread. **Reduce oversized areas** lets ATD try a narrower search area when a full terrain snapshot would exceed the memory limit.
 
 ---
 

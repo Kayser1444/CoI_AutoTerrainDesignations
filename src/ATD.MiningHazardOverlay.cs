@@ -45,12 +45,15 @@ namespace AutoTerrainDesignations
             return $"[ATD] Automatic terrain refresh {(s_refreshDisturbedTerrain ? "on" : "off")}.";
         }
 
+        private static ITerrainDumpingManager? s_accessDumpingManager;
+
         internal static void InitializeMiningHazardOverlay(
             IGameLoopEvents gameLoopEvents,
             TerrainDesignationsRenderer? terrainDesignationsRenderer,
             ITerrainDumpingManager? dumpingManager)
         {
             StopMiningHazardOverlay();
+            s_accessDumpingManager = dumpingManager;
             if (terrainDesignationsRenderer == null || s_desigManager == null || s_miningProto == null)
             {
                 s_log.Warning("Mining hazard overlay requires the designation manager, renderer and Mining prototype.");
@@ -79,6 +82,7 @@ namespace AutoTerrainDesignations
 
         private static void StopMiningHazardOverlay()
         {
+            s_accessDumpingManager = null;
             s_miningHazardOverlay?.Dispose();
             s_miningHazardOverlay = null;
             s_miningBaseline?.Dispose();

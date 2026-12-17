@@ -20,7 +20,7 @@ namespace AutoTerrainDesignations.Access
         public double V1InitialExpansionMilliseconds;
     }
 
-    internal static class AccessPathSearch
+    internal static partial class AccessPathSearch
     {
         private static readonly Tile2i[] s_originDirections =
         {
@@ -173,6 +173,159 @@ namespace AutoTerrainDesignations.Access
                             connectedDesignation,
                         },
                     });
+            AccessHeightProfile.TryForMode(AccessSearchMode.Flat, 8, out var fillBank);
+            AccessHeightProfile.TryForMode(AccessSearchMode.Flat, -8, out var cutBank);
+            var banks = new[]
+            {
+                new AccessPlannedDesignation(fixtureStart, AccessSearchMode.Flat, fillBank),
+                new AccessPlannedDesignation(new Tile2i(12, 4), AccessSearchMode.Flat, cutBank)
+            };
+            var operations = new Dictionary<Tile2i, AccessHandoffOperation>();
+            var singleBank = new[] { banks[0] };
+
+            // A V2 ramp can meet a future mine floor below the captured hill.
+            // The same footprint on the unworked hill must still be blocked.
+            AccessSearchSnapshot RampTerrain(Dictionary<Tile2i, AccessHeightProfile> profiles)
+                => new AccessSearchSnapshot(Tile2i.Zero, new Tile2i(20, 20), fixtureGoal,
+                    -8, 8, true, true, false, 1f, 1f, groundHeights, terrainCenters,
+                    profiles, profiles.Keys, groundHeights.Keys, new[] { fixtureGoal },
+                    Array.Empty<Tile2i>(), Array.Empty<Tile2i>(), Array.Empty<AccessDurabilityCorner>(),
+                    vehicleClearanceRadius: 2, vehicleWidth: 5);
+            var mineFloor = RampTerrain(new() { [fixtureWorkNeighbor] = cutBank });
+            var unworked = RampTerrain(new());
+            var rampCut = new[] { new AccessPlannedDesignation(fixtureStart, AccessSearchMode.Flat, cutBank) };
+            if (AccessRouteWork.Project(mineFloor, rampCut, operations).BlocksGround(mineFloor, fixtureGoal)
+                || !AccessRouteWork.Project(unworked, rampCut, operations).BlocksGround(unworked, fixtureGoal))
+            { failure = "V2 ramp cut must use the planned mine floor and still block unworked ground"; return false; }
+            if (!AccessRouteWork.Project(mineFloor, singleBank, operations).BlocksGround(mineFloor, fixtureGoal))
+            { failure = "V2 fill spilling onto a future mine floor must still obstruct the route"; return false; }
+
+            var spill = AccessRouteWork.Project(projectedSourceFixture, singleBank, operations);
+            var detourMap = new AccessSearchSnapshot(Tile2i.Zero, new Tile2i(20, 20), fixtureGoal,
+                -2, 8, true, true, true, 1f, 1f, groundHeights, terrainCenters,
+                new Dictionary<Tile2i, AccessHeightProfile>(), Array.Empty<Tile2i>(),
+                groundHeights.Keys, Array.Empty<Tile2i>(), Array.Empty<Tile2i>(),
+                Array.Empty<Tile2i>(), Array.Empty<AccessDurabilityCorner>());
+            var straight = Enumerable.Range(0, 14).Select(y =>
+                new AccessSearchNode(new Tile2i(11, y), 0, AccessSearchMode.Ground)).ToArray();
+            var detour = FindGroundDetour(detourMap, straight, spill, new HashSet<Tile2i>(), () => false);
+            if (detour == null || !detour[0].Equals(straight[0]) || !detour.Last().Equals(straight.Last())
+                || !detour.Any(n => n.Position.X > 11)
+                || spill.BlocksGroundPath(detourMap, detour.Select(n => (Tile2i?)n.Position)))
+            { failure = "a local fill must allow a ground detour with both contacts and diagonal clearance"; return false; }
+            if (FindGroundDetour(detourMap, straight.Skip(6).ToArray(), spill, new HashSet<Tile2i>(), () => false) != null
+                || FindGroundDetour(detourMap, straight, spill, new HashSet<Tile2i>(), () => true) != null)
+            { failure = "a blocked contact or cancellation cannot return a ground detour"; return false; }
+            if (!ValidateLocalRefinement(out failure)) return false;
+            var projectionCache = new AccessSearchWorkspace(projectedSourceFixture).RouteWork;
+            var cached = projectionCache.Project(singleBank, operations);
+            if (!ReferenceEquals(cached, projectionCache.Project(new[] { banks[0] }, operations))
+                || !cached.BlocksGround(projectedSourceFixture, fixtureGoal)
+                || ReferenceEquals(cached, new AccessSearchWorkspace(projectedSourceFixture)
+                    .RouteWork.Project(singleBank, operations)))
+            { failure = "equal work must reuse the projection only within one workspace"; return false; }
+            operations[fixtureStart] = AccessHandoffOperation.Mining;
+            if (projectionCache.Project(singleBank, operations).BlocksGround(projectedSourceFixture, fixtureGoal))
+            { failure = "changing the handoff must invalidate projected fill"; return false; }
+            operations.Clear();
+            var normal = projectionCache.Project(singleBank, operations);
+            singleBank[0] = new AccessPlannedDesignation(fixtureStart, AccessSearchMode.Flat, flat);
+            if (ReferenceEquals(normal, projectionCache.Project(singleBank, operations)))
+            { failure = "editing a profile in place must invalidate the projection"; return false; }
+            singleBank[0] = banks[0];
+            if (!projectionCache.Project(banks, operations).OpposingWork)
+            { failure = "adding a neighboring bank must invalidate the projection"; return false; }
+            if (!spill.BlocksGround(projectedSourceFixture, new Tile2i(10, 6))
+                || !spill.BlocksGround(projectedSourceFixture, new Tile2i(11, 6))
+                || spill.BlocksGround(projectedSourceFixture, new Tile2i(12, 6)))
+            { failure = "even one flat fill must protect ground clearance up to the last actual deposit"; return false; }
+            var beforeTurn = new Tile2i(12, 10);
+            var afterTurn = new Tile2i(11, 11);
+            var approach = new List<AccessSearchNode>
+            {
+                new AccessSearchNode(beforeTurn, 0, AccessSearchMode.Ground),
+                new AccessSearchNode(afterTurn, 0, AccessSearchMode.Ground),
+                new AccessSearchNode(fixtureStart, fillBank.Center2, AccessSearchMode.Flat),
+                new AccessSearchNode(fixtureGoal, 0, AccessSearchMode.Ground, AccessHandoffOperation.Dumping),
+            };
+            if (!projectionCache.Project(singleBank, operations).BlocksGroundPath(projectedSourceFixture,
+                    approach.Select(n => n.IsGround ? n.Position : (Tile2i?)null), out int blockedAt)
+                || blockedAt != 1)
+            { failure = "a swept corner conflict must include both ends of the diagonal"; return false; }
+            projectionCache.RememberBlockedApproach(fixtureStart, approach, blockedAt);
+            approach.Add(new AccessSearchNode(new Tile2i(12, 6), 0, AccessSearchMode.Ground));
+            bool BlocksFinish(Tile2i seed, IReadOnlyList<AccessSearchNode> nodes)
+            {
+                var start = new AccessSearchNode(seed, 0, AccessSearchMode.Existing);
+                var links = new Dictionary<AccessSearchNode, AccessSearchNode>();
+                for (int i = 0; i < nodes.Count; i++) links[nodes[i]] = i == 0 ? start : nodes[i - 1];
+                return projectionCache.BlocksGroundFinish(start, nodes[nodes.Count - 1], links);
+            }
+            if (!BlocksFinish(fixtureStart, approach) || BlocksFinish(fixtureGoal, approach))
+            { failure = "only an unchanged blocked approach can eliminate a ground finish"; return false; }
+            var altered = approach.ToArray();
+            altered[0] = new AccessSearchNode(new Tile2i(12, 11), 0, AccessSearchMode.Ground);
+            if (BlocksFinish(fixtureStart, altered))
+            { failure = "a different approach must get its own clearance check"; return false; }
+            altered[0] = approach[0];
+            altered[3] = new AccessSearchNode(fixtureGoal, 0, AccessSearchMode.Ground, AccessHandoffOperation.Mining);
+            if (BlocksFinish(fixtureStart, altered))
+            { failure = "a different handoff can change which ground is disturbed"; return false; }
+            altered[3] = approach[3];
+            altered[4] = new AccessSearchNode(new Tile2i(12, 4), 0, AccessSearchMode.Flat);
+            if (BlocksFinish(fixtureStart, altered))
+            { failure = "additional work can change exposed edges and must remain searchable"; return false; }
+            // A conflict in the final ground run proves nothing about an
+            // earlier fork that passes around it.
+            projectionCache.RememberBlockedApproach(fixtureStart, approach, 4);
+            altered[4] = new AccessSearchNode(new Tile2i(12, 7), 0, AccessSearchMode.Ground);
+            if (BlocksFinish(fixtureStart, altered) || BlocksFinish(fixtureStart, approach.Take(4).ToList()))
+            { failure = "the final ground run may fork before the blocked step"; return false; }
+            if (spill.BlocksGroundPath(projectedSourceFixture, new Tile2i?[] { beforeTurn, null, afterTurn })
+                || !spill.BlocksGroundPath(projectedSourceFixture, new Tile2i?[] { beforeTurn, afterTurn }))
+            { failure = "a diagonal cannot clip a corner fan between two clear centers"; return false; }
+            if (!spill.BlocksGroundPath(projectedSourceFixture, new Tile2i?[] { fixtureGoal, null, afterTurn }))
+            { failure = "later fill cannot bury the ground approach before the ramp"; return false; }
+            if (AccessRouteWork.HasLongFillRay(projectedSourceFixture, fixtureStart, fillBank)
+                || !AccessRouteWork.HasLongFillRay(projectedSourceFixture, fixtureStart,
+                    new AccessHeightProfile(20, 20, 20, 20)))
+            { failure = "the narrow guide must distinguish a local fill from spill beyond the corridor"; return false; }
+            if (!AccessRouteWork.HasConflict(projectedSourceFixture, banks, operations))
+            { failure = "opposite banks must reject intersecting work between disjoint footprints"; return false; }
+            operations[fixtureStart] = AccessHandoffOperation.Mining;
+            if (AccessRouteWork.Project(projectedSourceFixture, singleBank, operations)
+                .BlocksGround(projectedSourceFixture, new Tile2i(10, 6)))
+            { failure = "a mining-only terminal must not project fill onto the approach"; return false; }
+            if (AccessRouteWork.HasConflict(projectedSourceFixture, banks, operations))
+            { failure = "mining-only handoffs must not create fill rays"; return false; }
+            operations.Clear();
+            banks[1] = new AccessPlannedDesignation(new Tile2i(12, 4), AccessSearchMode.Flat, fillBank);
+            if (AccessRouteWork.HasConflict(projectedSourceFixture, banks, operations))
+            { failure = "overlapping fills can share the same bank"; return false; }
+            banks[1] = new AccessPlannedDesignation(new Tile2i(16, 4), AccessSearchMode.Flat, cutBank);
+            if (AccessRouteWork.HasConflict(projectedSourceFixture, banks, operations))
+            { failure = "separate banks cannot conflict through empty safety tails"; return false; }
+            banks[0] = new AccessPlannedDesignation(fixtureStart, AccessSearchMode.Flat,
+                new AccessHeightProfile(10, 10, 10, 10));
+            banks[1] = new AccessPlannedDesignation(new Tile2i(12, 4), AccessSearchMode.Flat,
+                new AccessHeightProfile(-2, -2, -2, -2));
+            if (!AccessRouteWork.HasConflict(projectedSourceFixture, banks, operations))
+            { failure = "a cut at the first natural fill contact would restart dumping"; return false; }
+            Array.Reverse(banks);
+            if (!AccessRouteWork.HasConflict(projectedSourceFixture, banks, operations))
+            { failure = "opposing work must not depend on placement order"; return false; }
+            Array.Reverse(banks);
+            banks[1] = new AccessPlannedDesignation(new Tile2i(12, 12), AccessSearchMode.Flat,
+                new AccessHeightProfile(-10, -10, -10, -10));
+            if (!AccessRouteWork.HasConflict(projectedSourceFixture, banks, operations))
+            { failure = "outside corner fans can meet without any crossing straight edge rays"; return false; }
+            var bankHistory = GeneratedPathHistory.Empty.WithGenerated(fixtureStart, fillBank, Array.Empty<Tile2i>());
+            if (!bankHistory.HasContactOrUnstableBank(projectedSourceFixture, new Tile2i(12, 4),
+                    cutBank, null, out var bankReason) || bankReason != "PathUnstableBank"
+                || bankHistory.HasContactOrUnstableBank(projectedSourceFixture, new Tile2i(16, 4), cutBank, null, out _)
+                || bankHistory.HasContactOrUnstableBank(projectedSourceFixture, new Tile2i(8, 8), fillBank, null, out _)
+                || !bankHistory.HasContactOrUnstableBank(projectedSourceFixture, new Tile2i(8, 8), flat, null, out _))
+            { failure = "switchback spacing and shared corner heights must be checked before scoring"; return false; }
             if (projectedSourceFixture.GetSideRayBlockerReason(
                     projectedFillTile, AccessSideRayOperation.Cut)
                     != "SideRayOpposingDesignationWork"
@@ -219,6 +372,15 @@ namespace AutoTerrainDesignations.Access
             if (fixture.IsCandidateProfileFeasible(new Tile2i(12, 12), raisedFlat, out string miningMismatch)
                 || miningMismatch != "RequiresDumping")
             { failure = "mining candidate must reject profiles that require dumping"; return false; }
+            var profileWorkspace = new AccessSearchWorkspace(fixture);
+            foreach (var origin in new[] { new Tile2i(12, 12), new Tile2i(0, 0), fixtureStart })
+            foreach (var profile in new[] { flat, raisedFlat, xPositive, flat, raisedFlat })
+            {
+                bool expected = fixture.IsGeneratedProfileFeasible(origin, profile, out string expectedReason);
+                if (profileWorkspace.IsGeneratedProfileFeasible(origin, profile, out string actualReason) != expected
+                    || expectedReason != actualReason)
+                { failure = "cached V1 feasibility must preserve snapshot decisions and reasons"; return false; }
+            }
             var depressedGround = new Dictionary<Tile2i, int>(groundHeights)
             {
                 [new Tile2i(14, 14)] = -2,
@@ -482,6 +644,15 @@ namespace AutoTerrainDesignations.Access
                 || eastInsideX != 3 || eastInsideY != 2)
             { failure = "+X/+Y handoffs must compare ground at the boundary while entering from the inside footprint tile"; return false; }
             Tile2i laneOrigin = new Tile2i(8, 8);
+            for (int edge = 0; edge < 4; edge++)
+            for (int lane = 1; lane <= 2; lane++)
+            {
+                AccessHandoffEvaluator.GetHandoffLaneCoordinates(edge, lane, out int x, out int y, out _, out _);
+                Tile2i boundary = laneOrigin + new RelTile2i(x, y);
+                if (!CanReachHandoffEdge(boundary, laneOrigin)
+                    || !CanReachHandoffEdge(boundary + AccessHandoffEvaluator.GetHandoffOutwardDirection(edge), laneOrigin))
+                { failure = "V1 candidate filtering must retain both leveling and exterior handoff lanes"; return false; }
+            }
             if (!IsV1HandoffLaneEligible(laneOrigin, new Tile2i(7, 9), new Tile2i(4, 0))
                 || !IsV1HandoffLaneEligible(laneOrigin, new Tile2i(12, 10), new Tile2i(-4, 0))
                 || IsV1HandoffLaneEligible(laneOrigin, new Tile2i(7, 8), new Tile2i(4, 0))
@@ -1293,6 +1464,26 @@ namespace AutoTerrainDesignations.Access
             if (!t3DisturbedTileSet.Contains(new Tile2i(3, 0))
                 || t3DisturbedTileSet.Contains(new Tile2i(4, 0)))
             { failure = "T3 disturbance rays must block a two-tile radius around each disturbed ray cell"; return false; }
+            foreach (var direction in s_originDirections)
+            for (int radius = 0; radius <= 2; radius++)
+            {
+                if (!TryGetExitRayGeometry(fixtureStart, flat, direction,
+                    out var left, out _, out var leftDir, out var right, out _, out var rightDir))
+                { failure = "missing exit ray geometry"; return false; }
+                var expectedTiles = new HashSet<Tile2i>();
+                void AddSquares(Tile2i corner, Tile2i ray, int steps)
+                {
+                    for (int i = 1; i <= steps; i++)
+                    for (int x = -radius; x <= radius; x++)
+                    for (int y = -radius; y <= radius; y++)
+                        expectedTiles.Add(new Tile2i(corner.X + ray.X * i + x, corner.Y + ray.Y * i + y));
+                }
+                AddSquares(left, leftDir, 5);
+                AddSquares(right, rightDir, 3);
+                var actualTiles = BuildDisturbedRayTiles(left, leftDir, 5, right, rightDir, 3, radius);
+                if (actualTiles.Count != expectedTiles.Count || !expectedTiles.SetEquals(actualTiles))
+                { failure = "ray strips must cover exactly the union of clearance squares"; return false; }
+            }
             AccessSearchResult fixtureResult = FindFixturePath(
                 fixture, new[] { fixtureStart });
             if (!fixtureResult.Success || fixtureResult.Path.Count < 2
@@ -1586,6 +1777,16 @@ namespace AutoTerrainDesignations.Access
             if (!cleanupPlan.IsValid || cleanupPlan.CleanupOrigins.Count != 1
                 || !cleanupPlan.CleanupOrigins[0].HasDenseDebrisCleanup)
             { failure = "cleanup ground metadata must materialize separately from generated V designations"; return false; }
+            // A fixed source has no incoming step. Only one of its four
+            // possible approaches admits this first ground tile.
+            var directionalStart = new AccessSearchWorkspace(cleanupFixture,
+                new CooperativeAccessSearchEvaluator(workableHandoffs:
+                    (origin, profile, predecessor, previousProfile) =>
+                        predecessor == origin + new RelTile2i(0, -4)
+                            ? new[] { new AccessGroundHandoff(cleanupGoal, AccessHandoffOperation.None) }
+                            : Array.Empty<AccessGroundHandoff>()));
+            if (!AccessPathMaterializer.Materialize(directionalStart, cleanupResult).IsValid)
+            { failure = "initial ground handoff must replay the search's source orientations"; return false; }
             Tile2i cleanupGeneratedOrigin = cleanupStart + new RelTile2i(4, 0);
             Tile2i cleanupGeneratedGoal = cleanupGeneratedOrigin + new RelTile2i(2, 2);
             var cleanupGeneratedFixture = new AccessSearchSnapshot(
@@ -2195,7 +2396,8 @@ namespace AutoTerrainDesignations.Access
                     generatedVPrimeOriginValidator:
                         request.Snapshot.IsGeneratedVPrimeOriginEligible,
                     vehicleWidth: request.Snapshot.VehicleWidth,
-                    corridorContains: workspace.CorridorContains);
+                    corridorContains: workspace.CorridorContains,
+                    globalGuide: workspace.GlobalPairGuide);
                 buildDiagnostics.V2SessionMilliseconds =
                     AtdDiagnostics.ElapsedSince(v2SessionStart)
                     * 1000d / Stopwatch.Frequency;
@@ -2445,6 +2647,7 @@ namespace AutoTerrainDesignations.Access
                 ? m_v2Session.Pending
                 : IsComplete || m_queue == null ? 0 : m_queue.Count;
             internal string Phase => m_v2Session?.Phase ?? "Searching";
+            internal Func<bool> StopGroundRepair { get; set; } = () => false;
             // Diagnostic-only hook used by the access search overlay.
             internal Action<Tile2i, int, bool, int?>? NodeExplored
             {
@@ -2620,30 +2823,32 @@ namespace AutoTerrainDesignations.Access
                     {
                         m_diagnostics.GoalPops++;
                         List<AccessSearchNode> path = Reconstruct(current, m_startNode, m_previous);
-                        var candidate = BuildResult(
-                            true, string.Empty, m_startOrigin, m_startNode, path, known,
-                            m_visited, m_rejections, m_snapshot, reachedGoalKind, m_diagnostics);
-                        AccessDesignationPlan goalPlan = AccessPathMaterializer.Materialize(m_workspace, candidate);
-                        string goalFailure = goalPlan.IsValid
-                            ? m_rejectGoal?.Invoke(candidate) ?? string.Empty
-                            : string.IsNullOrEmpty(goalPlan.FailureReason)
-                                ? "Materialization"
-                                : goalPlan.FailureReason;
-                        if (!string.IsNullOrEmpty(goalFailure))
+                        string goalFailure = "PlanGroundDisturbed";
+                        if (!current.IsGround || !BlockedGroundFinish(current))
                         {
-                            m_diagnostics.GoalRejected++;
-                            Reject(m_rejections, "Goal" + goalFailure);
-                            m_lastRejectedGoalPath = path;
-                            m_lastGoalRejectionReason = goalFailure;
-                            m_lastRejectedGoalCost = known;
+                            var candidate = BuildResult(
+                                true, string.Empty, m_startOrigin, m_startNode, path, known,
+                                m_visited, m_rejections, m_snapshot, reachedGoalKind, m_diagnostics);
+                            goalFailure = ValidateGoal(ref candidate);
+                            if (string.IsNullOrEmpty(goalFailure))
+                            {
+#if ATD_REPLAY_LAB
+                                GlobalSearchProfile.Current?.Goal(m_visited, current.Position, candidate.Cost, m_maxCostLimit, string.Empty, false);
+#endif
+                                m_diagnostics.GoalAcceptedAtVisited = m_visited;
+                                Result = candidate;
+                                IsComplete = true;
+                                return visitedThisStep;
+                            }
                         }
-                        else
-                        {
-                            m_diagnostics.GoalAcceptedAtVisited = m_visited;
-                            Result = candidate;
-                            IsComplete = true;
-                            return visitedThisStep;
-                        }
+#if ATD_REPLAY_LAB
+                        GlobalSearchProfile.Current?.Goal(m_visited, current.Position, known, m_maxCostLimit, goalFailure, false);
+#endif
+                        m_diagnostics.GoalRejected++;
+                        Reject(m_rejections, "Goal" + goalFailure);
+                        m_lastRejectedGoalPath = path;
+                        m_lastGoalRejectionReason = goalFailure;
+                        m_lastRejectedGoalCost = known;
                     }
 
                     if (current.IsGround)
@@ -2655,15 +2860,11 @@ namespace AutoTerrainDesignations.Access
                                 current, known,
                                 out AccessSearchResult suffixCandidate))
                         {
-                            AccessDesignationPlan suffixPlan =
-                                AccessPathMaterializer.Materialize(
-                                    m_workspace, suffixCandidate);
-                            string suffixFailure = suffixPlan.IsValid
-                                ? m_rejectGoal?.Invoke(suffixCandidate)
-                                    ?? string.Empty
-                                : string.IsNullOrEmpty(suffixPlan.FailureReason)
-                                    ? "Materialization"
-                                    : suffixPlan.FailureReason;
+                            string suffixFailure = ValidateGoal(ref suffixCandidate);
+#if ATD_REPLAY_LAB
+                            GlobalSearchProfile.Current?.Goal(m_visited, suffixCandidate.Path[suffixCandidate.Path.Count - 1].Position,
+                                suffixCandidate.Cost, m_maxCostLimit, suffixFailure, true);
+#endif
                             if (string.IsNullOrEmpty(suffixFailure))
                             {
                                 m_diagnostics.V1GroundSuffixSuccesses++;
@@ -2708,6 +2909,47 @@ namespace AutoTerrainDesignations.Access
                 return visitedThisStep;
             }
 
+            private string ValidateGoal(ref AccessSearchResult candidate)
+            {
+                var plan = AccessPathMaterializer.Materialize(m_workspace, candidate, out var obstruction);
+                // A later cut or fill can obstruct an earlier drive. Changing
+                // just the destination tile will never fix that approach.
+                // Keep the work and both ramp contacts, then reprice and
+                // validate the entire route before offering a detour.
+                if (obstruction != null && m_snapshot.GlobalOrigins != null)
+                {
+                    m_diagnostics.V1GroundRepairAttempts++;
+                    var path = RepairGround(m_snapshot, candidate, obstruction, StopGroundRepair);
+                    if (path != null && !StopGroundRepair())
+                    {
+                        var repaired = BuildResult(true, string.Empty, m_startOrigin, m_startNode,
+                            path, candidate.Cost, m_visited, m_rejections, m_snapshot,
+                            candidate.ReachedGoalKind, m_diagnostics, refinementOf: candidate);
+                        if (repaired.Success && repaired.Cost <= m_maxCostLimit
+                            && AccessPathMaterializer.Materialize(m_workspace, repaired).IsValid)
+                        {
+                            string failure = m_rejectGoal?.Invoke(repaired) ?? string.Empty;
+                            if (failure.Length != 0) return failure;
+                            repaired.Diagnostics.V1GroundRepairSuccesses = ++m_diagnostics.V1GroundRepairSuccesses;
+                            candidate = repaired;
+                            return string.Empty;
+                        }
+                    }
+                }
+                return plan.IsValid ? m_rejectGoal?.Invoke(candidate) ?? string.Empty
+                    : string.IsNullOrEmpty(plan.FailureReason) ? "Materialization" : plan.FailureReason;
+            }
+
+            private bool BlockedGroundFinish(AccessSearchNode current)
+            {
+#if ATD_REPLAY_LAB
+                if (GlobalSearchProfile.Current?.DisableEarlyRejection == true) return false;
+#endif
+                if (!m_workspace.RouteWork.BlocksGroundFinish(m_startNode, current, m_previous)) return false;
+                m_diagnostics.V1BlockedGroundFinishes++;
+                return true;
+            }
+
             private bool TryBuildGroundGoalSuffix(
                 AccessSearchNode current,
                 float currentCost,
@@ -2722,7 +2964,13 @@ namespace AutoTerrainDesignations.Access
                     || remaining <= 0.0001f)
                     return false;
 
+                // This optional shortcut only appends plain ground. Keep
+                // expanding the node so alternate terrain work remains possible.
+                if (BlockedGroundFinish(current)) return false;
                 m_diagnostics.V1GroundSuffixAttempts++;
+#if ATD_REPLAY_LAB
+                using var suffixTiming = GlobalSearchProfile.Current?.Suffix.Measure();
+#endif
                 if (!m_generatedHistory.TryGetValue(
                         current, out GeneratedPathHistory history))
                     history = GeneratedPathHistory.Empty;
@@ -3046,14 +3294,12 @@ namespace AutoTerrainDesignations.Access
                     && TryGetProfile(snapshot, immediatePredecessor, out AccessHeightProfile foundPredecessorProfile)
                         ? foundPredecessorProfile
                         : currentProfile;
-                AddHandoffs(immediatePredecessor.Position, predecessorProfile);
+                AddHandoffs(GetHandoffs(snapshot, workspace, current.Position, currentProfile,
+                    immediatePredecessor.Position, predecessorProfile));
             }
             else
             {
-                foreach (Tile2i direction in s_originDirections)
-                    AddHandoffs(
-                        new Tile2i(current.Position.X + direction.X, current.Position.Y + direction.Y),
-                        currentProfile);
+                AddHandoffs(GetInitialHandoffs(workspace, current.Position, currentProfile));
             }
             if (workspace.Evaluator.HasWorkableHandoffSpanEvaluator)
             {
@@ -3302,9 +3548,8 @@ namespace AutoTerrainDesignations.Access
                             || !emittedProfiles.Add(nextProfile)
                             || !workspace.AllowsSingleLane(nextOrigin, nextProfile.Center2))
                             continue;
-                        if (!IsGeneratedProfileFeasible(
-                                snapshot, nextOrigin, nextProfile,
-                                predecessorNode, direction, out string reason))
+                        if (!workspace.IsGeneratedProfileFeasible(
+                                nextOrigin, nextProfile, out string reason))
                         {
                             Reject(rejections, "ForwardHandoff" + reason);
                             continue;
@@ -3513,11 +3758,9 @@ namespace AutoTerrainDesignations.Access
                 }
             }
 
-            void AddHandoffs(Tile2i predecessorOrigin, AccessHeightProfile predecessorProfile)
+            void AddHandoffs(IEnumerable<AccessGroundHandoff> candidates)
             {
-                foreach (AccessGroundHandoff handoff in GetHandoffs(
-                    snapshot, workspace, current.Position, currentProfile,
-                    predecessorOrigin, predecessorProfile))
+                foreach (AccessGroundHandoff handoff in candidates)
                 {
                     if (emittedHandoffs.Add((
                         handoff.Tile, handoff.Operation, handoff.SpanLength)))
@@ -3629,8 +3872,8 @@ namespace AutoTerrainDesignations.Access
                 }
                 diagnostics.GeneratedProfileFeasibleChecks++;
                 long phaseStart = AtdDiagnostics.Timestamp();
-                bool profileFeasible = IsGeneratedProfileFeasible(
-                    snapshot, nextOrigin, nextProfile, current, direction, out string reason);
+                bool profileFeasible = workspace.IsGeneratedProfileFeasible(
+                    nextOrigin, nextProfile, out string reason);
                 diagnostics.ProfileFeasibilityTicks += AtdDiagnostics.ElapsedSince(phaseStart);
                 if (!profileFeasible)
                 {
@@ -3719,9 +3962,11 @@ namespace AutoTerrainDesignations.Access
                     * snapshot.Policy.SideRayWeight * turnOuterRay.TotalCost;
                 float nextCost = baseCost + 4f + generatedEntryCost
                     + turnOuterCost + propCleanupCost;
-                Trace(mode, nextProfile,
-                    "RelaxedCost=" + nextCost.ToString(
-                        "0.##", System.Globalization.CultureInfo.InvariantCulture));
+                if (traceStartSuccessors)
+                    Trace(mode, nextProfile,
+                        "RelaxedCost=" + nextCost.ToString(
+                            "0.##", System.Globalization.CultureInfo.InvariantCulture));
+                if (IsKnownDistanceNoWorse(distance, next, nextCost)) continue;
                 IReadOnlyList<AccessRayHeightConstraint> historyRayConstraints =
                     MergeRayHeightConstraints(
                         landscapingCost.RayHeightConstraints,
@@ -3866,6 +4111,13 @@ namespace AutoTerrainDesignations.Access
             foreach (Tile2i origin in
                 CandidateOriginsAtGroundTile(current.Position))
             {
+                // Snapshot handoffs use the two middle lanes, either on the
+                // leveling edge or one tile beyond it. Other evaluators may
+                // also offer interior handoffs.
+                if (workspace.Evaluator is SnapshotAccessSearchEvaluator
+                    && snapshot.VehicleWidth > 0
+                    && !CanReachHandoffEdge(current.Position, origin))
+                    continue;
                 if (!workspace.AllowsSingleLane(origin)) continue;
                 diagnostics.GroundToGeneratedOriginChecks++;
                 if (!snapshot.IsOriginInside(origin))
@@ -3923,9 +4175,8 @@ namespace AutoTerrainDesignations.Access
                 }
                 diagnostics.GeneratedProfileFeasibleChecks++;
                 long phaseStart = AtdDiagnostics.Timestamp();
-                bool profileFeasible = IsGeneratedProfileFeasible(
-                    snapshot, origin, profile, current, default,
-                    out string reason);
+                bool profileFeasible = workspace.IsGeneratedProfileFeasible(
+                    origin, profile, out string reason);
                 diagnostics.ProfileFeasibilityTicks +=
                     AtdDiagnostics.ElapsedSince(phaseStart);
                 if (!profileFeasible)
@@ -4018,27 +4269,6 @@ namespace AutoTerrainDesignations.Access
             }
         }
 
-        internal static bool IsGeneratedProfileFeasible(
-            AccessSearchSnapshot snapshot,
-            Tile2i origin,
-            AccessHeightProfile profile,
-            AccessSearchNode predecessor,
-            Tile2i direction,
-            out string reason)
-        {
-            if (snapshot.IsProfileBlockedByProjectedDesignationHeight(origin, profile))
-            {
-                reason = "ProjectedDesignationHeight";
-                return false;
-            }
-            bool useDirectionalDurability = predecessor.Mode != AccessSearchMode.Existing
-                && predecessor.Mode != AccessSearchMode.Ground;
-            return useDirectionalDurability
-                ? snapshot.IsCandidateProfileFeasibleFromValidatedPredecessor(
-                    origin, profile, predecessor.Position, direction, out reason)
-                : snapshot.IsCandidateProfileFeasible(origin, profile, out reason);
-        }
-
         private static bool IsCompatibleWithPathHistory(
             AccessSearchSnapshot snapshot,
             Tile2i nextOrigin,
@@ -4104,17 +4334,8 @@ namespace AutoTerrainDesignations.Access
             Tile2i? allowedEdgeNeighbor,
             out string reason)
         {
-            if (history.ContainsOrigin(nextOrigin))
-            {
-                reason = "PathSelfContact";
-                return false;
-            }
-
-            if (history.HasEdgeNeighborExcept(nextOrigin, allowedEdgeNeighbor))
-            {
-                reason = "PathAdjacentSelfContact";
-                return false;
-            }
+            if (history.HasContactOrUnstableBank(snapshot, nextOrigin, nextProfile,
+                    allowedEdgeNeighbor, out reason)) return false;
 
             if (history.IsProfileBlockedByRayEnvelope(
                     snapshot, nextOrigin, nextProfile,
@@ -4126,15 +4347,8 @@ namespace AutoTerrainDesignations.Access
                 return false;
             }
 
-            bool mismatch = false;
-            nextProfile.AddWorldCorners(nextOrigin, (corner, height2) =>
-            {
-                if (history.TryGetCornerHeight(corner, out int existingHeight2)
-                    && existingHeight2 != height2)
-                    mismatch = true;
-            });
-            reason = mismatch ? "PathSelfContact" : string.Empty;
-            return !mismatch;
+            reason = string.Empty;
+            return true;
         }
 
         private static AccessSearchMode GetRisingMode(Tile2i direction)
@@ -4193,6 +4407,13 @@ namespace AutoTerrainDesignations.Access
             }
         }
 
+        private static bool CanReachHandoffEdge(Tile2i tile, Tile2i origin)
+        {
+            int x = tile.X - origin.X, y = tile.Y - origin.Y;
+            return (x is 1 or 2 && y is -1 or 0 or 4 or 5)
+                || (y is 1 or 2 && x is -1 or 0 or 4 or 5);
+        }
+
         private static IEnumerable<Tile2i> CandidateOriginsAtGroundTile(
             Tile2i tile)
         {
@@ -4214,7 +4435,7 @@ namespace AutoTerrainDesignations.Access
                     yield return candidate;
         }
 
-        private readonly struct AccessV1GroundToVProfileKey :
+        internal readonly struct AccessV1GroundToVProfileKey :
             IEquatable<AccessV1GroundToVProfileKey>
         {
             private readonly Tile2i m_origin;
@@ -4455,6 +4676,18 @@ namespace AutoTerrainDesignations.Access
         private static bool IsOriginStep(Tile2i direction)
             => (Math.Abs(direction.X) == 4 && direction.Y == 0)
                 || (Math.Abs(direction.Y) == 4 && direction.X == 0);
+
+        internal static IEnumerable<AccessGroundHandoff> GetInitialHandoffs(
+            AccessSearchWorkspace workspace, Tile2i origin, AccessHeightProfile profile)
+        {
+            foreach (Tile2i direction in s_originDirections)
+            {
+                var predecessor = new Tile2i(origin.X + direction.X, origin.Y + direction.Y);
+                foreach (var handoff in GetHandoffs(workspace.Snapshot, workspace,
+                    origin, profile, predecessor, profile))
+                    yield return handoff;
+            }
+        }
 
         private static IEnumerable<AccessGroundHandoff> GetHandoffs(
             AccessSearchSnapshot snapshot, AccessSearchWorkspace workspace,
@@ -4950,6 +5183,15 @@ namespace AutoTerrainDesignations.Access
                     int processed = 0;
                     while (!IsComplete && remaining > 0)
                     {
+                        if (m_snapshot.GlobalOrigins != null)
+                        {
+                            var band = m_sources[m_sourceIndex++];
+                            m_bands.Add(new GoalHeightBand(band.Key, band.Value));
+                            processed++;
+                            remaining--;
+                            CompleteIfFinished();
+                            continue;
+                        }
                         if (m_distanceBuild == null)
                         {
                             KeyValuePair<int, List<Tile2i>> source =
@@ -5007,7 +5249,7 @@ namespace AutoTerrainDesignations.Access
                 float best = float.PositiveInfinity;
                 for (int i = 0; i < m_bands.Length; i++)
                 {
-                    float horizontalDistance = m_bands[i].Distances[index];
+                    float horizontalDistance = m_bands[i].Distance(tile, index);
                     if (horizontalDistance < 0) continue;
                     float lowerBound = Math.Max(
                         horizontalDistance,
@@ -5020,12 +5262,33 @@ namespace AutoTerrainDesignations.Access
             private readonly struct GoalHeightBand
             {
                 public int Height2 { get; }
-                public float[] Distances { get; }
+                private readonly float[]? m_distances;
+                private readonly Tile2i m_min;
+                private readonly Tile2i m_max;
 
                 public GoalHeightBand(int height2, float[] distances)
                 {
                     Height2 = height2;
-                    Distances = distances;
+                    m_distances = distances;
+                    m_min = m_max = default;
+                }
+
+                // Distance to the bounding box of a height band is a lower
+                // bound even for concave destinations. Storage is constant.
+                public GoalHeightBand(int height2, List<Tile2i> goals)
+                {
+                    Height2 = height2;
+                    m_distances = null;
+                    m_min = new Tile2i(goals.Min(t => t.X), goals.Min(t => t.Y));
+                    m_max = new Tile2i(goals.Max(t => t.X), goals.Max(t => t.Y));
+                }
+
+                public float Distance(Tile2i tile, int index)
+                {
+                    if (m_distances != null) return m_distances[index];
+                    int dx = Math.Max(0, Math.Max(m_min.X - tile.X, tile.X - m_max.X));
+                    int dy = Math.Max(0, Math.Max(m_min.Y - tile.Y, tile.Y - m_max.Y));
+                    return Math.Max(dx, dy) + 0.4142135f * Math.Min(dx, dy);
                 }
             }
         }
@@ -5041,9 +5304,7 @@ namespace AutoTerrainDesignations.Access
                     (start + rise) * 2, start * 2)
                 : new AccessHeightProfile(start * 2, start * 2,
                     (start + rise) * 2, (start + rise) * 2);
-            if (!IsGeneratedProfileFeasible(snapshot, origin, profile,
-                    new AccessSearchNode(origin, start * 2, AccessSearchMode.Existing),
-                    direction, out _)) return -1f;
+            if (!snapshot.IsGeneratedProfileFeasible(origin, profile, out _)) return -1f;
             float cost = CalculateGeneratedEntryCost(snapshot, origin, profile,
                 direction, AccessHandoffOperation.Leveling, out _, out float fixedCost,
                 out string rejection);
@@ -5167,6 +5428,38 @@ namespace AutoTerrainDesignations.Access
             int rightDistance,
             int clearanceRadius)
         {
+            if (leftDistance <= 0 && rightDistance <= 0) return Array.Empty<Tile2i>();
+            // Exit rays run outwards from corners four tiles apart. Their first
+            // centers are six tiles apart, so radii up to two cannot overlap.
+            // Emit the first square and then only each new leading strip.
+            if (clearanceRadius <= 2)
+            {
+                int width = 2 * clearanceRadius + 1;
+                int Length(int steps) => steps > 0 ? (steps + 2 * clearanceRadius) * width : 0;
+                var result = new Tile2i[Length(leftDistance) + Length(rightDistance)];
+                int index = 0;
+                Append(leftCorner, leftDirection, leftDistance);
+                Append(rightCorner, rightDirection, rightDistance);
+                return result;
+
+                void Append(Tile2i corner, Tile2i direction, int distance)
+                {
+                    if (distance <= 0) return;
+                    int x = corner.X + direction.X, y = corner.Y + direction.Y;
+                    for (int dx = -clearanceRadius; dx <= clearanceRadius; dx++)
+                        for (int dy = -clearanceRadius; dy <= clearanceRadius; dy++)
+                            result[index++] = new Tile2i(x + dx, y + dy);
+                    for (int step = 2; step <= distance; step++)
+                    {
+                        x = corner.X + direction.X * (step + clearanceRadius);
+                        y = corner.Y + direction.Y * (step + clearanceRadius);
+                        for (int offset = -clearanceRadius; offset <= clearanceRadius; offset++)
+                            result[index++] = direction.X == 0
+                                ? new Tile2i(x + offset, y)
+                                : new Tile2i(x, y + offset);
+                    }
+                }
+            }
             var tiles = new HashSet<Tile2i>();
             Add(leftCorner, leftDirection, leftDistance);
             Add(rightCorner, rightDirection, rightDistance);
@@ -5224,7 +5517,8 @@ namespace AutoTerrainDesignations.Access
             if (materialSlope <= 0f)
                 return Array.Empty<AccessRayHeightConstraint>();
 
-            var result = new List<AccessRayHeightConstraint>();
+            int width = 2 * clearanceRadius + 1;
+            var result = new List<AccessRayHeightConstraint>(ray.DisturbedDistance * width * width);
             for (int distance = 1; distance <= ray.DisturbedDistance; distance++)
             {
                 bool isWork = ray.IsWorkDistance(distance);
@@ -6490,7 +6784,7 @@ namespace AutoTerrainDesignations.Access
             IReadOnlyList<AccessSearchNode> path, float cost, int visited,
             IReadOnlyDictionary<string, int> rejections, AccessSearchSnapshot snapshot,
             AccessReachedGoalKind reachedGoalKind = AccessReachedGoalKind.None,
-            AccessSearchDiagnostics? diagnostics = null)
+            AccessSearchDiagnostics? diagnostics = null, AccessSearchResult? refinementOf = null)
         {
             float traversal = 0f, generated = 0f, fixedCost = 0f, tree = 0f, dense = 0f;
             float generatedDirect = 0f, leftRay = 0f, rightRay = 0f, unresolved = 0f;
@@ -6546,12 +6840,18 @@ namespace AutoTerrainDesignations.Access
                                 pathIndex, out AccessHandoffOperation mappedOperation)
                                 ? mappedOperation
                                 : node.HandoffOperation;
+                        if (refinementOf != null && !IsCompatibleWithPathHistory(
+                                snapshot, node.Position, profile, replayHistory,
+                                predecessor.IsGround || predecessor.Mode == AccessSearchMode.Existing
+                                    ? (Tile2i?)null : predecessor.Position, out _))
+                            return Rejected();
                         CalculateGeneratedEntryCost(
                             snapshot, node.Position, profile,
                             node.EntryDirection, generatedOperation,
                             out AccessLandscapingCost landscapingCost,
                             out float generatedFixedCost, out _,
                             history: replayHistory);
+                        if (refinementOf != null && landscapingCost.IsFatal) return Rejected();
                         generated += snapshot.LandscapingCostDistanceScale
                             * GetWeightedLandscapingCost(snapshot.Policy, landscapingCost);
                         generatedDirect += snapshot.LandscapingCostDistanceScale
@@ -6585,6 +6885,7 @@ namespace AutoTerrainDesignations.Access
                                         replayHistory.HasRayAt(
                                             tile, rayOperation),
                                 out turnCorner, out turnDirection);
+                            if (refinementOf != null && turnOuterRay.IsFatal) return Rejected();
                             float turnScale = snapshot.LandscapingCostDistanceScale;
                             generated += turnScale
                                 * snapshot.Policy.SideRayWeight
@@ -6621,8 +6922,9 @@ namespace AutoTerrainDesignations.Access
                         float generatedPropCleanup = CalculateGeneratedPropCleanupCost(
                             snapshot, node.Position, profile,
                             GetGeneratedWorkOperation(generatedOperation),
-                            out _, out float generatedTreeCleanup,
+                            out string cleanupFailure, out float generatedTreeCleanup,
                             out float generatedDenseCleanup);
+                        if (refinementOf != null && cleanupFailure.Length != 0) return Rejected();
                         if (generatedPropCleanup > 0f)
                         {
                             tree += generatedTreeCleanup;
@@ -6632,9 +6934,19 @@ namespace AutoTerrainDesignations.Access
                 }
                 predecessor = node;
             }
+            // Endpoints and handoff spans are fixed during refinement. Apply
+            // the replayed delta so the search's provisional terminal charges
+            // are preserved and distant changes to ray termination are priced.
+            if (refinementOf != null)
+                cost = refinementOf.Cost + (traversal - refinementOf.TraversalCost)
+                    + (generated - refinementOf.GeneratedWorkCost) + (fixedCost - refinementOf.GeneratedFixedCost)
+                    + (tree - refinementOf.TreeCleanupCost) + (dense - refinementOf.DenseDebrisCleanupCost);
             return new AccessSearchResult(success, failureReason, startOrigin, path, cost, visited, rejections,
                 traversal, generated, fixedCost, tree, dense, reachedGoalKind,
                 generatedDirect, leftRay, rightRay, unresolved, raySamples, diagnostics);
+
+            AccessSearchResult Rejected() => new AccessSearchResult(false, "InvalidRefinement",
+                startOrigin, Array.Empty<AccessSearchNode>(), 0f, visited, rejections);
         }
 
         private static List<AccessSearchNode> Reconstruct(AccessSearchNode end,
@@ -6916,6 +7228,8 @@ namespace AutoTerrainDesignations.Access
             private readonly IReadOnlyList<Tile2i> m_handoffEscapeTiles;
             private readonly Dictionary<Tile2i, float> m_cutSupportCeilings;
             private readonly Dictionary<Tile2i, float> m_fillSurfaceFloors;
+            private readonly int m_minRayX = int.MaxValue, m_minRayY = int.MaxValue;
+            private readonly int m_maxRayX = int.MinValue, m_maxRayY = int.MinValue;
             private readonly bool m_hasGenerated;
 
             public int Depth { get; }
@@ -6949,6 +7263,10 @@ namespace AutoTerrainDesignations.Access
                     for (int index = 0; index < rayHeightConstraints.Count; index++)
                     {
                         AccessRayHeightConstraint constraint = rayHeightConstraints[index];
+                        m_minRayX = Math.Min(m_minRayX, constraint.Tile.X);
+                        m_minRayY = Math.Min(m_minRayY, constraint.Tile.Y);
+                        m_maxRayX = Math.Max(m_maxRayX, constraint.Tile.X);
+                        m_maxRayY = Math.Max(m_maxRayY, constraint.Tile.Y);
                         if (constraint.Operation == AccessSideRayOperation.Cut)
                         {
                             if (!m_cutSupportCeilings.TryGetValue(
@@ -6972,50 +7290,55 @@ namespace AutoTerrainDesignations.Access
                 Depth = parent.Depth + 1;
             }
 
-            public bool ContainsOrigin(Tile2i origin)
+            public bool HasContactOrUnstableBank(AccessSearchSnapshot? snapshot,
+                Tile2i origin, AccessHeightProfile profile, Tile2i? allowedNeighbor, out string reason)
             {
-                for (GeneratedPathHistory? history = this;
-                    history != null && history.m_hasGenerated;
-                    history = history.m_parent)
+                float slope2 = snapshot == null ? float.PositiveInfinity
+                    : 2f * Math.Min(snapshot.DumpingMaterialSlope, snapshot.FallbackMiningSlope);
+                int center = profile.Center2;
+                for (var history = this; history != null && history.m_hasGenerated; history = history.m_parent)
                 {
                     if (history.m_origin == origin)
+                    {
+                        reason = "PathSelfContact";
                         return true;
-                }
-                return false;
-            }
-
-            public bool HasEdgeNeighborExcept(
-                Tile2i origin,
-                Tile2i? allowedNeighbor)
-            {
-                for (GeneratedPathHistory? history = this;
-                    history != null && history.m_hasGenerated;
-                    history = history.m_parent)
-                {
-                    if (allowedNeighbor.HasValue
-                        && history.m_origin == allowedNeighbor.Value)
-                        continue;
-                    int dx = Math.Abs(history.m_origin.X - origin.X);
-                    int dy = Math.Abs(history.m_origin.Y - origin.Y);
-                    if ((dx == 4 && dy == 0) || (dx == 0 && dy == 4))
+                    }
+                    int dx = history.m_origin.X - origin.X, dy = history.m_origin.Y - origin.Y;
+                    int absX = Math.Abs(dx), absY = Math.Abs(dy);
+                    bool edge = absX + absY == 4 && (dx == 0 || dy == 0);
+                    if (edge && history.m_origin != allowedNeighbor)
+                    {
+                        reason = "PathAdjacentSelfContact";
                         return true;
-                }
-                return false;
-            }
+                    }
 
-            public bool TryGetCornerHeight(Tile2i corner, out int height2)
-            {
-                for (GeneratedPathHistory? history = this;
-                    history != null && history.m_hasGenerated;
-                    history = history.m_parent)
-                {
-                    Tile2i origin = history.m_origin;
-                    if (corner == origin) { height2 = history.m_profile.Nw2; return true; }
-                    if (corner == origin + new RelTile2i(4, 0)) { height2 = history.m_profile.Ne2; return true; }
-                    if (corner == origin + new RelTile2i(4, 4)) { height2 = history.m_profile.Se2; return true; }
-                    if (corner == origin + new RelTile2i(0, 4)) { height2 = history.m_profile.Sw2; return true; }
+                    // Bound the grade across switchbacks even beyond the capped
+                    // cost rays. A ramp corner is at most half a level off center.
+                    int runX = Math.Max(0, absX - 4);
+                    int runY = Math.Max(0, absY - 4);
+                    int longest = Math.Max(runX, runY);
+                    var other = history.m_profile;
+                    if (longest != 0 && (snapshot == null || !snapshot.AllowsMixedWork
+                        || Math.Abs(center - other.Center2) + 2 <= slope2 * longest)) continue;
+                    // Coincident corners must match exactly, including both
+                    // ends of the edge shared with the immediate predecessor.
+                    float limit = longest == 0 ? 0f
+                        : (longest + 0.41421356f * Math.Min(runX, runY)) * slope2;
+                    int ax = dx > 0 ? 4 : 0, ay = dy > 0 ? 4 : 0;
+                    int bx = dx < 0 ? 4 : 0, by = dy < 0 ? 4 : 0;
+                    if (TooSteep(ax, ay, bx, by)
+                        || (dx == 0 && TooSteep(4, ay, 4, by))
+                        || (dy == 0 && TooSteep(ax, 4, bx, 4)))
+                    {
+                        reason = longest == 0 ? "PathSelfContact" : "PathUnstableBank";
+                        return true;
+                    }
+
+                    bool TooSteep(int x, int y, int u, int v)
+                        => Math.Abs(profile.GetHeight2NumeratorAt(x, y)
+                            - other.GetHeight2NumeratorAt(u, v)) > limit * 16f + 0.0001f;
                 }
-                height2 = 0;
+                reason = string.Empty;
                 return false;
             }
 
@@ -7069,11 +7392,18 @@ namespace AutoTerrainDesignations.Access
                     history != null && history.m_hasGenerated;
                     history = history.m_parent)
                 {
+                    if (history.RayConstraintCount == 0) break;
+                    if (origin.X > history.m_maxRayX || origin.X + 4 < history.m_minRayX
+                        || origin.Y > history.m_maxRayY || origin.Y + 4 < history.m_minRayY)
+                        continue;
                     for (int y = 0; y <= 4; y++)
                     {
                         for (int x = 0; x <= 4; x++)
                         {
                             Tile2i tile = origin + new RelTile2i(x, y);
+                            bool cut = history.m_cutSupportCeilings.TryGetValue(tile, out float cutCeiling);
+                            bool fill = history.m_fillSurfaceFloors.TryGetValue(tile, out float fillFloor);
+                            if (!cut && !fill) continue;
                             float height = profile.GetHeight2NumeratorAt(x, y) / 32f;
                             float terrainHeight = 0f;
                             AccessTerrainSampleKind sampleKind = snapshot != null
@@ -7084,18 +7414,14 @@ namespace AutoTerrainDesignations.Access
                                     != AccessTerrainSampleKind.MissingSnapshot
                                 && sampleKind
                                     != AccessTerrainSampleKind.PhysicalMapEdge;
-                            if (history.m_cutSupportCeilings.TryGetValue(
-                                    tile, out float cutCeiling)
-                                && height > cutCeiling + epsilon)
+                            if (cut && height > cutCeiling + epsilon)
                             {
                                 if (hasTerrain && height < terrainHeight - epsilon)
                                     continue;
                                 blockingOperation = AccessSideRayOperation.Cut;
                                 return true;
                             }
-                            if (history.m_fillSurfaceFloors.TryGetValue(
-                                    tile, out float fillFloor)
-                                && height < fillFloor - epsilon)
+                            if (fill && height < fillFloor - epsilon)
                             {
                                 if (hasTerrain && height > terrainHeight + epsilon)
                                     continue;
@@ -7117,6 +7443,10 @@ namespace AutoTerrainDesignations.Access
                     history != null && history.m_hasGenerated;
                     history = history.m_parent)
                 {
+                    if (history.RayConstraintCount == 0) break;
+                    if (tile.X < history.m_minRayX || tile.X > history.m_maxRayX
+                        || tile.Y < history.m_minRayY || tile.Y > history.m_maxRayY)
+                        continue;
                     if (operation == AccessSideRayOperation.Cut
                         && history.m_cutSupportCeilings.ContainsKey(tile))
                         return true;

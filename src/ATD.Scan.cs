@@ -49,8 +49,16 @@ namespace AutoTerrainDesignations
         {
             public readonly IAreaManagingTower Tower;
             public readonly object? Panel;
+            public readonly PolygonTerrainArea2i? GlobalDestination;
             public PendingCreateDesignations(IAreaManagingTower tower, object? panel)
-            { Tower = tower; Panel = panel; }
+            {
+                Tower = tower;
+                Panel = panel;
+                // An ordinary queued click must never turn into an out-of-area
+                // request because a designation or marker disappeared.
+                if (panel != null && tower is MineTower home && IsGlobalDestination(home))
+                    GlobalDestination = home.Area;
+            }
         }
         private static ATDAccesswayRequestHandle?
             s_createDesignationsAccessRequest;
@@ -370,7 +378,7 @@ namespace AutoTerrainDesignations
                     if (pending.Tower is IEntity entity && entity.IsDestroyed) continue;
                     s_activeCreateTower = pending.Tower;
                     IEnumerator operation = RunCreateDesignationsSingleFlight(
-                        pending.Tower, pending.Panel, ++s_latestCreateDesignationsRequestId);
+                        pending, ++s_latestCreateDesignationsRequestId);
                     try
                     {
                         while (IsWorldGenerationActive(world))
@@ -400,10 +408,10 @@ namespace AutoTerrainDesignations
         }
 
         private static IEnumerator RunCreateDesignationsSingleFlight(
-            IAreaManagingTower tower,
-            object? panelKey,
+            PendingCreateDesignations pending,
             int requestId)
         {
+            IAreaManagingTower tower = pending.Tower;
             int world = CurrentWorldGeneration;
             while (s_createDesignationsOperationActive)
             {
@@ -421,8 +429,10 @@ namespace AutoTerrainDesignations
             LogDebug($"Create Designations request {requestId} started.");
             var towerSettings = GetOrCreateTowerSettings(tower);
             IEnumerator guarded = RunCreateDesignationsWithDebugGate(
-                CreateDesignationsCoroutine(
-                    tower, towerSettings.RampWidth > 0 && ShouldGenerateAccessways(tower), panelKey),
+                pending.GlobalDestination is PolygonTerrainArea2i destination
+                    ? CreateGlobalAccessway((MineTower)tower, destination, towerSettings, pending.Panel!)
+                    : CreateDesignationsCoroutine(
+                        tower, towerSettings.RampWidth > 0 && ShouldGenerateAccessways(tower), pending.Panel),
                 requestId);
             try
             {

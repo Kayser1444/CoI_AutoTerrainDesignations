@@ -105,7 +105,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigCreateTip",
-    "Scan and place mining designations in this tower's area."
+    "Scan for mining work or plan accessways. With Global Pathfinder enabled, None can place accessways outside the tower area."
   ],
   [
     "AutoTerrainDesignations.DesigDebrisTip",
@@ -281,11 +281,43 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Mixed mined material scans for useful products even when designations already exist. None only plans accessways to existing work or a planned Mine Tower. Select an individual product to scan for it."
+    "Mixed mined material scans for useful products even when designations already exist. None plans accessways to existing work, a planned Mine Tower or, with Global Pathfinder enabled, a distant empty area. Select an individual product to scan for it."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",
     "Auto Terrain Designations"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabPlayer",
+    "Player"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFactoryReset",
+    "Reset to factory value"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsResetGroup",
+    "Reset this tab"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsConfirmReset",
+    "Confirm reset"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCancelReset",
+    "Cancel"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFutureWorlds",
+    "Defaults for new worlds"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCurrentWorld",
+    "Rules and tower defaults for this world"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveColors",
+    "Save colors"
   ],
   [
     "AutoTerrainDesignations.SettingsTabDefaults",
@@ -293,7 +325,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabWorldSettings",
-    "World settings"
+    "This World"
   ],
   [
     "AutoTerrainDesignations.SettingsTabOreQuality",
@@ -352,16 +384,16 @@
     "Show predicted dumping spread"
   ],
   [
-    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
-    "When terrain designations are visible, brown and yellow stripes mark where dumped material may spread during dumping or leveling. Enable both layers to see conflicts in red and yellow."
-  ],
-  [
     "AutoTerrainDesignations.SettingsHazardFenceLabel",
     "Show hazard fence"
   ],
   [
     "AutoTerrainDesignations.SettingsHazardFenceTooltip",
     "Place warning posts and tape around predicted collapse and dumping spread. The fence remains visible when terrain designations are hidden."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "When terrain designations are visible, brown and yellow stripes mark where dumped material may spread during dumping or leveling. Enable both layers to see conflicts in red and yellow."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -397,11 +429,43 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHybridAccessTooltip",
-    "Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in World settings. Automatic farming is unchanged."
+    "Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in This World. Automatic farming is unchanged."
   ],
   [
-    "AutoTerrainDesignations.HybridAccessRefining",
-    "Refining route · Auto-accepts when finished"
+    "AutoTerrainDesignations.SettingsGlobalPathfinderLabel",
+    "Global Pathfinder (experimental)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsGlobalPathfinderTooltip",
+    "Draw an area away from the Mine Tower with no terrain work or tower ghosts in it. Set the scanning filter to None and click Create Designations. Vehicles can cross drivable tree planting areas. ATD can place terrain work outside the tower area."
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessLegend",
+    "Gold · Coarse route     Purple · Work search boundary"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStage",
+    "{0} · Auto-accepts when finished"
+  ],
+  [
+    "AutoTerrainDesignations.AccessGuidedSearch",
+    "Guided search"
+  ],
+  [
+    "AutoTerrainDesignations.AccessWiderSearch",
+    "Wider guided search"
+  ],
+  [
+    "AutoTerrainDesignations.AccessLocalRefinement",
+    "Local refinement"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullAStar",
+    "Full search (A*)"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullDijkstra",
+    "Full search (Dijkstra)"
   ],
   [
     "AutoTerrainDesignations.HybridAccessStats",
@@ -525,7 +589,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabPathfinder",
-    "Accessways"
+    "Pathfinder"
   ],
   [
     "AutoTerrainDesignations.SettingsPathfinderCostsHeading",
@@ -757,35 +821,23 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Save as global default"
+    "Use for new worlds"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
-    "Save these settings to ATDsettings.json. They will be used as the defaults for all new games."
+    "Copy this world’s rules and tower defaults to future worlds. Free excavation stays specific to this world."
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Restore global default"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Apply the last saved global settings to this game."
+    "Restore new-world defaults"
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
-    "Saved to ATDsettings.json."
+    "Preferences saved."
   ],
   [
     "AutoTerrainDesignations.SettingsSaveFailed",
-    "Save failed; check the log."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreFailed",
-    "Restore failed. Check the log."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Global default restored."
+    "Save failed. Check the log."
   ],
   [
     "AutoTerrainDesignations.OreSlides",
@@ -852,6 +904,14 @@
     "Set tower mining priority to {0}."
   ],
   [
+    "AutoTerrainDesignations.OreSorterMove",
+    "Move"
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterCopy",
+    "Copy"
+  ],
+  [
     "AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
     "Only the assigned trucks (and trucks assigned to participating mine towers) will be allowed to collect or deliver cargo here."
   ],
@@ -884,6 +944,18 @@
     "Ready farmland"
   ],
   [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "The farm footprint overlaps a building, conflicts with painted farmland, or exceeds the farmland limit."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "A building now occupies the farm site."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "The game did not confirm placement."
+  ],
+  [
     "AutoTerrainDesignations.FarmlandPlacementFailed",
     "Farm placement cancelled"
   ],
@@ -893,7 +965,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
-    "Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in World settings."
+    "Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in This World."
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleParkTip",
@@ -905,7 +977,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
-    "Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in World settings so released excavators can work outside mine tower areas."
+    "Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in This World so released excavators can work outside mine tower areas."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -1048,23 +1120,19 @@
     "Shift-Alt-click to order a new {0} for {2} at {1}"
   ],
   [
-    "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "The farm footprint overlaps a building, conflicts with painted farmland, or exceeds the farmland limit."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandSiteOccupied",
-    "A building now occupies the farm site."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
-    "The game did not confirm placement."
-  ],
-  [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
     "Opens or closes the farmland designation tool"
   ],
   [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
     "Farmland designations"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__label",
+    "Corner designations mode"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
+    "Enters and toggles corner designation mode"
   ]
 ]

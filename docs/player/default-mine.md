@@ -1,6 +1,6 @@
 # Excavation without a Mine Tower
 
-In ATD settings, open **World Settings** and enable **Unassigned excavators
+In ATD settings, open **This World** and enable **Unassigned excavators
 excavate**. This option starts off and is saved per world.
 
 Unassigned excavators mine existing Mining designations outside all Mine Tower

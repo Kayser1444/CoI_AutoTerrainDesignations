@@ -586,11 +586,7 @@ namespace AutoTerrainDesignations.Access.V2
             IReadOnlyCollection<Tile2i>? excludedOwners,
             AccessSearchDiagnostics? diagnostics)
         {
-            if (!m_hasRayBounds
-                || tile.X < m_minRayX
-                || tile.X > m_maxRayX
-                || tile.Y < m_minRayY
-                || tile.Y > m_maxRayY)
+            if (!MayContainRay(tile))
             {
                 if (diagnostics != null)
                     diagnostics.V2RayOverlayCacheMisses++;
@@ -616,6 +612,9 @@ namespace AutoTerrainDesignations.Access.V2
                 history != null;
                 history = history.m_parent)
             {
+                // Each ancestor bounds its whole prefix. Once outside those
+                // bounds, no earlier step can contribute at this tile.
+                if (!first && !history.MayContainRay(tile)) break;
                 if (!first && diagnostics != null)
                     diagnostics.V2RayOverlayParentSteps++;
                 first = false;
@@ -637,6 +636,10 @@ namespace AutoTerrainDesignations.Access.V2
             }
             return result;
         }
+
+        private bool MayContainRay(Tile2i tile)
+            => m_hasRayBounds && tile.X >= m_minRayX && tile.X <= m_maxRayX
+                && tile.Y >= m_minRayY && tile.Y <= m_maxRayY;
 
         private static IReadOnlyDictionary<Tile2i, RayTileDelta> BuildRayDelta(
             IReadOnlyList<AccessRayHeightConstraint> constraints,

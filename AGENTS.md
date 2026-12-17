@@ -30,7 +30,26 @@ ATD-specific save-removability and notification constraints:
 
 - `.github/instructions/AutoTerrainDesignations mod instructions.instructions.md`
 
+## In-game inspection handoffs
+
+When handing a Captain of Industry session to the user for inspection, leave
+the game window visible and interactive on their desktop. Use `-Visible`
+when launching an inspection session with `coi-game.ps1`. If the test
+session is already running hidden, show its existing window and verify that
+the user can access it before announcing the handoff.
+
 ## Agent skills
+
+### ATD release preparation
+
+For every ATD release candidate, follow `coi-release-flow` and run the
+[full gameplay regression suite](docs/test/gameplay-regression.md) with
+`pwsh -File ./tools/test-release.ps1` before the preparation commit.
+Report the offline and live results separately. Investigate every FAIL or
+REVIEW, record why any changed expectation is intentional, and rerun the
+full suite after corrections. Hold packaging and publication until it passes.
+Recheck `pwsh -File ./tools/test-release.ps1 -Verify` against the candidate
+before handing off or uploading the verified ZIP.
 
 ### Decompile and compatibility
 

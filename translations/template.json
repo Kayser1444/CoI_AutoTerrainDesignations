@@ -32,6 +32,26 @@
 		"{entity}"
 	],
 	[
+		"AutoTerrainDesignations.AccessFullAStar",
+		"Full search (A*)"
+	],
+	[
+		"AutoTerrainDesignations.AccessFullDijkstra",
+		"Full search (Dijkstra)"
+	],
+	[
+		"AutoTerrainDesignations.AccessGuidedSearch",
+		"Guided search"
+	],
+	[
+		"AutoTerrainDesignations.AccessLocalRefinement",
+		"Local refinement"
+	],
+	[
+		"AutoTerrainDesignations.AccessWiderSearch",
+		"Wider guided search"
+	],
+	[
 		"AutoTerrainDesignations.AccesswayModeAutoTip",
 		"Use the largest excavator assigned or pre-assigned to this tower, then the largest excavator present on the map. With no excavators, AUTO behaves as OFF."
 	],
@@ -117,7 +137,7 @@
 	],
 	[
 		"AutoTerrainDesignations.DesigCreateTip",
-		"Scan and place mining designations in this tower's area."
+		"Scan for mining work or plan accessways. With Global Pathfinder enabled, None can place accessways outside the tower area."
 	],
 	[
 		"AutoTerrainDesignations.DesigDebrisTip",
@@ -129,7 +149,7 @@
 	],
 	[
 		"AutoTerrainDesignations.DesigElevLimitLabel",
-		"Elevation limit"
+		"Absolute depth limit"
 	],
 	[
 		"AutoTerrainDesignations.DesigElevLimitTip",
@@ -157,7 +177,7 @@
 	],
 	[
 		"AutoTerrainDesignations.DesigScanningFilterTip",
-		"Mixed mined material scans for useful products even when designations already exist. None only plans accessways to existing work or a planned Mine Tower. Select an individual product to scan for it."
+		"Mixed mined material scans for useful products even when designations already exist. None plans accessways to existing work, a planned Mine Tower or, with Global Pathfinder enabled, a distant empty area. Select an individual product to scan for it."
 	],
 	[
 		"AutoTerrainDesignations.DesigTitle",
@@ -205,11 +225,11 @@
 	],
 	[
 		"AutoTerrainDesignations.ExcavatorIdlePolicyTip",
-		"Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in World settings."
+		"Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in This World."
 	],
 	[
 		"AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
-		"Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in World settings so released excavators can work outside mine tower areas."
+		"Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in This World so released excavators can work outside mine tower areas."
 	],
 	[
 		"AutoTerrainDesignations.ExcavatorIdleStayPutTip",
@@ -324,6 +344,10 @@
 		"Unassigned excavators work eligible designations outside mine tower areas. They request the nearest available compatible unassigned truck. Trucks deliver the load through normal storage, sorting, dumping, or surface placement and then return to the general vehicle pool."
 	],
 	[
+		"AutoTerrainDesignations.GlobalAccessLegend",
+		"Gold · Coarse route     Purple · Work search boundary"
+	],
+	[
 		"AutoTerrainDesignations.HideUnownedVehicles",
 		"Hide vehicle types you do not own. Owned vehicles and this tower's queued orders remain visible."
 	],
@@ -340,8 +364,8 @@
 		"The cyan line follows the route. Yellow squares mark proposed terrain work and cleanup. Total cost also includes fixed charges."
 	],
 	[
-		"AutoTerrainDesignations.HybridAccessRefining",
-		"Refining route · Auto-accepts when finished"
+		"AutoTerrainDesignations.HybridAccessStage",
+		"{0} · Auto-accepts when finished"
 	],
 	[
 		"AutoTerrainDesignations.HybridAccessStats",
@@ -472,8 +496,20 @@
 		"Shift-Alt-click to order a new {0} for {2} at {1}"
 	],
 	[
+		"AutoTerrainDesignations.OreCalculating",
+		"Calculating composition…"
+	],
+	[
 		"AutoTerrainDesignations.OreDescription",
-		"Ore resources within this tower's current mining designations. (Does not account for potential landslides.)"
+		"Estimated material remaining in this tower's mining designations and their estimated extraction rates."
+	],
+	[
+		"AutoTerrainDesignations.OreFailed",
+		"Composition unavailable. Try refreshing."
+	],
+	[
+		"AutoTerrainDesignations.OreMissing",
+		"Warning — unsupported excavators excluded: {0}"
 	],
 	[
 		"AutoTerrainDesignations.OreNoMinableDesig",
@@ -520,16 +556,44 @@
 		"{0}: minimum ore height {1:0.##} terrain tiles; minimum bottom density {2:P0}; minimum ore purity {3:P0}; minimum component size {4} connected tiles."
 	],
 	[
+		"AutoTerrainDesignations.OreRateTip",
+		"Estimated units per minute from assigned excavators. Assumes sufficient hauling and sorting capacity. Bigger trucks improve excavator efficiency. Mining priority does not."
+	],
+	[
 		"AutoTerrainDesignations.OreScanTip",
-		"Scan ore composition"
+		"Rescan ore composition"
+	],
+	[
+		"AutoTerrainDesignations.OreScanning",
+		"Scanning…"
+	],
+	[
+		"AutoTerrainDesignations.OreSlides",
+		"Include landslides"
+	],
+	[
+		"AutoTerrainDesignations.OreSlidesTip",
+		"Include material projected to slide into the excavation, even from outside the managed area. Each tower is estimated independently. Overlapping forecasts can count the same material."
 	],
 	[
 		"AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
 		"Only the assigned trucks (and trucks assigned to participating mine towers) will be allowed to collect or deliver cargo here."
 	],
 	[
+		"AutoTerrainDesignations.OreSorterCopy",
+		"Copy"
+	],
+	[
+		"AutoTerrainDesignations.OreSorterMove",
+		"Move"
+	],
+	[
 		"AutoTerrainDesignations.OreTitle",
 		"Ore composition"
+	],
+	[
+		"AutoTerrainDesignations.OreTotal",
+		"Total estimated excavation rate: {0}"
 	],
 	[
 		"AutoTerrainDesignations.PendingFarmlandColor",
@@ -620,12 +684,20 @@
 		"Bottom-flattening strength from 0 to 10. 0 disables the bottom-flattening pass."
 	],
 	[
+		"AutoTerrainDesignations.SettingsCancelReset",
+		"Cancel"
+	],
+	[
 		"AutoTerrainDesignations.SettingsCandidateRayMaxDistanceLabel",
 		"Candidate ray max distance"
 	],
 	[
 		"AutoTerrainDesignations.SettingsCandidateRayMaxDistanceTooltip",
 		"Maximum candidate ray trace distance. Higher values protect and price very large side wedges but cost more search time. Default: 16."
+	],
+	[
+		"AutoTerrainDesignations.SettingsConfirmReset",
+		"Confirm reset"
 	],
 	[
 		"AutoTerrainDesignations.SettingsCornerModeInvalidTooltip",
@@ -638,6 +710,10 @@
 	[
 		"AutoTerrainDesignations.SettingsCornerModeTooltip",
 		"Key used to enter and toggle corner designation mode while a terrain designation tool is active."
+	],
+	[
+		"AutoTerrainDesignations.SettingsCurrentWorld",
+		"Rules and tower defaults for this world"
 	],
 	[
 		"AutoTerrainDesignations.SettingsDirectTerrainWorkWeightLabel",
@@ -664,6 +740,10 @@
 		"Whether ATD shows a green notification when any vehicle depot completes an unassigned (free) excavator."
 	],
 	[
+		"AutoTerrainDesignations.SettingsFactoryReset",
+		"Reset to factory value"
+	],
+	[
 		"AutoTerrainDesignations.SettingsFarmingPanelCollapsedLabel",
 		"Farming panel collapsed"
 	],
@@ -686,6 +766,18 @@
 	[
 		"AutoTerrainDesignations.SettingsFrameBudgetTooltip",
 		"Approximate search work budget per game frame. Higher values finish sooner but cause longer stalls."
+	],
+	[
+		"AutoTerrainDesignations.SettingsFutureWorlds",
+		"Defaults for new worlds"
+	],
+	[
+		"AutoTerrainDesignations.SettingsGlobalPathfinderLabel",
+		"Global Pathfinder (experimental)"
+	],
+	[
+		"AutoTerrainDesignations.SettingsGlobalPathfinderTooltip",
+		"Draw an area away from the Mine Tower with no terrain work or tower ghosts in it. Set the scanning filter to None and click Create Designations. Vehicles can cross drivable tree planting areas. ATD can place terrain work outside the tower area."
 	],
 	[
 		"AutoTerrainDesignations.SettingsHarvestDisruptedTreesLabel",
@@ -757,7 +849,7 @@
 	],
 	[
 		"AutoTerrainDesignations.SettingsHybridAccessTooltip",
-		"Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in World settings. Automatic farming is unchanged."
+		"Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in This World. Automatic farming is unchanged."
 	],
 	[
 		"AutoTerrainDesignations.SettingsInvalidKey",
@@ -904,16 +996,12 @@
 		"When the full access snapshot is too large for the memory ceiling, try one smaller geometry-only corridor around the current starts and goals. This aims to find some route; it may differ from a full-area route, and failure does not prove that no route exists."
 	],
 	[
+		"AutoTerrainDesignations.SettingsResetGroup",
+		"Reset this tab"
+	],
+	[
 		"AutoTerrainDesignations.SettingsRestoreDefaults",
-		"Restore defaults"
-	],
-	[
-		"AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-		"Restore the global mod defaults for all settings. (Does not automatically save them as config.)"
-	],
-	[
-		"AutoTerrainDesignations.SettingsRestoredDefaults",
-		"Restored built-in defaults in memory."
+		"Restore new-world defaults"
 	],
 	[
 		"AutoTerrainDesignations.SettingsSafetyPolicyBalanced",
@@ -949,19 +1037,23 @@
 	],
 	[
 		"AutoTerrainDesignations.SettingsSaveAsGlobal",
-		"Save as config"
+		"Use for new worlds"
 	],
 	[
 		"AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
-		"Save these settings to ATDsettings.json. They will be used as the defaults for all new games."
+		"Copy this world’s rules and tower defaults to future worlds. Free excavation stays specific to this world."
+	],
+	[
+		"AutoTerrainDesignations.SettingsSaveColors",
+		"Save colors"
 	],
 	[
 		"AutoTerrainDesignations.SettingsSaveFailed",
-		"Save failed; check the log."
+		"Save failed. Check the log."
 	],
 	[
 		"AutoTerrainDesignations.SettingsSavedToFile",
-		"Saved to ATDsettings.json."
+		"Preferences saved."
 	],
 	[
 		"AutoTerrainDesignations.SettingsSearchTimeoutLabel",
@@ -997,11 +1089,15 @@
 	],
 	[
 		"AutoTerrainDesignations.SettingsTabPathfinder",
-		"Accessways"
+		"Pathfinder"
+	],
+	[
+		"AutoTerrainDesignations.SettingsTabPlayer",
+		"Player"
 	],
 	[
 		"AutoTerrainDesignations.SettingsTabWorldSettings",
-		"World settings"
+		"This World"
 	],
 	[
 		"AutoTerrainDesignations.SettingsTerrainDesignationCostLabel",
@@ -1030,6 +1126,38 @@
 	[
 		"AutoTerrainDesignations.ShowUnownedVehicles",
 		"Show unlocked vehicle types you do not own so you can order them from this tower. Owned vehicles and this tower's queued orders are always shown."
+	],
+	[
+		"AutoTerrainDesignations.TowerMiningHeading",
+		"SCANNER LIMITS"
+	],
+	[
+		"AutoTerrainDesignations.TowerOverlayDefault",
+		"Default"
+	],
+	[
+		"AutoTerrainDesignations.TowerOverlayHeading",
+		"VISUALS"
+	],
+	[
+		"AutoTerrainDesignations.TowerOverlayNo",
+		"No"
+	],
+	[
+		"AutoTerrainDesignations.TowerOverlayTip",
+		"Default follows the world setting. Choices apply to hazards from this tower’s designations, including outside its area. A shared hazard stays visible if any contributing tower shows it."
+	],
+	[
+		"AutoTerrainDesignations.TowerOverlayYes",
+		"Yes"
+	],
+	[
+		"AutoTerrainDesignations.TowerSettingsButton",
+		"Tower settings"
+	],
+	[
+		"AutoTerrainDesignations.TowerVehiclesHeading",
+		"VEHICLE BEHAVIORS"
 	],
 	[
 		"AutoTerrainDesignations.ZoomToAccessActionTooltip",

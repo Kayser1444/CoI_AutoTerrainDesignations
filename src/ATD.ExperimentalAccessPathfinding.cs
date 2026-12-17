@@ -696,6 +696,7 @@ namespace AutoTerrainDesignations
             ReducedAccessDomainPlan? reducedDomain)
         {
             long capturePreambleStart = AtdDiagnostics.Timestamp();
+            bool global = reducedDomain?.IsGlobal == true;
             Stopwatch snapshotTimer = Stopwatch.StartNew();
 #if ATD_REPLAY_LAB
             AccessReplayMemoryProbe? memoryProbe =
@@ -911,6 +912,7 @@ namespace AutoTerrainDesignations
             var fixedProfiles =
                 new Dictionary<Tile2i, AccessHeightProfile>(fixedProfileCapacity);
             var designatedOrigins = new HashSet<Tile2i>();
+            var forestryOrigins = new HashSet<Tile2i>();
             var rayDesignationOrigins = new HashSet<Tile2i>();
             var rayDesignations =
                 new Dictionary<Tile2i, TerrainDesignation>(
@@ -938,10 +940,15 @@ namespace AutoTerrainDesignations
             Tile2i projectedDesignationMax =
                 TerrainDesignation.GetOrigin(physicalTerrainMax);
             long designationClassificationTicks = 0L;
+            var dumpingRules = new DumpingRulesSnapshot(s_accessDumpingManager, forAccess: true);
+            dumpingRules.CaptureCandidateTowers();
             captureStepStart = AtdDiagnostics.Timestamp();
             foreach (TerrainDesignation designation in capturedDesignations)
             {
                 Tile2i origin = designation.OriginTileCoord;
+                // Planting reserves the cell against construction and cleanup, but
+                // contributes no fixed terrain profile or projected slope.
+                bool forestry = designation.IsForestry;
                 if (origin.X >= fixedDesignationMin.X
                     && origin.X <= fixedDesignationMax.X
                     && origin.Y >= fixedDesignationMin.Y
@@ -950,9 +957,12 @@ namespace AutoTerrainDesignations
                         || reducedDomain.SearchOrigins.Contains(origin)))
                 {
                     designatedOrigins.Add(origin);
-                    fixedProfiles[origin] = ProfileFromDesignation(designation);
+                    if (forestry)
+                        forestryOrigins.Add(origin);
+                    else
+                        fixedProfiles[origin] = ProfileFromDesignation(designation);
                 }
-                if (origin.X >= rayDesignationMin.X
+                if (!forestry && origin.X >= rayDesignationMin.X
                     && origin.X <= rayDesignationMax.X
                     && origin.Y >= rayDesignationMin.Y
                     && origin.Y <= rayDesignationMax.Y
@@ -966,15 +976,16 @@ namespace AutoTerrainDesignations
                 // Projected rays have no artificial distance limit. Include every
                 // designation on the physical map so a remote but sufficiently deep
                 // cut cannot reach the search area without being represented.
-                if (origin.X >= projectedDesignationMin.X
+                if (!forestry && origin.X >= projectedDesignationMin.X
                     && origin.X <= projectedDesignationMax.X
                     && origin.Y >= projectedDesignationMin.Y
                     && origin.Y <= projectedDesignationMax.Y
-                    && (reducedDomain == null
+                    && (global || reducedDomain == null
                         || CoverageIntersectsDesignation(
                             reducedDomain.CaptureTiles, origin)))
                 {
                     projectedRayDesignations[origin] = designation;
+                    dumpingRules.Include(designation);
                 }
                 if (sliceControl != null
                     && phaseTimer.ElapsedMilliseconds
@@ -1121,10 +1132,12 @@ namespace AutoTerrainDesignations
                     firstOriginX, firstOriginY, boundsMax, 0);
             foreach (Tile2i origin in searchOrigins)
             {
-                    if (IsOriginInsideGeneratedArea(
-                            tower, origin, generatedAreaMarginTiles))
+                    if (!forestryOrigins.Contains(origin)
+                        && (global || IsOriginInsideGeneratedArea(
+                            tower, origin, generatedAreaMarginTiles)))
                     {
                         Tile2i center = origin + new RelTile2i(2, 2);
+                        dumpingRules.IncludeCandidate(center, tower);
                         terrainCenterHeight2[origin] = groundHeight2.TryGetValue(
                                 center, out int h2)
                             ? h2
@@ -1219,6 +1232,9 @@ namespace AutoTerrainDesignations
                 out bool dumpingSlopeUsedFallback,
                 out bool hasDumpingMaterial,
                 out string materialSlopeDiagnostic);
+            dumpingMaterialSlope = Math.Min(dumpingMaterialSlope, dumpingRules.RouteSlope);
+            if (dumpingRules.IncludesGlobal) materialSlopeDiagnostic += "+global";
+            if (dumpingRules.IncludesOverlap) materialSlopeDiagnostic += "+overlap";
             VehiclePathFindingParams pathParams =
                 GetExcavatorPathFindingParamsForTower(tower, out string pathParamsSource);
             int vehicleClearance = Math.Max(1, ExtractVehicleClearance(pathParams).Value);
@@ -1240,7 +1256,9 @@ namespace AutoTerrainDesignations
                     fallbackMiningSlope,
                     vehicleDisturbanceRadius,
                     projectedDesignationBuild,
-                    sliceControl);
+                    sliceControl,
+                    fillSlopesByOrigin: dumpingRules.Slopes,
+                    relevantCoverage: global ? reducedDomain!.CaptureTiles : null);
             while (projectedDesignationRoutine.MoveNext())
                 yield return projectedDesignationRoutine.Current;
             if (!CaptureStillValid())
@@ -1333,7 +1351,8 @@ namespace AutoTerrainDesignations
                     continue;
                 }
                 Tile2i alignedOrigin = new Tile2i(tile.X & -4, tile.Y & -4);
-                if (designatedOrigins.Contains(alignedOrigin))
+                // Forestry still goes through the normal vehicle pathability check.
+                if (fixedProfiles.ContainsKey(alignedOrigin))
                 {
                     groundExclusionReasons[tile] = $"DesignatedOrigin@({alignedOrigin.X},{alignedOrigin.Y})";
                     continue;
@@ -1438,6 +1457,7 @@ namespace AutoTerrainDesignations
                     terrainPathableWithoutProps.Contains,
                     capturedProps,
                     buildingFacts,
+                    global ? reducedDomain!.SearchOrigins : null,
                     out Dictionary<Tile2i, AccessPropCleanupInfo> propCleanupByTile,
                     out AccessPropCleanupSnapshotDiagnostics cleanupDiagnostics);
             long cleanupTicks =
@@ -1459,7 +1479,21 @@ namespace AutoTerrainDesignations
             long towerFloodTicks = 0L;
             long goalSelectionTicks;
             navigationStepStart = AtdDiagnostics.Timestamp();
-            if (groundGoalOverride != null && groundGoalOverride.Count > 0)
+            if (global)
+            {
+                var destination = tower.Area;
+                towerReachableGround = groundNodes.Where(tile => destination.ContainsTile(tile)
+                    && (!AccessAvoidOcean || !oceanTiles.Contains(tile))).ToHashSet();
+                if (towerReachableGround.Count == 0)
+                {
+                    output.FailureReason = "NoGlobalDestinationGround";
+                    yield break;
+                }
+                groundStart = towerReachableGround.First();
+                fullTowerGoalCount = towerReachableGround.Count;
+                goalSelectionTicks = AtdDiagnostics.ElapsedSince(navigationStepStart);
+            }
+            else if (groundGoalOverride != null && groundGoalOverride.Count > 0)
             {
                 towerReachableGround = groundGoalOverride
                     .Where(groundNodes.Contains)
@@ -1694,10 +1728,9 @@ namespace AutoTerrainDesignations
                 phaseTimer.Restart();
             }
 
-            // Reduced snapshots intentionally use Dijkstra. The existing A*
-            // potential is a dense enclosing-box array and would defeat sparse
-            // corridor memory accounting.
-            bool useAStar = policy.UseAStar && reducedDomain == null;
+            // Global corridors use sparse ground distances and per-height
+            // goal bounds. Never allocate their enclosing rectangle.
+            bool useAStar = policy.UseAStar && (reducedDomain == null || global);
             AccessV1GroundGoalDistance? prebuiltV1GroundGoalDistance = null;
             float[]? prebuiltAnyGoalDistance = null;
             if (sliceControl != null && useAStar)
@@ -1728,7 +1761,10 @@ namespace AutoTerrainDesignations
                     yield return null;
                 }
                 prebuiltV1GroundGoalDistance = groundGoalBuild.Result;
+            }
 
+            if (sliceControl != null && useAStar && !global)
+            {
                 Tile2i goalDistanceMin = boundsMin;
                 Tile2i goalDistanceMax = boundsMax;
                 foreach (Tile2i tile in groundNodes)
@@ -2000,7 +2036,8 @@ namespace AutoTerrainDesignations
                 prebuiltV2GroundGraph: prebuiltV2GroundGraph,
                 prebuiltV2FixedNavigationGraph:
                     prebuiltV2FixedNavigationGraph,
-                captureCoverage: reducedDomain?.CaptureTiles);
+                captureCoverage: reducedDomain?.CaptureTiles,
+                globalOrigins: global ? reducedDomain!.SearchOrigins : null);
             snapshotTimer.Stop();
             output.Snapshot = snapshot;
 #if ATD_REPLAY_LAB
@@ -2233,6 +2270,7 @@ namespace AutoTerrainDesignations
             Func<Tile2i, bool> isTerrainPathableWithoutBlockers,
             IReadOnlyList<AccessCapturedProp> capturedProps,
             AccessCapturedBuildingFacts buildingFacts,
+            AccessTileCoverage? globalOrigins,
             out Dictionary<Tile2i, AccessPropCleanupInfo> cleanupByTile,
             out AccessPropCleanupSnapshotDiagnostics diagnostics)
         {
@@ -2258,7 +2296,7 @@ namespace AutoTerrainDesignations
                         .Select(occupiedTile => TerrainDesignation.GetOrigin(occupiedTile))
                         .Distinct()
                         .Where(candidate => IsDenseDebrisCleanupOriginStaticallyFree(
-                            tower, candidate, designatedOrigins, buildingFacts))
+                            tower, candidate, designatedOrigins, buildingFacts, globalOrigins))
                         .OrderBy(item => item.X)
                         .ThenBy(item => item.Y)
                         .ToArray()
@@ -2301,11 +2339,12 @@ namespace AutoTerrainDesignations
                             origin, out AccessPropBlockerKind originBlocker))
                     {
                         originBlocker = GetCleanupOriginBlockerKind(
-                            tower, origin, designatedOrigins);
+                            tower, origin, designatedOrigins, globalOrigins);
                         blockerByOrigin[origin] = originBlocker;
                     }
                     AccessPropBlockerKind blocker = GetCleanupBlockerKind(
                         tower,
+                        globalOrigins,
                         originBlocker,
                         tile,
                         groundHeight2,
@@ -2363,10 +2402,11 @@ namespace AutoTerrainDesignations
             IAreaManagingTower tower,
             Tile2i origin,
             ISet<Tile2i> designatedOrigins,
-            AccessCapturedBuildingFacts buildingFacts)
+            AccessCapturedBuildingFacts buildingFacts,
+            AccessTileCoverage? globalOrigins)
         {
-            if (!IsOriginInsideTower(tower, origin)
-                || !IsDesignatableTileFullyInsideArea(tower.Area, origin)
+            if (!(globalOrigins?.Contains(origin) ?? (IsOriginInsideTower(tower, origin)
+                    && IsDesignatableTileFullyInsideArea(tower.Area, origin)))
                 || designatedOrigins.Contains(origin)
                 || buildingFacts.DoesOriginOverlap(origin))
                 return false;
@@ -2500,9 +2540,10 @@ namespace AutoTerrainDesignations
         private static AccessPropBlockerKind GetCleanupOriginBlockerKind(
             IAreaManagingTower tower,
             Tile2i origin,
-            ISet<Tile2i> designatedOrigins)
+            ISet<Tile2i> designatedOrigins,
+            AccessTileCoverage? globalOrigins)
         {
-            if (!IsOriginInsideTower(tower, origin))
+            if (!(globalOrigins?.Contains(origin) ?? IsOriginInsideTower(tower, origin)))
                 return AccessPropBlockerKind.OutOfArea;
             return designatedOrigins.Contains(origin)
                 ? AccessPropBlockerKind.ActiveTerrainDesignation
@@ -2511,6 +2552,7 @@ namespace AutoTerrainDesignations
 
         private static AccessPropBlockerKind GetCleanupBlockerKind(
             IAreaManagingTower tower,
+            AccessTileCoverage? globalOrigins,
             AccessPropBlockerKind originBlocker,
             Tile2i tile,
             IReadOnlyDictionary<Tile2i, int> groundHeight2,
@@ -2520,7 +2562,7 @@ namespace AutoTerrainDesignations
             Func<Tile2i, bool> isTerrainPathableWithoutBlockers)
         {
             if (originBlocker == AccessPropBlockerKind.OutOfArea
-                || !tower.Area.ContainsTile(tile))
+                || (globalOrigins == null && !tower.Area.ContainsTile(tile)))
                 return AccessPropBlockerKind.OutOfArea;
             if (originBlocker == AccessPropBlockerKind.ActiveTerrainDesignation)
                 return AccessPropBlockerKind.ActiveTerrainDesignation;
@@ -2852,7 +2894,7 @@ namespace AutoTerrainDesignations
                         {
                             var first = review.FirstOffer;
                             LogExperimentalAccessDebug(FormattableString.Invariant(
-                                $"[ATD Access Hybrid] job={jobId} request={request.RequestId} width={request.RequiredWidth} budgetSeconds={request.Snapshot.Policy.SearchTimeoutSeconds} firstSource={first?.Source ?? "none"} firstMs={first?.ReadyMs:0.##} firstCost={first?.Cost:0.##}"));
+                                $"[ATD Access Hybrid] job={jobId} request={request.RequestId} width={request.RequiredWidth} budgetSeconds={request.Snapshot.Policy.SearchTimeoutSeconds} firstSource={first?.Source ?? "none"} firstMs={first?.ReadyMs:0.##} firstCost={first?.Cost:0.##} {review.LocalSummary}"));
                         }
                         if (cancelled)
                         {
@@ -2908,7 +2950,7 @@ namespace AutoTerrainDesignations
                         && progress != null)
                     {
                         sliceControl?.ReportWorkerProgress(
-                            progress.Phase,
+                            review == null ? progress.Phase : AccessStageTitle(review.Stage),
                             progress.VisitedNodes,
                             progress.PendingNodes,
                             progress.ProcessingMilliseconds);
@@ -3420,7 +3462,7 @@ namespace AutoTerrainDesignations
                 double ticksToMs = 1000d / Stopwatch.Frequency;
                 string diagnostics =
                 $"expansions=[G:{diag.GroundExpansions},V:{diag.OriginExpansions}] " +
-                $"ground=[checks:{diag.GroundSuccessorChecks},relax:{diag.GroundRelaxations},cleanupChecks:{diag.CleanupGroundSuccessorChecks},cleanupRelax:{diag.CleanupGroundRelaxations},suffix:{diag.V1GroundSuffixSuccesses}/{diag.V1GroundSuffixAttempts},suffixFallback:{diag.V1GroundSuffixFallbacks},suffixSteps:{diag.V1GroundSuffixSteps}] " +
+                $"ground=[checks:{diag.GroundSuccessorChecks},relax:{diag.GroundRelaxations},cleanupChecks:{diag.CleanupGroundSuccessorChecks},cleanupRelax:{diag.CleanupGroundRelaxations},suffix:{diag.V1GroundSuffixSuccesses}/{diag.V1GroundSuffixAttempts},suffixFallback:{diag.V1GroundSuffixFallbacks},suffixSteps:{diag.V1GroundSuffixSteps},blockedFinishes:{diag.V1BlockedGroundFinishes},repairs:{diag.V1GroundRepairSuccesses}/{diag.V1GroundRepairAttempts}] " +
                 $"generated=[neighbors:{diag.OriginNeighborChecks},modes:{diag.GeneratedModeAttempts},g2vOrigins:{diag.GroundToGeneratedOriginChecks},g2vProfiles:{diag.GroundToGeneratedProfileAttempts},g2vNoHandoff:{diag.GroundToGeneratedHandoffFailures},g2vDirectLevel:{diag.V1GroundToVDirectLevelingAccepts},relax:{diag.GeneratedRelaxations}] " +
                 $"profile=[checks:{diag.GeneratedProfileFeasibleChecks},fail:{diag.GeneratedProfileFeasibleFailures},historyFail:{diag.GeneratedPathHistoryFailures}] " +
                 $"hull=[checks:{diag.HeightEnvelopeChecks},above:{diag.HeightEnvelopeAboveRejections},below:{diag.HeightEnvelopeBelowRejections},missing:{diag.HeightEnvelopeMissingSamples}] " +
@@ -3947,9 +3989,6 @@ namespace AutoTerrainDesignations.Access
                     last.Origin, lastPredecessor,
                     out _, out _, out _, out _, out int handoffEdge))
                 return Array.Empty<AccessGroundHandoff>();
-            int[] handoffSigns = GetEdgeHeightSigns(
-                last.Origin, last.Profile, handoffEdge,
-                terrainHeights, collectDeltas: false, out _);
             bool useCornerSeamRule = vehicleClearance > 0;
             AccessHandoffOperation operation;
             uint fulfilledBitmap = 0;
@@ -3970,7 +4009,8 @@ namespace AutoTerrainDesignations.Access
                     out operation, out fulfilledBitmap);
             else
                 selected = TrySelectHandoffOperationFromEdge(
-                    handoffSigns, out operation);
+                    GetEdgeHeightSigns(last.Origin, last.Profile, handoffEdge,
+                        terrainHeights, collectDeltas: false, out _), out operation);
             if (!selected
                 || (operation != AccessHandoffOperation.Mining
                     && operation != AccessHandoffOperation.Dumping
@@ -4473,15 +4513,14 @@ namespace AutoTerrainDesignations.Access
 
             diagnostic = string.Empty;
 
-            int[] handoffSigns = GetEdgeHeightSigns(
-                origin, profile, handoffEdge, terrainHeights,
-                false, out _);
-
             if (vehicleClearance > 0)
                 return TrySelectCornerSeamHandoff(
                     origin, profile, handoffEdge, terrainHeights,
                     out operation, out fulfilledBitmap);
 
+            int[] handoffSigns = GetEdgeHeightSigns(
+                origin, profile, handoffEdge, terrainHeights,
+                false, out _);
             if (handoffSigns.All(sign => sign == 0)
                 && IsProfileExactTerrain(origin, profile, terrainHeights))
             {
@@ -5578,6 +5617,7 @@ namespace AutoTerrainDesignations
                 }
                 else if (!TrySelectDenseDebrisCleanupOrigin(
                         tower,
+                        snapshot.GlobalOrigins,
                         pair.Value,
                         plannedTerrainWorkOrigins,
                         placedCleanupOrigins,
@@ -5670,6 +5710,7 @@ namespace AutoTerrainDesignations
 
         private static bool TrySelectDenseDebrisCleanupOrigin(
             IAreaManagingTower tower,
+            AccessTileCoverage? globalOrigins,
             IEnumerable<Tile2i> approvedOrigins,
             ISet<Tile2i> plannedTerrainWorkOrigins,
             ISet<Tile2i> placedCleanupOrigins,
@@ -5686,8 +5727,8 @@ namespace AutoTerrainDesignations
                 .ThenBy(item => item.X)
                 .ThenBy(item => item.Y))
             {
-                if (!IsOriginInsideTower(tower, candidate)
-                    || !IsDesignatableTileFullyInsideArea(tower.Area, candidate)
+                if (!(globalOrigins?.Contains(candidate) ?? (IsOriginInsideTower(tower, candidate)
+                        && IsDesignatableTileFullyInsideArea(tower.Area, candidate)))
                     || DoesOriginOverlapBuilding(candidate))
                     continue;
                 if (placedCleanupOrigins.Contains(candidate))
@@ -6192,7 +6233,8 @@ namespace AutoTerrainDesignations
             IReadOnlyDictionary<Tile2i, float>? fillSlopesByOrigin = null,
             bool worldHazards = false,
             DisturbanceTiming? timing = null,
-            ProjectionPass? projectionPass = null)
+            ProjectionPass? projectionPass = null,
+            AccessTileCoverage? relevantCoverage = null)
         {
             if (timing != null)
             {
@@ -6276,8 +6318,7 @@ namespace AutoTerrainDesignations
             {
                 Tile2i origin = pair.Key;
                 TerrainDesignation designation = pair.Value;
-                // Access searches supply one servicing tower's slope. A world
-                // projection can cover different permissions at each origin.
+                // Existing work can have different permissions at every origin.
                 float originFillSlope = fillSlopesByOrigin != null
                     && fillSlopesByOrigin.TryGetValue(origin, out float localSlope)
                     ? localSlope : dumpingMaterialSlope;
@@ -6969,7 +7010,8 @@ namespace AutoTerrainDesignations
                             if (blocked.X >= relevantTerrainMin.X
                                 && blocked.X <= relevantTerrainMax.X
                                 && blocked.Y >= relevantTerrainMin.Y
-                                && blocked.Y <= relevantTerrainMax.Y)
+                                && blocked.Y <= relevantTerrainMax.Y
+                                && (relevantCoverage == null || relevantCoverage.Contains(blocked)))
                             {
                                 if (!isSafetyOnly)
                                     result.AddHeight(

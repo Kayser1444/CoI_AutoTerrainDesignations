@@ -1006,6 +1006,15 @@ namespace AutoTerrainDesignations.Access.V2
                 failure = "Captured terrain-only tree center must remain valid G";
                 return false;
             }
+            var rayOnly = AccessV2History.Empty.ApplyValidated(
+                Array.Empty<AccessV2OriginProfile>(),
+                new[] { new AccessRayHeightConstraint(treeCenter, AccessSideRayOperation.Fill, 2f, treeOrigin) },
+                Array.Empty<string>());
+            if (treeSnapshot.IsProjectedV2CenterPathable(treeCenter, rayOnly))
+            {
+                failure = "A projected ray must invalidate captured clearance even without a generated profile";
+                return false;
+            }
             if (!AccessHeightProfile.TryForMode(
                     AccessSearchMode.XPositive, 1,
                     out AccessHeightProfile generatedRamp))
@@ -3197,6 +3206,21 @@ namespace AutoTerrainDesignations.Access.V2
                 failure = "V2 ray overlay must reject tiles outside the accumulated ray bounds without scanning or caching ancestry";
                 return false;
             }
+            var distantRay = new Tile2i(190, 190);
+            var extendedHistory = collapsedRayHistory.ApplyValidated(
+                Array.Empty<AccessV2OriginProfile>(),
+                new[] { new AccessRayHeightConstraint(
+                    distantRay, AccessSideRayOperation.Fill, 2f, olderRayOwner) },
+                Array.Empty<string>());
+            var prefixChecks = new AccessSearchDiagnostics();
+            if (!extendedHistory.HasRayAt(distantRay, AccessSideRayOperation.Fill, diagnostics: prefixChecks)
+                || prefixChecks.V2RayOverlayParentSteps != 0
+                || !extendedHistory.HasRayAt(collapsedRayTile, AccessSideRayOperation.Cut, diagnostics: prefixChecks)
+                || prefixChecks.V2RayOverlayParentSteps == 0)
+            {
+                failure = "V2 ray lookup must skip prefixes outside their bounds and retain earlier rays inside them";
+                return false;
+            }
             Tile2i safetyTile = new Tile2i(22, 22);
             var eastScopeTransition = new AccessV2Transition(
                 AccessV2TransitionKind.SourceLaunch,
@@ -3496,6 +3520,30 @@ namespace AutoTerrainDesignations.Access.V2
                 failure = "V2 leveling bridge must bypass post-work center classification and BFS"
                     + $": candidate={(leveled == null ? "none" : leveled.ToString())}"
                     + $" checks={levelingCenterChecks}";
+                return false;
+            }
+            // Cluster 2 offered both an outside corner and a clear interior
+            // bridge. A five-tile vehicle at the corner straddles the fill.
+            var wideBridge = AccessV2Handoffs.Evaluate(
+                new[] { first }, AccessV2History.Empty, graph, LevelingSingle, Span,
+                postWorkCenterValidator: (origin, op, center, history, clearing) => true,
+                vehicleWidth: 5).FirstOrDefault(candidate =>
+                    candidate.ExitDirection == new Tile2i(4, 0));
+            if (wideBridge == null || wideBridge.EscapeCenters.Any(center =>
+                    center.Y - 2 < corridorMinY || center.Y + 2 >= corridorMinY + 8))
+            {
+                failure = "V2 leveling bridge placed the vehicle outside the paired ramp despite a clear interior crossing";
+                return false;
+            }
+            var alternateBridge = AccessV2Handoffs.Evaluate(
+                new[] { first }, AccessV2History.Empty, graph, LevelingSingle, Span,
+                postWorkCenterValidator: (origin, op, center, history, clearing) => true,
+                groundEntryValidator: (center, clearing, history) => center == levelingEntry,
+                vehicleWidth: 5);
+            if (!alternateBridge.Any(candidate => candidate.ExitDirection == new Tile2i(4, 0)
+                    && candidate.GroundEntryCenters.Contains(levelingEntry)))
+            {
+                failure = "V2 leveling must try another contact when the center cannot reach ground";
                 return false;
             }
             IReadOnlyList<AccessV2HandoffCandidate> delayedLevelingBridge =

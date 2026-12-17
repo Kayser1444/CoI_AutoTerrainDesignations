@@ -42,12 +42,14 @@ public static partial class AutoDepthDesignation
         public readonly int? Height = height;
     }
 
-    private readonly struct FarmlandPlan(FarmlandIntent intent, FarmlandWork? work, string status, bool ready = false)
+    private readonly struct FarmlandPlan(FarmlandIntent intent, FarmlandWork? work, string status, bool ready = false,
+        bool canDeferLeveling = false)
     {
         public readonly FarmlandIntent Intent = intent;
         public readonly FarmlandWork? Work = work;
         public readonly string Status = status;
         public readonly bool Ready = ready;
+        public readonly bool CanDeferLeveling = canDeferLeveling;
     }
 
     private sealed class FarmlandCohort
@@ -410,6 +412,7 @@ public static partial class AutoDepthDesignation
         var coverage = cells.ToDictionary(cell => cell.Origin,
             cell => towers.Where(tower => CoversFarmlandOrigin(tower, cell.Origin)).ToArray());
         var towerCohorts = GroupFarmlandByCoverage(coverage);
+        var rampPlots = FindFarmlandWithPreparationAccess();
         var status = new StringBuilder();
         var ready = new Dictionary<Tile2i, int>();
         foreach (FarmlandIntent cell in cells)
@@ -434,7 +437,9 @@ public static partial class AutoDepthDesignation
                     ? new FarmlandPlan(cell, null, "Blocked by a building")
                     : live.HasValue && !s_farmlandWork.ContainsKey(cell.Origin)
                         ? new FarmlandPlan(cell, null, "Blocked by existing vanilla work")
-                        : PlanFarmlandCell(cell, s_desigManager);
+                        : PlanFarmlandCell(cell, s_desigManager,
+                            rampPlots?.Contains(cell.Origin) == true && role == FarmlandWork.Prepare
+                            && live.HasValue && live.Value.IsMiningNotFulfilled);
             cohort.Plans.Add(plan);
             if (plan.Ready)
                 ready.Add(cell.Origin, cell.Height);
@@ -470,10 +475,23 @@ public static partial class AutoDepthDesignation
         Dictionary<MineTower, (bool IsFilling, List<FarmingOriginSession> Origins)> accessWork, StringBuilder status)
     {
         var plans = cohort.Plans;
+        bool needsTopsoil = plans.Any(plan => plan.Work == FarmlandWork.Fill);
+        // A delivery can leave a high spot while the excavator is still on
+        // the lower floor. Withdrawing all other deliveries then strands it.
+        // Finish the active fill pass before trimming the raised topsoil.
+        if (needsTopsoil && plans.Any(plan => s_farmlandWork.TryGetValue(plan.Intent.Origin, out var work)
+            && work == FarmlandWork.Fill))
+        {
+            for (int i = 0; i < plans.Count; i++)
+            {
+                var plan = plans[i];
+                if (plan.CanDeferLeveling)
+                    plans[i] = new FarmlandPlan(plan.Intent, null, "Waiting for final leveling");
+            }
+        }
         bool excavate = plans.Any(plan => plan.Work is FarmlandWork.Level or FarmlandWork.Prepare);
         bool roughFill = plans.Any(plan => plan.Work == FarmlandWork.RoughFill);
         bool prepare = excavate || roughFill;
-        bool needsTopsoil = plans.Any(plan => plan.Work == FarmlandWork.Fill);
         var cohortShoulders = shoulders.Where(pair => pair.Value == cohort).Select(pair => pair.Key).ToArray();
         bool needsShoulders = cohortShoulders.Length > 0;
         bool clearingVehicles = false;
@@ -487,6 +505,15 @@ public static partial class AutoDepthDesignation
             }
         }
         bool soilAllowed = !prepare && !clearingVehicles && GetFarmableDumpProducts().Count > 0;
+        // The last ramp segment can occupy the only rim cell at the new
+        // grade. Release preparation access before collecting the rim so
+        // the first truck can target the entrance on this very pass.
+        if (soilAllowed && !needsShoulders && needsTopsoil)
+        {
+            foreach (var tower in cohort.Towers)
+                if (s_farmlandAccessSessions.TryGetValue(tower.Id, out var access) && !access.IsFilling)
+                    StopFarmlandAccess(tower.Id, "FarmlandAccessPhaseChanged");
+        }
         var rims = soilAllowed && !needsShoulders
             ? UpdateFarmlandRim(cohort, towers, towerCohorts, retainedRim, allowNewWork: needsTopsoil)
             : Array.Empty<Tile2i>();
@@ -548,10 +575,16 @@ public static partial class AutoDepthDesignation
         }
     }
 
-    private static FarmlandPlan PlanFarmlandCell(FarmlandIntent cell, TerrainDesignationsManager manager)
+    private static FarmlandPlan PlanFarmlandCell(FarmlandIntent cell, TerrainDesignationsManager manager, bool finishRampCut)
     {
         var analysis = AnalyzeFarmingDesignation(cell.Origin, cell.Height, manager.TerrainManager);
         int baseHeight = cell.Height - 1;
+        // Removing the last rock can leave ridges of farmable soil across the
+        // ramp entrance. Finish the cut we started, including shared vertices,
+        // before withdrawing it in favour of a deferred topsoil delivery.
+        if (finishRampCut && analysis.State == FarmingAnalysisState.ReadyForFilling)
+            return new FarmlandPlan(cell, FarmlandWork.Prepare, "Preparing");
+
         if (analysis.State == FarmingAnalysisState.NeedsPreparation
             && analysis.MinSurfaceHeight < baseHeight - FARMING_HEIGHT_EPSILON
             && ((s_farmlandWork.TryGetValue(cell.Origin, out var work) && work == FarmlandWork.RoughFill)
@@ -564,7 +597,9 @@ public static partial class AutoDepthDesignation
             FarmingAnalysisState.Done or FarmingAnalysisState.ReadyForFilling
                 => new FarmlandPlan(cell, FarmlandWork.Fill, "Filling"),
             FarmingAnalysisState.NeedsLeveling when analysis.MaxSurfaceHeight > cell.Height + FARMING_HEIGHT_EPSILON
-                => new FarmlandPlan(cell, FarmlandWork.Level, "Leveling"),
+                => new FarmlandPlan(cell, FarmlandWork.Level, "Leveling",
+                    canDeferLeveling: analysis.MinFarmableThicknessInBand >= MIN_FARMABLE_THICKNESS
+                        && IsFarmlandDumpingFulfilled(cell.Origin, cell.Height, manager)),
             _ => new FarmlandPlan(cell, FarmlandWork.Prepare, "Preparing"),
         };
     }

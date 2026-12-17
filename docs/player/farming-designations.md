@@ -20,7 +20,7 @@ During filling, the covering tower temporarily uses farmable materials and resto
 ### Idle vehicle behavior
 
 The **Mining designations** panel has separate **Idle excavator behavior** and **Idle truck behavior** dropdowns.
-Excavators can park at the tower, stay put, or use **Soft release**. Soft release works best when **Free excavation** is enabled under **World settings > Additional features**.
+Excavators can park at the tower, stay put, or use **Soft release**. Soft release works best when **Free excavation** is enabled under **This World → Additional features**.
 
 When enabled, the selected vehicle class is automatically unassigned while none of the tower's managed mining or leveling designations have pending excavation work, while the tower is paused, or while the tower has no unpaused assigned excavator. The last condition also covers towers where every assigned excavator is paused.
 
@@ -30,17 +30,13 @@ When enabled, the selected vehicle class is automatically unassigned while none 
 - **Park at tower** sends idle trucks back to their tower. **Stay put** keeps them assigned where they are.
 - **Help dumping** is the default. When excavation work is clear, trucks stay assigned and take eligible dumping jobs within their tower's area. If none can take their remaining cargo, they look for another eligible destination, unload there, and wait for work. If excavation work returns, they finish their current trip before taking another excavation job.
 - **Soft release** temporarily unassigns idle trucks so they can work anywhere and recalls them when excavation work returns.
-- The global default is controlled by **truckIdlePolicy** in `ATDsettings.json`. Values are `0` for Park at tower, `1` for Stay put, `2` for Soft release, and `3` for Help dumping.
+- Set the truck idle policy for this world on **This World**. Choose the policy for future worlds on **Defaults**.
 
-### `farmingPanelCollapsed` (ATDsettings.json)
+### Farmland preparation panel
 
-Controls the default collapsed state of the **Farmland preparation** panel in the mine tower inspector.
-
-Default: `true` (collapsed)
-
-Set this to `false` if you prefer the panel to start expanded whenever you open a mine tower inspector.
-
-Can also be changed at runtime — see console commands below.
+The panel starts collapsed. Turn off **Player → Farming panel collapsed** to
+start it expanded. ATD saves this preference locally. A tower’s saved panel
+state takes precedence.
 
 ## Console commands
 
@@ -48,7 +44,7 @@ Open the in-game developer console (default: **F8** or **~**) to run these.
 
 | Command | What it does |
 |---|---|
-| `atd_set_farming_panel_collapsed true\|false` | Sets whether the **Farmland preparation** panel starts collapsed by default. Change is saved to `ATDsettings.json`. |
+| `atd_set_farming_panel_collapsed true\|false` | Sets whether the **Farmland preparation** panel starts collapsed by default. Run `atd_save_settings` to keep the change. |
 | `atd_farming_analyze_origin x y` | Prints the read-only farming analysis for the designation at tile (x, y). Coordinates snap to the 4×4 designation origin. Useful for checking why a tile is `Blocked` or `NeedsPreparation`. |
 | `atd_farming_dump_all` | Prints full session state and terrain analysis for every mine tower. Useful for a broad overview of what all towers are doing. |
 

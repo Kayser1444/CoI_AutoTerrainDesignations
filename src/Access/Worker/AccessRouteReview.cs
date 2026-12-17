@@ -4,6 +4,8 @@ using Mafi;
 
 namespace AutoTerrainDesignations.Access.Worker
 {
+    internal enum AccessSearchStage { Guided, Wider, Local, FullAStar, FullDijkstra }
+
     /// <summary>
     /// One review per worker job. Only the immutable outcome crosses threads.
     /// The game thread owns display and selection, so a cheaper publication
@@ -12,12 +14,20 @@ namespace AutoTerrainDesignations.Access.Worker
     internal sealed class AccessRouteReview
     {
         private AccessSearchExecutionOutcome? m_latest;
+        // The active pass can change without replacing the displayed route.
+        internal volatile AccessSearchStage Stage;
         internal AccessSearchExecutionOutcome? Displayed { get; private set; }
         internal AccessSearchExecutionOutcome? Accepted { get; private set; }
 
         // Written by the worker and inspected only after the game thread
         // consumes its terminal. ProcessingTime covers just the winning pass.
         internal (string Source, double ReadyMs, float Cost)? FirstOffer { get; private set; }
+        internal string? LocalSummary { get; private set; }
+
+        internal void RecordDiagnostics(string text, int visited)
+        {
+            if (Stage == AccessSearchStage.Local) LocalSummary = text;
+        }
 
         internal void Publish(AccessSearchExecutionOutcome outcome, string source, double readyMs)
         {

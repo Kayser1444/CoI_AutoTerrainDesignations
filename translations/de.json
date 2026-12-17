@@ -105,7 +105,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigCreateTip",
-    "Scannt den Bereich dieses Turms und platziert Bergbaugebiete."
+    "Suche nach Abbauarbeiten oder plane Zufahrten. Bei aktiver globaler Wegsuche kann der Filter „Keine“ Zufahrten außerhalb des Turmbereichs anlegen."
   ],
   [
     "AutoTerrainDesignations.DesigDebrisTip",
@@ -281,11 +281,43 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Gemischtes Abbaumaterial sucht nach nutzbaren Produkten, auch wenn bereits Gebiete ausgewiesen sind. Keine plant nur Zufahrten zu bestehenden Arbeiten oder zu einem geplanten Bergbauturm. Wähle ein einzelnes Produkt, um gezielt danach zu suchen."
+    "„Gemischtes Abbaumaterial“ sucht auch in bereits ausgewiesenen Gebieten nach nutzbaren Produkten. „Keine“ plant Zufahrten zu bestehenden Arbeiten oder einem geplanten Bergbauturm. Bei aktiver globaler Wegsuche kann auch ein entferntes, leeres Gebiet als Ziel dienen. Wähle ein einzelnes Produkt, um gezielt danach zu suchen."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",
     "Automatische Geländemarkierungen"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabPlayer",
+    "Spieler"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFactoryReset",
+    "Auf Werkseinstellung zurücksetzen"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsResetGroup",
+    "Diesen Tab zurücksetzen"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsConfirmReset",
+    "Zurücksetzen bestätigen"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCancelReset",
+    "Abbrechen"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFutureWorlds",
+    "Standardwerte für neue Welten"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCurrentWorld",
+    "Regeln und Turmvorgaben für diese Welt"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveColors",
+    "Farben speichern"
   ],
   [
     "AutoTerrainDesignations.SettingsTabDefaults",
@@ -293,7 +325,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabWorldSettings",
-    "Welteinstellungen"
+    "Diese Welt"
   ],
   [
     "AutoTerrainDesignations.SettingsTabOreQuality",
@@ -352,16 +384,16 @@
     "Ausbreitung von Schüttgut anzeigen"
   ],
   [
-    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
-    "Bei sichtbaren Geländemarkierungen zeigen braun-gelbe Streifen, wohin sich Material beim Aufschütten oder Einebnen ausbreiten kann. Aktiviere beide Ebenen, um Konflikte in Rot und Gelb zu sehen."
-  ],
-  [
     "AutoTerrainDesignations.SettingsHazardFenceLabel",
     "Gefahrenzaun anzeigen"
   ],
   [
     "AutoTerrainDesignations.SettingsHazardFenceTooltip",
     "Markiert Bereiche, in denen der Boden abrutschen oder sich Schüttgut ausbreiten kann, mit Pfosten und Absperrband. Der Zaun bleibt sichtbar, wenn Geländemarkierungen ausgeblendet sind."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Bei sichtbaren Geländemarkierungen zeigen braun-gelbe Streifen, wohin sich Material beim Aufschütten oder Einebnen ausbreiten kann. Aktiviere beide Ebenen, um Konflikte in Rot und Gelb zu sehen."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -397,11 +429,43 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHybridAccessTooltip",
-    "Zeigt beim Befehl Gebiete erstellen schmale und breite Zufahrten in der Vorschau an, auch bei AUTO. Bestätige eine Route vorzeitig oder brich ab, während ATD sie verbessert. Nach Ende der Suche wird die beste Route automatisch angewendet. Erfordert Worker-Thread verwenden in den Welteinstellungen. Die automatische Ackerlandvorbereitung läuft wie gewohnt."
+    "Zeigt beim Befehl Gebiete erstellen schmale und breite Zufahrten in der Vorschau an, auch bei AUTO. Bestätige eine Route vorzeitig oder brich ab, während ATD sie verbessert. Nach Ende der Suche wird die beste Route automatisch angewendet. Aktiviere dazu „Worker-Thread verwenden“ unter „Diese Welt“. Die automatische Ackerlandvorbereitung läuft wie gewohnt."
   ],
   [
-    "AutoTerrainDesignations.HybridAccessRefining",
-    "Route wird verbessert · Automatische Bestätigung nach Abschluss"
+    "AutoTerrainDesignations.SettingsGlobalPathfinderLabel",
+    "Globale Wegsuche (experimentell)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsGlobalPathfinderTooltip",
+    "Markiere in einiger Entfernung vom Bergbauturm ein Gebiet ohne Geländearbeiten oder geplante Türme. Wähle den Scanfilter „Keine“ und klicke auf „Gebiete erstellen“. Fahrzeuge können befahrbare Baumpflanzflächen durchqueren. ATD kann Geländearbeiten außerhalb des Turmbereichs anlegen."
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessLegend",
+    "Gold · Grobe Route     Violett · Suchgrenze für Geländearbeiten"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStage",
+    "{0} · Wird nach Abschluss automatisch bestätigt"
+  ],
+  [
+    "AutoTerrainDesignations.AccessGuidedSearch",
+    "Geführte Suche"
+  ],
+  [
+    "AutoTerrainDesignations.AccessWiderSearch",
+    "Erweiterte geführte Suche"
+  ],
+  [
+    "AutoTerrainDesignations.AccessLocalRefinement",
+    "Lokale Optimierung"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullAStar",
+    "Vollständige Suche (A*)"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullDijkstra",
+    "Vollständige Suche (Dijkstra)"
   ],
   [
     "AutoTerrainDesignations.HybridAccessStats",
@@ -525,7 +589,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabPathfinder",
-    "Zufahrtswege"
+    "Wegsuche"
   ],
   [
     "AutoTerrainDesignations.SettingsPathfinderCostsHeading",
@@ -757,35 +821,23 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Als globalen Standard speichern"
+    "Für neue Welten verwenden"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
-    "Speichert diese Einstellungen in ATDsettings.json. Sie werden als Standardwerte für alle neuen Spiele verwendet."
+    "Übernimm die Regeln und Turmvorgaben dieser Welt für neue Welten. „Freies Ausheben“ gilt nur für diese Welt."
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Globalen Standard wiederherstellen"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Die zuletzt gespeicherten globalen Einstellungen auf dieses Spiel anwenden."
+    "Vorgaben für neue Welten wiederherstellen"
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
-    "In ATDsettings.json gespeichert."
+    "Einstellungen gespeichert."
   ],
   [
     "AutoTerrainDesignations.SettingsSaveFailed",
-    "Speichern fehlgeschlagen; prüfe das Log."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreFailed",
-    "Wiederherstellung fehlgeschlagen. Siehe Protokoll."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Globaler Standard wiederhergestellt."
+    "Speichern fehlgeschlagen. Prüfe das Protokoll."
   ],
   [
     "AutoTerrainDesignations.OreSlides",
@@ -852,6 +904,14 @@
     "Abbaupriorität des Turms auf {0} setzen."
   ],
   [
+    "AutoTerrainDesignations.OreSorterMove",
+    "Verschieben"
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterCopy",
+    "Kopieren"
+  ],
+  [
     "AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
     "Nur die zugewiesenen Lkw (und Lkw, die teilnehmenden Minentürmen zugewiesen sind) dürfen hier Fracht aufnehmen oder abliefern."
   ],
@@ -884,6 +944,18 @@
     "Fertiges Ackerland"
   ],
   [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "Die Hoffläche überschneidet sich mit einem Gebäude oder einem inkompatiblen Ackerbaugebiet oder überschreitet das Ackerlandlimit."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "Auf dem vorgesehenen Hofgelände steht jetzt ein Gebäude."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "Das Spiel hat die Platzierung nicht bestätigt."
+  ],
+  [
     "AutoTerrainDesignations.FarmlandPlacementFailed",
     "Platzierung des Bauernhofs abgebrochen"
   ],
@@ -893,7 +965,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
-    "Lege fest, wo zugewiesene Bagger auf Arbeit warten. Sanfte Freigabe funktioniert am besten, wenn Freies Ausheben in den Welteinstellungen aktiviert ist."
+    "Lege fest, wo zugewiesene Bagger auf Arbeit warten. Sanfte Freigabe funktioniert am besten, wenn Freies Ausheben unter „Diese Welt“ aktiviert ist."
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleParkTip",
@@ -905,7 +977,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
-    "Hebt die Zuweisung von Baggern vorübergehend auf, wenn der Turm keine Aushubarbeiten hat oder pausiert ist. Sobald wieder Arbeit ansteht, werden sie erneut zugewiesen. Aktiviere Freies Ausheben in den Welteinstellungen, damit diese Bagger außerhalb von Turmbereichen arbeiten können."
+    "Hebt die Zuweisung von Baggern vorübergehend auf, wenn der Turm keine Aushubarbeiten hat oder pausiert ist. Sobald wieder Arbeit ansteht, werden sie erneut zugewiesen. Aktiviere Freies Ausheben unter „Diese Welt“, damit diese Bagger außerhalb von Turmbereichen arbeiten können."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -1048,23 +1120,19 @@
     "Umschalt-Alt-Klick, um ein neues {0} für {2} bei {1} zu bestellen"
   ],
   [
-    "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "Die Hoffläche überschneidet sich mit einem Gebäude oder einem inkompatiblen Ackerbaugebiet oder überschreitet das Ackerlandlimit."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandSiteOccupied",
-    "Auf dem vorgesehenen Hofgelände steht jetzt ein Gebäude."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
-    "Das Spiel hat die Platzierung nicht bestätigt."
-  ],
-  [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
     "Öffnet oder schließt das Werkzeug für Ackerbaugebiete"
   ],
   [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
     "Ackerbaugebiete"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__label",
+    "Eckmarkierungsmodus"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
+    "Aktiviert den Eckmarkierungsmodus und schaltet ihn um"
   ]
 ]

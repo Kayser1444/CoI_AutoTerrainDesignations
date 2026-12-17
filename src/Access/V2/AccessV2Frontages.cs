@@ -97,7 +97,8 @@ namespace AutoTerrainDesignations.Access.V2
             Tile2i boundsMin,
             Tile2i boundsMax,
             IReadOnlyDictionary<Tile2i, AccessHeightProfile> fixedProfiles,
-            IEnumerable<Tile2i> startSeedOrigins)
+            IEnumerable<Tile2i> startSeedOrigins,
+            bool naturalTowerApproach = false)
         {
             var diagnostics = new AccessV2FrontageDiagnostics();
             var seeds = new HashSet<Tile2i>(startSeedOrigins);
@@ -132,7 +133,7 @@ namespace AutoTerrainDesignations.Access.V2
                         AddSourceLaunchesForAxis(
                             axes[axisIndex], seed, seedProfile,
                             boundsMin, boundsMax, fixedProfiles,
-                            starts, diagnostics);
+                            starts, diagnostics, naturalTowerApproach ? seeds : null);
                     }
                 }
                 if (starts.Count > 0)
@@ -156,7 +157,8 @@ namespace AutoTerrainDesignations.Access.V2
                 snapshot.BoundsMin,
                 snapshot.BoundsMax,
                 snapshot.FixedProfiles,
-                startSeedOrigins);
+                startSeedOrigins,
+                naturalTowerApproach: snapshot.GlobalOrigins != null);
 
         private static void AddSourceLaunchesForAxis(
             AccessV2TravelAxis axis,
@@ -166,7 +168,8 @@ namespace AutoTerrainDesignations.Access.V2
             Tile2i boundsMax,
             IReadOnlyDictionary<Tile2i, AccessHeightProfile> fixedProfiles,
             IDictionary<SourceLaunchKey, AccessV2StartFrontage> starts,
-            AccessV2FrontageDiagnostics diagnostics)
+            AccessV2FrontageDiagnostics diagnostics,
+            HashSet<Tile2i>? naturalSeeds)
         {
             Tile2i laneDirection = AccessV2BandProfile.GetLaneDirection(axis);
             for (int side = -1; side <= 1; side += 2)
@@ -197,6 +200,16 @@ namespace AutoTerrainDesignations.Access.V2
                     if (!AccessV2Geometry.IsInsideBounds(state, boundsMin, boundsMax))
                     {
                         diagnostics.Reject("OutOfAreaSourceLaunch");
+                        continue;
+                    }
+
+                    // Both lanes of this natural approach have already passed
+                    // vehicle pathability. Allow the ground graph to take over
+                    // before requiring any generated successor in a planted area.
+                    if (companionIsFixed && naturalSeeds?.Contains(companion) == true)
+                    {
+                        starts[new SourceLaunchKey(seed, state, state)] =
+                            new AccessV2StartFrontage(state, seed);
                         continue;
                     }
 

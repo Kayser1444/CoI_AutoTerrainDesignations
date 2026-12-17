@@ -1,4 +1,14 @@
-v0.13.1 [unreleased]
+v0.14.0 [unreleased]
+
+- Drag an Ore Sorting Plant product to another output row to move it. Ctrl at release copies the assignment. Show the destination preview and Move or Copy hint. Preserve a normal click and avoid duplicate assignments.
+- Add opt-in Global Pathfinder for a distant empty work area with the None filter. Support built and planned towers, one or two lanes, a bounded terrain capture, and gold and purple preview guides. Recheck the destination and work before placement.
+- Show search stages, refine guided routes locally, repair ground approaches and check T3 turns and grades. Allow travel through drivable forestry cells while protecting them from work and cleanup. Validate approaches on planned mine floors and account for overlapping or inactive tower dump rules.
+- Separate local Player, Ore quality and Pathfinder preferences from new-world Defaults and saved This World rules. Support individual and confirmed tab resets, copying defaults, and separate color saving. Import legacy ATDsettings.json through AutoHelpers with a later verification before cleanup. Preserve per-entity overrides, native shortcuts and the existing save keys.
+- Keep unfinished preparation cuts active on ramp-connected farmland. Release preparation ramps before selecting rim work and defer trimming high soil until active deliveries finish. Cover deep painting and expansion during filling as well as shallow and shared plots.
+- Require the offline fixtures, terrain replays and in-game scenarios for each ATD release. Record differences for review and block Release packaging until the current candidate passes.
+- Refresh all nine language bundles, including the corner and farmland shortcuts. Native export on 0.8.8d build 633 matched all 284 bundled strings. The other eight entries are legacy notification names containing only the entity placeholder. The Swedish bundle trial in the English slot returned no translation errors or warnings before the corner shortcut entries were added.
+- Check both captured Global Pathfinder requests on tower 54824. The single-lane route reached (909, 2859) with 67 designations and the two-lane route reached (909, 2857) with 100. Both passed fresh validation. An isolated check of the sorter pointer handlers with simulated controls passed 13 move, copy, click and cancellation cases.
+- On 2026-12-17 the 0.14.0 Replay Lab passed 13 embedded groups and all 20 terrain replays in 102.6 seconds of terrain search. All eight live scenarios passed on 0.8.8d build 633 with no changes to expectations. Direct deep painting finished by tick 16,739,736 and expansion during filling by 16,740,176. All 32 terrain checks passed. Keep the four existing config keys unchanged for save compatibility despite the local schema's snake_case rule.
 
 v0.13.0 [released]
 

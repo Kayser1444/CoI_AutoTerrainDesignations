@@ -97,11 +97,6 @@ public static string Tt(string text) => text;
     public void RegisterPrototypes(ProtoRegistrator registrator)
     {
         m_harmony = new Harmony("com.auto-terrain-designations.mod");
-        bool migrateLegacyCornerKey = AutoDepthDesignation.TryLoadCornerDesignationKeyFromSettings(Manifest.RootDirectoryPath, out KeyCode cornerKey);
-        if (migrateLegacyCornerKey)
-        {
-            SetCornerDesignationMode(FromPrimaryKeys(cornerKey));
-        }
         AutoDepthDesignation.ApplyInspectorPatches(m_harmony);
         AutoDepthDesignation.ApplyOreSorterExportPatches(m_harmony);
         AutoDepthDesignation.ApplyDefaultMinePatches(m_harmony);
@@ -120,8 +115,7 @@ public static string Tt(string text) => text;
         CoI.AutoHelpers.InputControl.CustomKeybindsInjector.ApplyPatches(
             m_harmony,
             Manifest.Id,
-            typeof(AutoTerrainDesignationsMod),
-            persistInitialBindings: migrateLegacyCornerKey);
+            typeof(AutoTerrainDesignationsMod));
 
         AtdNotifications.RegisterPrototypes(registrator);
     }
@@ -167,6 +161,7 @@ public static string Tt(string text) => text;
         SetAccessAvoidBuildings(true);
         SetUseWorkerThread(true);
         SetExperimentalHybridAccess(true);
+        SetGlobalPathfinder(false);
         SetReduceOversizedAreas(true);
         SetFilterOreSpikes(true);
         SetAllowRampsOutsideTowerAreas(true);
@@ -195,7 +190,6 @@ public static string Tt(string text) => text;
         SetAccessManagerAutomatedFrameBudgetMs(10);
         SetAccessManagerInteractiveFrameBudgetMs(15);
         SetAccessManagerPausedMaxFrameBudgetMs(30);
-        SetCornerDesignationMode(FromPrimaryKeys(KeyCode.K));
     }
 
     public static void SetMaxHeightDiff(int value)
@@ -533,6 +527,9 @@ public static string Tt(string text) => text;
     public static bool ExperimentalHybridAccess { get; private set; } = true;
     public static void SetExperimentalHybridAccess(bool value)
         => ExperimentalHybridAccess = value;
+
+    public static bool GlobalPathfinder { get; private set; }
+    public static void SetGlobalPathfinder(bool value) => GlobalPathfinder = value;
 
     /// <summary>
     /// When a full access snapshot exceeds its memory ceiling, allow one
@@ -1047,6 +1044,7 @@ public static string Tt(string text) => text;
                 resolver.Resolve<UiRoot>(),
                 resolver.Resolve<UiContext>());
 
+            ModSettings.RegisterTab(AtdModSettingsTab.BuildPlayerTab());
             ModSettings.RegisterTab(AtdModSettingsTab.BuildDefaultsTab());
             ModSettings.RegisterTab(AtdModSettingsTab.BuildWorldSettingsTab());
             ModSettings.RegisterTab(AtdModSettingsTab.BuildOreQualityTab());

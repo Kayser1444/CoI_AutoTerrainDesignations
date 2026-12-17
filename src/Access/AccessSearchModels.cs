@@ -368,6 +368,8 @@ namespace AutoTerrainDesignations.Access
         private readonly int m_gridWidth;
         private readonly int m_gridHeight;
         private readonly AccessTileCoverage? m_captureCoverage;
+        internal AccessTileCoverage? GlobalOrigins { get; }
+        internal bool MatchesOccupiedTiles(IEnumerable<Tile2i> live) => m_occupiedTiles.SetEquals(live);
         private const int SPATIAL_CELL_SIZE = 16;
 
         public Tile2i BoundsMin { get; }
@@ -393,6 +395,8 @@ namespace AutoTerrainDesignations.Access
         public bool HasDumpingMaterial { get; }
         internal IReadOnlyDictionary<Tile2i, float> PreciseTerrainHeights
             => m_preciseTerrainHeights;
+        internal AccessTerrainColumn? TerrainColumnAt(Tile2i tile, float height)
+            => m_terrainColumns.TryGetValue(tile, out var column) ? column : null;
         internal AccessDesignationReadinessFacts DesignationReadinessFacts
             { get; }
         // These value-owned collections are exposed only to the workspace
@@ -494,8 +498,10 @@ namespace AutoTerrainDesignations.Access
             V2.AccessV2GroundGraph? prebuiltV2GroundGraph = null,
             V2.AccessV2FixedNavigationGraph?
                 prebuiltV2FixedNavigationGraph = null,
-            AccessTileCoverage? captureCoverage = null)
+            AccessTileCoverage? captureCoverage = null,
+            AccessTileCoverage? globalOrigins = null)
         {
+            GlobalOrigins = globalOrigins;
             BoundsMin = boundsMin;
             BoundsMax = boundsMax;
             m_captureCoverage = captureCoverage;
@@ -595,7 +601,7 @@ namespace AutoTerrainDesignations.Access
                         ? ownedTerrainPathableWithoutBlockers
                         : new HashSet<Tile2i>(terrainPathableWithoutBlockers);
             m_expandedBuildingRayBlockers = BuildExpandedBuildingRayBlockers(
-                m_occupiedTiles, boundsMin, boundsMax);
+                m_occupiedTiles, boundsMin, boundsMax, Policy.CandidateRayMaxDistance);
             m_cutDesignationRayBlockers = BuildDesignationRayBlockers(
                 rayMiningDesignationOrigins ?? Array.Empty<Tile2i>());
             m_fillDesignationRayBlockers = BuildDesignationRayBlockers(
@@ -741,7 +747,7 @@ namespace AutoTerrainDesignations.Access
                 m_goalDistanceMax.X - m_goalDistanceMin.X + 1;
             m_goalDistanceHeight =
                 m_goalDistanceMax.Y - m_goalDistanceMin.Y + 1;
-            m_anyGoalDistance = useAStar
+            m_anyGoalDistance = useAStar && globalOrigins == null
                 ? prebuiltAnyGoalDistance
                     ?? BuildGoalDistance(
                         m_goalDistanceMin,
@@ -1796,11 +1802,16 @@ namespace AutoTerrainDesignations.Access
             Tile2i center,
             V2.AccessV2History history)
         {
-            EnsureProjectedV2ProfileCache(history);
             if (V2GroundGraph == null)
                 return false;
             bool capturedGroundTraversable =
                 V2GroundGraph.IsTraversable(center);
+            // Until the route adds a profile or projects a ray, the captured
+            // vehicle mask already includes the finished mine floor. Cleanup
+            // keys alone cannot change the surface or obstruct the footprint.
+            if (history.OriginCount == 0 && history.RayConstraintCount == 0)
+                return capturedGroundTraversable;
+            EnsureProjectedV2ProfileCache(history);
             if (!capturedGroundTraversable
                 && !V2GroundGraph.IsTraversable(center, history))
                 return false;
@@ -1931,23 +1942,30 @@ namespace AutoTerrainDesignations.Access
                     return true;
                 }
             }
-            for (int index = 0; index < candidates.Length; index++)
-            {
-                Tile2i origin = candidates[index];
-                int localX = tile.X - origin.X;
-                int localY = tile.Y - origin.Y;
-                if (localX < 0 || localX > 4
-                    || localY < 0 || localY > 4)
-                    continue;
-                if (m_fixedProfiles.TryGetValue(
-                        origin, out AccessHeightProfile fixedProfile))
-                {
-                    height = fixedProfile.GetHeight2NumeratorAt(
-                        localX, localY) / 32f;
-                    return true;
-                }
-            }
+            return TryGetV2BaseHeight(tile, out height);
+        }
+
+        // The paired ground graph includes the finished mine floor. A
+        // boundary sample can belong to a profile on either side of it.
+        internal bool TryGetV2BaseHeight(Tile2i tile, out float height)
+        {
+            Tile2i origin = TerrainOriginForTile(tile);
+            int x = tile.X - origin.X;
+            int y = tile.Y - origin.Y;
+            if (Sample(origin, x, y, out height)
+                || x == 0 && Sample(origin + new RelTile2i(-4, 0), 4, y, out height)
+                || y == 0 && Sample(origin + new RelTile2i(0, -4), x, 4, out height)
+                || x == 0 && y == 0 && Sample(origin + new RelTile2i(-4, -4), 4, 4, out height))
+                return true;
             return m_preciseTerrainHeights.TryGetValue(tile, out height);
+
+            bool Sample(Tile2i cell, int dx, int dy, out float value)
+            {
+                value = 0f;
+                if (!m_fixedProfiles.TryGetValue(cell, out var profile)) return false;
+                value = profile.GetHeight2NumeratorAt(dx, dy) / 32f;
+                return true;
+            }
         }
 
         private void EnsureProjectedV2ProfileCache(
@@ -2263,13 +2281,20 @@ namespace AutoTerrainDesignations.Access
         public bool IsCandidateProfileFeasible(Tile2i origin, AccessHeightProfile profile, out string reason)
             => IsCandidateProfileFeasibleCore(origin, profile, out reason);
 
-        public bool IsCandidateProfileFeasibleFromValidatedPredecessor(
-            Tile2i origin, AccessHeightProfile profile, Tile2i predecessorOrigin,
-            Tile2i direction, out string reason)
-            => IsCandidateProfileFeasibleCore(origin, profile, out reason);
+        internal bool IsGeneratedProfileFeasible(Tile2i origin, AccessHeightProfile profile,
+            out string reason, Dictionary<(Tile2i, int), bool>? durability = null)
+        {
+            if (IsProfileBlockedByProjectedDesignationHeight(origin, profile))
+            {
+                reason = "ProjectedDesignationHeight";
+                return false;
+            }
+            return IsCandidateProfileFeasibleCore(origin, profile, out reason, durability);
+        }
 
         private bool IsCandidateProfileFeasibleCore(
-            Tile2i origin, AccessHeightProfile profile, out string reason)
+            Tile2i origin, AccessHeightProfile profile, out string reason,
+            Dictionary<(Tile2i, int), bool>? durability = null)
         {
             if (!IsOriginInside(origin)) { reason = "HorizontalBounds"; return false; }
             if (m_workOrigins.Contains(origin)) { reason = "WorkOrigin"; return false; }
@@ -2310,7 +2335,13 @@ namespace AutoTerrainDesignations.Access
             profile.AddWorldCorners(origin, (corner, height2) =>
             {
                 if (durabilityBlocked) return;
-                durabilityBlocked = IsDurabilityBlocked(corner, height2);
+                if (durability == null)
+                    durabilityBlocked = IsDurabilityBlocked(corner, height2);
+                else if (!durability.TryGetValue((corner, height2), out durabilityBlocked))
+                {
+                    durabilityBlocked = IsDurabilityBlocked(corner, height2);
+                    durability.Add((corner, height2), durabilityBlocked);
+                }
             });
             if (durabilityBlocked) { reason = "Durability"; return false; }
 
@@ -2322,11 +2353,10 @@ namespace AutoTerrainDesignations.Access
         private static HashSet<Tile2i> BuildExpandedBuildingRayBlockers(
             IEnumerable<Tile2i> occupiedTiles,
             Tile2i boundsMin,
-            Tile2i boundsMax)
+            Tile2i boundsMax,
+            int rayDistance)
         {
             const int safetyBoundary = AutoDepthDesignation.BuildingSafetyBufferTiles;
-            int rayDistance = AutoTerrainDesignationsMod
-                .AccessCandidateRayMaxDistance;
             int minX = boundsMin.X - rayDistance - safetyBoundary;
             int maxX = boundsMax.X + rayDistance + safetyBoundary;
             int minY = boundsMin.Y - rayDistance - safetyBoundary;
@@ -2546,20 +2576,17 @@ namespace AutoTerrainDesignations.Access
             float unresolvedPenalty = 0f,
             int raySampleCount = 0,
             string? fatalReason = null,
-            IEnumerable<Tile2i>? disturbedRayTiles = null,
-            IEnumerable<AccessRayHeightConstraint>? rayHeightConstraints = null)
+            IReadOnlyList<Tile2i>? disturbedRayTiles = null,
+            IReadOnlyList<AccessRayHeightConstraint>? rayHeightConstraints = null)
         {
             DirectWorkCost = directWorkCost;
             LeftSideRayCost = leftSideRayCost;
             RightSideRayCost = rightSideRayCost;
             UnresolvedPenalty = unresolvedPenalty;
             RaySampleCount = raySampleCount;
-            DisturbedRayTiles = disturbedRayTiles != null
-                ? new List<Tile2i>(disturbedRayTiles).ToArray()
-                : Array.Empty<Tile2i>();
-            RayHeightConstraints = rayHeightConstraints != null
-                ? new List<AccessRayHeightConstraint>(rayHeightConstraints).ToArray()
-                : Array.Empty<AccessRayHeightConstraint>();
+            // The scorer hands off completed, privately built ray buffers.
+            DisturbedRayTiles = disturbedRayTiles ?? Array.Empty<Tile2i>();
+            RayHeightConstraints = rayHeightConstraints ?? Array.Empty<AccessRayHeightConstraint>();
             FatalReason = fatalReason;
         }
     }
@@ -2757,6 +2784,9 @@ namespace AutoTerrainDesignations.Access
         public int V1HandoffDominanceSuccesses;
         public int V1HandoffDominancePrunes;
         public int V1GroundSuffixAttempts;
+        public int V1BlockedGroundFinishes;
+        public int V1GroundRepairAttempts;
+        public int V1GroundRepairSuccesses;
         public int V1GroundSuffixSuccesses;
         public int V1GroundSuffixFallbacks;
         public int V1GroundSuffixSteps;

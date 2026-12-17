@@ -470,6 +470,7 @@ namespace AutoTerrainDesignations.Access.V2
         internal Action<Tile2i, int, bool, int?>? NodeExplored { get; set; }
         internal Action<AccessV2ExpansionTrace>? ExpansionTraced { get; set; }
         private readonly Func<Tile2i, bool, int?, bool>? m_corridorContains;
+        private readonly AccessV2GlobalGuide? m_globalGuide;
         internal Action<AccessV2GroundExpansionOutcomeTrace>?
             GroundExpansionOutcomeTraced { get; set; }
         internal IReadOnlyList<AccessV2PotentialSample> PotentialSamples
@@ -520,8 +521,10 @@ namespace AutoTerrainDesignations.Access.V2
             int vehicleWidth = 5,
             AccessV2TerminalCrestEvaluator? terminalCrestEvaluator = null,
             bool evaluateDirectGroundReplacementDominance = false,
-            Func<Tile2i, bool, int?, bool>? corridorContains = null)
+            Func<Tile2i, bool, int?, bool>? corridorContains = null,
+            AccessV2GlobalGuide? globalGuide = null)
         {
+            m_globalGuide = globalGuide;
             m_corridorContains = corridorContains;
             m_boundsMin = boundsMin;
             m_boundsMax = boundsMax;
@@ -960,6 +963,7 @@ namespace AutoTerrainDesignations.Access.V2
                 m_queue.Clear();
                 m_queueCount = 0;
                 m_best.Clear();
+                if (m_globalGuide != null) m_expandedKeys.Clear();
                 m_bestGroundNodesByCenter.Clear();
                 m_handoffDominance =
                     new AccessV2HandoffDominanceCache();
@@ -4166,8 +4170,16 @@ namespace AutoTerrainDesignations.Access.V2
                 m_diagnostics.V2RedundantStartSeedsSkipped++;
                 return false;
             }
+            // Weighted ordering can otherwise reopen the same label thousands
+            // of times. Cheaper candidates may still replace queued labels.
             if (m_best.TryGetValue(key, out float old)
-                && old <= node.Cost + 0.0001f)
+                && (old <= node.Cost + 0.0001f
+                    || m_globalGuide != null && m_expandedKeys.Contains(key)))
+                return false;
+            if (m_globalGuide != null && !node.GroundCenter.HasValue
+                && node.Parent?.GroundCenter is Tile2i approach
+                && node.Transition != null && node.Handoff != null
+                && m_globalGuide.BlocksEntry(approach, node.Transition, node.Handoff))
                 return false;
             m_best[key] = node.Cost;
             if (node.GroundCenter.HasValue
@@ -4199,6 +4211,7 @@ namespace AutoTerrainDesignations.Access.V2
                         ? Math.Max(0f, m_potentialField.GetPotential(node.State))
                         : Math.Max(0f, m_heuristicEvaluator!(node.State));
             }
+            if (m_globalGuide != null) heuristic *= m_globalGuide.Weight;
             var queuePriority = new SearchPriority(
                 node.Cost + heuristic, heuristic);
             if (!m_queue.TryGetValue(

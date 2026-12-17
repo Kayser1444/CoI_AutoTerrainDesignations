@@ -147,7 +147,7 @@ namespace AutoTerrainDesignations
                 SetDumpingPriority(dumpingPriority, configured: false);
             }
 
-            public static ATDTowerSettings FromGlobalDefaults()
+            public static ATDTowerSettings FromWorldDefaults()
             {
                 var settings = new ATDTowerSettings(
                 AutoTerrainDesignationsMod.MaxHeightDiff,
@@ -256,7 +256,7 @@ namespace AutoTerrainDesignations
                 MiningPlanDirty = false;
             }
 
-            public bool MatchesGlobalDefaults()
+            public bool MatchesWorldDefaults()
             {
                 return Overlays.InheritsAll && MaxHeightDiff == AutoTerrainDesignationsMod.MaxHeightDiff
                     && VehicleClearance == AutoTerrainDesignationsMod.VehicleClearance
@@ -307,6 +307,7 @@ namespace AutoTerrainDesignations
         private static bool s_accessAvoidBuildings = true;
         private static bool s_useWorkerThread = true;
         private static bool s_experimentalHybridAccess;
+        private static bool s_globalPathfinder;
         private static bool s_reduceOversizedAreas = true;
         private static bool s_filterOreSpikes = true;
         private static bool s_allowRampsOutsideTowerAreas = true;
@@ -331,6 +332,7 @@ namespace AutoTerrainDesignations
         internal static bool AccessAvoidBuildings => s_accessAvoidBuildings;
         internal static bool UseWorkerThread => s_useWorkerThread;
         internal static bool ExperimentalHybridAccess => s_experimentalHybridAccess;
+        internal static bool GlobalPathfinder => s_globalPathfinder;
         internal static bool ReduceOversizedAreas => s_reduceOversizedAreas;
         internal static bool FilterOreSpikes => s_filterOreSpikes;
         internal static bool AllowRampsOutsideTowerAreas =>
@@ -372,6 +374,7 @@ namespace AutoTerrainDesignations
         internal static void SetAccessAvoidBuildings(bool value) => s_accessAvoidBuildings = value;
         internal static void SetUseWorkerThread(bool value) => s_useWorkerThread = value;
         internal static void SetExperimentalHybridAccess(bool value) => s_experimentalHybridAccess = value;
+        internal static void SetGlobalPathfinder(bool value) => s_globalPathfinder = value;
         internal static void SetReduceOversizedAreas(bool value) =>
             s_reduceOversizedAreas = value;
         internal static void SetFilterOreSpikes(bool value)
@@ -416,6 +419,7 @@ namespace AutoTerrainDesignations
             s_accessAvoidBuildings = AutoTerrainDesignationsMod.AccessAvoidBuildings;
             s_useWorkerThread = AutoTerrainDesignationsMod.UseWorkerThread;
             s_experimentalHybridAccess = AutoTerrainDesignationsMod.ExperimentalHybridAccess;
+            s_globalPathfinder = AutoTerrainDesignationsMod.GlobalPathfinder;
             s_reduceOversizedAreas =
                 AutoTerrainDesignationsMod.ReduceOversizedAreas;
             s_filterOreSpikes = AutoTerrainDesignationsMod.FilterOreSpikes;
@@ -430,8 +434,7 @@ namespace AutoTerrainDesignations
                 AutoTerrainDesignationsMod.MiningHazardFencePreviewEnabled;
             s_accessQuickRemoveDebrisPolicy =
                 AutoTerrainDesignationsMod.AccessQuickRemoveDebrisPolicy;
-            s_dumpingPriorityWorldDefault =
-                AutoTerrainDesignationsMod.DumpingPriorityDefault;
+            s_dumpingPriorityWorldDefault = AutoTerrainDesignationsMod.DumpingPriority;
         }
 
         internal static bool IsLegacyRampMode(AccessVehicleClearanceMode mode) =>
@@ -475,6 +478,7 @@ namespace AutoTerrainDesignations
             AutoTerrainDesignationsMod.SetAccessAvoidBuildings(s_accessAvoidBuildings);
             AutoTerrainDesignationsMod.SetUseWorkerThread(s_useWorkerThread);
             AutoTerrainDesignationsMod.SetExperimentalHybridAccess(s_experimentalHybridAccess);
+            AutoTerrainDesignationsMod.SetGlobalPathfinder(s_globalPathfinder);
             AutoTerrainDesignationsMod.SetReduceOversizedAreas(
                 s_reduceOversizedAreas);
             AutoTerrainDesignationsMod.SetFilterOreSpikes(s_filterOreSpikes);
@@ -586,14 +590,14 @@ namespace AutoTerrainDesignations
             {
                 if (!s_towerSettingsByEntityId.TryGetValue(entityId, out ATDTowerSettings settings))
                 {
-                    settings = ATDTowerSettings.FromGlobalDefaults();
+                    settings = ATDTowerSettings.FromWorldDefaults();
                     s_towerSettingsByEntityId[entityId] = settings;
                 }
 
                 return settings;
             }
 
-            return ATDTowerSettings.FromGlobalDefaults();
+            return ATDTowerSettings.FromWorldDefaults();
         }
 
         // --- Per-tower settings accessors (used by API) ---
@@ -1303,9 +1307,9 @@ namespace AutoTerrainDesignations
         {
             ResetWorldRuntimeState();
 
-            // Load defaults after logging is initialized so diagnostics are visible.
-            LoadSettingsFromJson();
-            ResetWorldPathfinderSettingsToDefaults();
+            // The save's world and entity records are applied after initialization.
+            InitializePreferences(CoI.AutoHelpers.Preferences.PreferenceUi.ForPlayer(s_preferencesModId),
+                s_legacySettingsPath);
 
             s_desigManager = desigManager as TerrainDesignationsManager;
             s_coroutineHost = coroutineHost;
@@ -1365,7 +1369,8 @@ namespace AutoTerrainDesignations
         internal static void SetModPaths(string modRootDirectoryPath, string gameDataRoot, string modId)
         {
             s_modRootDirectoryPath = modRootDirectoryPath;
-            s_savedSettingsPath = CoI.AutoHelpers.Settings.ModSettingsFile.GetPath(gameDataRoot, modId, SETTINGS_FILE_NAME);
+            s_preferencesModId = modId;
+            s_legacySettingsPath = CoI.AutoHelpers.Settings.ModSettingsFile.GetPath(gameDataRoot, modId, SETTINGS_FILE_NAME);
         }
 
         /// <summary>Returns true once Initialize has completed successfully.</summary>

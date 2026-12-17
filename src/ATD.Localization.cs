@@ -86,7 +86,7 @@ namespace AutoTerrainDesignations
         public static LocStr DesigCreateBtn =
             Loc.Str("AutoTerrainDesignations.DesigCreateBtn", "Create Designations", "Label on the Create Designations button.");
         public static LocStr DesigCreateTip =
-            Loc.Str("AutoTerrainDesignations.DesigCreateTip", "Scan and place mining designations in this tower's area.", "Tooltip on the Create Designations button.");
+            Loc.Str("AutoTerrainDesignations.DesigCreateTip", "Scan for mining work or plan accessways. With Global Pathfinder enabled, None can place accessways outside the tower area.", "Tooltip on the Create Designations button.");
         public static LocStr DesigDebrisTip =
             Loc.Str("AutoTerrainDesignations.DesigDebrisTip", "Request excavator removal of reachable debris through ATD's prop-removal manager. Existing designations are temporarily suspended and restored after removal. This button never spends Unity on Quick remove and follows Landscape to remove debris. Ctrl-click includes unreachable debris.", "Tooltip on the Debris button.");
         public static LocStr DesigClearTip =
@@ -186,17 +186,33 @@ namespace AutoTerrainDesignations
         public static LocStr DesigScanningFilterLabel =
             Loc.Str("AutoTerrainDesignations.DesigScanningFilterLabel", "Scanning filter:", "Label for the scanning filter ore picker row.");
         public static LocStr DesigScanningFilterTip =
-            Loc.Str("AutoTerrainDesignations.DesigScanningFilterTip", "Mixed mined material scans for useful products even when designations already exist. None only plans accessways to existing work or a planned Mine Tower. Select an individual product to scan for it.", "Tooltip for the scanning filter ore picker.");
+            Loc.Str("AutoTerrainDesignations.DesigScanningFilterTip", "Mixed mined material scans for useful products even when designations already exist. None plans accessways to existing work, a planned Mine Tower or, with Global Pathfinder enabled, a distant empty area. Select an individual product to scan for it.", "Tooltip for the scanning filter ore picker.");
 
         // ------------------------------------------------------------------ //
         // Mod settings window
         // ------------------------------------------------------------------ //
         public static LocStr SettingsModName =
             Loc.Str("AutoTerrainDesignations.SettingsModName", "Auto Terrain Designations", "Mod name in the shared Mod Settings window.");
+        public static readonly LocStr SettingsTabPlayer =
+            Loc.Str("AutoTerrainDesignations.SettingsTabPlayer", "Player", "ATD preference controls.");
+        public static readonly LocStr SettingsFactoryReset =
+            Loc.Str("AutoTerrainDesignations.SettingsFactoryReset", "Reset to factory value", "ATD preference controls.");
+        public static readonly LocStr SettingsResetGroup =
+            Loc.Str("AutoTerrainDesignations.SettingsResetGroup", "Reset this tab", "ATD preference controls.");
+        public static readonly LocStr SettingsConfirmReset =
+            Loc.Str("AutoTerrainDesignations.SettingsConfirmReset", "Confirm reset", "ATD preference controls.");
+        public static readonly LocStr SettingsCancelReset =
+            Loc.Str("AutoTerrainDesignations.SettingsCancelReset", "Cancel", "ATD preference controls.");
+        public static readonly LocStr SettingsFutureWorlds =
+            Loc.Str("AutoTerrainDesignations.SettingsFutureWorlds", "Defaults for new worlds", "ATD preference controls.");
+        public static readonly LocStr SettingsCurrentWorld =
+            Loc.Str("AutoTerrainDesignations.SettingsCurrentWorld", "Rules and tower defaults for this world", "ATD preference controls.");
+        public static readonly LocStr SettingsSaveColors =
+            Loc.Str("AutoTerrainDesignations.SettingsSaveColors", "Save colors", "ATD preference controls.");
         public static LocStr SettingsTabDefaults =
             Loc.Str("AutoTerrainDesignations.SettingsTabDefaults", "Defaults", "Settings tab title for ATD defaults.");
         public static LocStr SettingsTabWorldSettings =
-            Loc.Str("AutoTerrainDesignations.SettingsTabWorldSettings", "World settings", "Settings tab title for ATD world settings.");
+            Loc.Str("AutoTerrainDesignations.SettingsTabWorldSettings", "This World", "Settings tab title for ATD world settings.");
         public static LocStr SettingsTabOreQuality =
             Loc.Str("AutoTerrainDesignations.SettingsTabOreQuality", "Ore quality", "Settings tab title for ATD ore quality settings.");
         public static LocStr SettingsHeadingMiningDefaults =
@@ -248,9 +264,25 @@ namespace AutoTerrainDesignations
         public static readonly LocStr SettingsHybridAccessLabel =
             Loc.Str("AutoTerrainDesignations.SettingsHybridAccessLabel", "Hybrid access search (experimental)", "Toggle for interactive access route review.");
         public static readonly LocStr SettingsHybridAccessTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsHybridAccessTooltip", "Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in World settings. Automatic farming is unchanged.", "Per-world setting for the background corridor search.");
-        public static readonly LocStr HybridAccessRefining =
-            Loc.Str("AutoTerrainDesignations.HybridAccessRefining", "Refining route \u00b7 Auto-accepts when finished", "The current access preview can already be accepted.");
+            Loc.Str("AutoTerrainDesignations.SettingsHybridAccessTooltip", "Preview narrow and wide routes in Create Designations, including AUTO. Accept early or cancel while ATD refines the route. The best route is applied automatically when the search ends. Requires Use worker thread in This World. Automatic farming is unchanged.", "Per-world setting for the background corridor search.");
+        public static readonly LocStr SettingsGlobalPathfinderLabel =
+            Loc.Str("AutoTerrainDesignations.SettingsGlobalPathfinderLabel", "Global Pathfinder (experimental)", "World setting for long-distance Mine Tower accessways.");
+        public static readonly LocStr SettingsGlobalPathfinderTooltip =
+            Loc.Str("AutoTerrainDesignations.SettingsGlobalPathfinderTooltip", "Draw an area away from the Mine Tower with no terrain work or tower ghosts in it. Set the scanning filter to None and click Create Designations. Vehicles can cross drivable tree planting areas. ATD can place terrain work outside the tower area.", "Opt-in access search between a tower and a distant destination area.");
+        public static readonly LocStr GlobalAccessLegend =
+            Loc.Str("AutoTerrainDesignations.GlobalAccessLegend", "Gold · Coarse route     Purple · Work search boundary", "Legend while Global Pathfinder refines the preliminary route.");
+        public static readonly LocStr HybridAccessStage =
+            Loc.Str("AutoTerrainDesignations.HybridAccessStage", "{0} \u00b7 Auto-accepts when finished", "Route preview. {0} is the active search stage.");
+        public static readonly LocStr AccessGuidedSearch =
+            Loc.Str("AutoTerrainDesignations.AccessGuidedSearch", "Guided search", "Access search in a suggested corridor.");
+        public static readonly LocStr AccessWiderSearch =
+            Loc.Str("AutoTerrainDesignations.AccessWiderSearch", "Wider guided search", "Access search in a wider suggested corridor.");
+        public static readonly LocStr AccessLocalRefinement =
+            Loc.Str("AutoTerrainDesignations.AccessLocalRefinement", "Local refinement", "Trying cheaper changes along the current access route.");
+        public static readonly LocStr AccessFullAStar =
+            Loc.Str("AutoTerrainDesignations.AccessFullAStar", "Full search (A*)", "Unrestricted access search using A*.");
+        public static readonly LocStr AccessFullDijkstra =
+            Loc.Str("AutoTerrainDesignations.AccessFullDijkstra", "Full search (Dijkstra)", "Unrestricted access search with the heuristic disabled.");
         public static readonly LocStr HybridAccessStats =
             Loc.Str("AutoTerrainDesignations.HybridAccessStats", "Cost {0:N0}   Travel {1:N0}   Landscaping {2:N0}", "Preview totals. {0} total route cost, {1} travel cost, {2} weighted work.");
         public static readonly LocStr HybridAccessLegend =
@@ -312,7 +344,7 @@ namespace AutoTerrainDesignations
         public static LocStr SettingsSafetyPolicyMaximum =
             Loc.Str("AutoTerrainDesignations.SettingsSafetyPolicyMaximum", "Maximum", "Full name for the Maximum safety policy value.");
         public static LocStr SettingsTabPathfinder =
-            Loc.Str("AutoTerrainDesignations.SettingsTabPathfinder", "Accessways", "Settings tab title for ATD accessway settings.");
+            Loc.Str("AutoTerrainDesignations.SettingsTabPathfinder", "Pathfinder", "Settings tab title for ATD accessway settings.");
         public static LocStr SettingsPathfinderCostsHeading =
             Loc.Str("AutoTerrainDesignations.SettingsPathfinderCostsHeading", "Route costs", "Pathfinder cost settings heading.");
         public static LocStr SettingsTerrainDesignationCostLabel =
@@ -428,21 +460,15 @@ namespace AutoTerrainDesignations
         public static LocStr SettingsInvalidKey =
             Loc.Str("AutoTerrainDesignations.SettingsInvalidKey", "Invalid key", "Status message for an invalid shortcut key.");
         public static LocStr SettingsSaveAsGlobal =
-            Loc.Str("AutoTerrainDesignations.SettingsSaveAsGlobal", "Save as global default", "Button label for saving settings as config default.");
+            Loc.Str("AutoTerrainDesignations.SettingsSaveAsGlobal", "Use for new worlds", "Button label for saving settings as config default.");
         public static LocStr SettingsSaveAsGlobalTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsSaveAsGlobalTooltip", "Save these settings to ATDsettings.json. They will be used as the defaults for all new games.", "Tooltip for saving settings as config default.");
+            Loc.Str("AutoTerrainDesignations.SettingsSaveAsGlobalTooltip", "Copy this world’s rules and tower defaults to future worlds. Free excavation stays specific to this world.", "Tooltip for saving settings as config default.");
         public static LocStr SettingsRestoreDefaults =
-            Loc.Str("AutoTerrainDesignations.SettingsRestoreDefaults", "Restore global default", "Button label for restoring default settings.");
-        public static LocStr SettingsRestoreDefaultsTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsRestoreDefaultsTooltip", "Apply the last saved global settings to this game.", "Tooltip for restoring default settings.");
+            Loc.Str("AutoTerrainDesignations.SettingsRestoreDefaults", "Restore new-world defaults", "Button label for restoring default settings.");
         public static LocStr SettingsSavedToFile =
-            Loc.Str("AutoTerrainDesignations.SettingsSavedToFile", "Saved to ATDsettings.json.", "Status message after settings are saved.");
+            Loc.Str("AutoTerrainDesignations.SettingsSavedToFile", "Preferences saved.", "Status message after settings are saved.");
         public static LocStr SettingsSaveFailed =
-            Loc.Str("AutoTerrainDesignations.SettingsSaveFailed", "Save failed; check the log.", "Status message after settings save fails.");
-        public static LocStr SettingsRestoreFailed =
-            Loc.Str("AutoTerrainDesignations.SettingsRestoreFailed", "Restore failed. Check the log.", "Status when saved settings cannot be restored.");
-        public static LocStr SettingsRestoredDefaults =
-            Loc.Str("AutoTerrainDesignations.SettingsRestoredDefaults", "Global default restored.", "Status message after settings are restored to defaults.");
+            Loc.Str("AutoTerrainDesignations.SettingsSaveFailed", "Save failed. Check the log.", "Status message after settings save fails.");
 
         // ------------------------------------------------------------------ //
         // Ore composition panel
@@ -480,6 +506,10 @@ namespace AutoTerrainDesignations
         public static LocStr OrePrioritySetTipFmt =
             Loc.Str("AutoTerrainDesignations.OrePrioritySetTipFmt", "Set tower mining priority to {0}.", "Tooltip on a priority button. {0} = colored product name.");
 
+        public static readonly LocStr OreSorterMove =
+            Loc.Str("AutoTerrainDesignations.OreSorterMove", "Move", "Action when dropping a product on another ore sorter output.");
+        public static readonly LocStr OreSorterCopy =
+            Loc.Str("AutoTerrainDesignations.OreSorterCopy", "Copy", "Action when holding Ctrl to assign a product to another ore sorter output as well.");
         public static LocStr OreSorterAssignedTrucksEnforceTip =
             Loc.Str(
                 "AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
@@ -522,13 +552,13 @@ namespace AutoTerrainDesignations
         public static readonly LocStr ExcavatorIdlePolicyLabel =
             Loc.Str("AutoTerrainDesignations.ExcavatorIdlePolicyLabel", "Idle excavator behavior", "Label on the mine-tower excavator idle behavior dropdown.");
         public static readonly LocStr ExcavatorIdlePolicyTip =
-            Loc.Str("AutoTerrainDesignations.ExcavatorIdlePolicyTip", "Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in World settings.", "Tooltip on the idle excavator behavior dropdown.");
+            Loc.Str("AutoTerrainDesignations.ExcavatorIdlePolicyTip", "Choose where assigned excavators wait when idle. Soft release works best when Free excavation is enabled in This World.", "Tooltip on the idle excavator behavior dropdown.");
         public static readonly LocStr ExcavatorIdleParkTip =
             Loc.Str("AutoTerrainDesignations.ExcavatorIdleParkTip", "Keep excavators assigned and send them back to the tower to park when idle.", "Tooltip for the Park at tower excavator option.");
         public static readonly LocStr ExcavatorIdleStayPutTip =
             Loc.Str("AutoTerrainDesignations.ExcavatorIdleStayPutTip", "Keep assigned excavators at their current location when idle.", "Tooltip for the Stay put excavator option.");
         public static readonly LocStr ExcavatorIdleSoftReleaseTip =
-            Loc.Str("AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip", "Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in World settings so released excavators can work outside mine tower areas.", "Tooltip for the Soft release excavator option.");
+            Loc.Str("AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip", "Temporarily unassign excavators when the tower has no excavation work or is paused. They are reassigned when tower work returns. Enable Free excavation in This World so released excavators can work outside mine tower areas.", "Tooltip for the Soft release excavator option.");
         public static LocStr FarmingTruckIdlePolicyLabel =
             Loc.Str("AutoTerrainDesignations.FarmingTruckIdlePolicyLabel", "Idle truck behavior", "Label on the mine-tower truck idle behavior dropdown.");
         public static LocStr FarmingTruckIdlePolicyTip =

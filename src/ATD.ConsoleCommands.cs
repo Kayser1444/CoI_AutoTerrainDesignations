@@ -28,6 +28,10 @@ public sealed class AtdConsoleCommands
     private string atdTerrainRefresh(string action = "status") => AutoDepthDesignation.SetTerrainRefresh(action);
 
 #if DEBUG
+    [ConsoleCommand(true, true, "Inspect ATD settings tabs in the shared settings window.", "atd_inspect_settings")]
+    private string InspectSettings(bool open = true) =>
+        CoI.AutoHelpers.Settings.ModSettings.DebugInspect(open, "auto-terrain-designations");
+
     [ConsoleCommand(true, true, "Time terrain overlay jobs with on or off. Use cold to discard cached views and status to check timing.", "atd_terrain_benchmark")]
     private string atdTerrainBenchmark(string action = "status") => AutoDepthDesignation.BenchmarkDisturbance(action);
 
@@ -125,6 +129,13 @@ public sealed class AtdConsoleCommands
     private string atdDefaultMineStatus() => AutoDepthDesignation.DescribeDefaultMine();
 
 #if ATD_REPLAY_LAB
+    [ConsoleCommand(true, true, "Paused lab world only. Survey, capture or run a terrain fixture, or check logistics.", "atd_regression")]
+    private string Regression(string action, string id, int x = 0, int y = 0)
+        => AutoDepthDesignation.QueueRegression(action, id, x, y);
+
+    [ConsoleCommand(true, true, "Capture a paused Global Pathfinder request by tower ID without placing work.", "atd_capture_global")]
+    private string CaptureGlobal(int towerId) => AutoDepthDesignation.QueueGlobalCapture(towerId);
+
     [ConsoleCommand(false, false, "Arms one replay capture: case name, scenario family, and optional case kind (access or mining).", "atd_access_replay_arm")]
     private string atdAccessReplayArm(
         string? caseName = null,
@@ -146,7 +157,7 @@ public sealed class AtdConsoleCommands
     }
 #endif
 
-    [ConsoleCommand(false, false, "Prints all current ATD global settings.", null)]
+    [ConsoleCommand(false, false, "Prints current ATD player and world settings.", null)]
     private string atdGetSettings()
     {
         var sb = new StringBuilder();
@@ -159,7 +170,7 @@ public sealed class AtdConsoleCommands
         sb.AppendLine($"  OrePurityLevel        = {AutoTerrainDesignationsMod.OrePurityLevel}");
         sb.AppendLine($"  BottomFlattening      = {AutoTerrainDesignationsMod.BottomFlatteningEnabled}");
         sb.AppendLine($"  BottomFlatteningStrength = {AutoTerrainDesignationsMod.BottomFlatteningStrength}");
-        sb.AppendLine($"  FilterOreSpikesDefault = {AutoTerrainDesignationsMod.FilterOreSpikes}");
+        sb.AppendLine($"  FilterOreSpikesDefault = {AutoDepthDesignation.Field("filterOreSpikes").Preferred}");
         sb.AppendLine($"  FilterOreSpikesWorld   = {AutoDepthDesignation.FilterOreSpikes}");
         sb.AppendLine($"  MiningHazardOverlay    = {AutoDepthDesignation.MiningHazardOverlayEnabled}");
         sb.AppendLine($"  DumpingHazardOverlay   = {AutoDepthDesignation.DumpingHazardOverlayEnabled}");
@@ -173,7 +184,7 @@ public sealed class AtdConsoleCommands
         sb.AppendLine($"  RampNotifications     = {AutoTerrainDesignationsMod.RampNotificationsEnabled}");
         sb.AppendLine($"  AutoReleaseExcavators = {AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle}");
         sb.AppendLine($"  TruckIdlePolicy       = {AutoTerrainDesignationsMod.TruckIdlePolicy}");
-        sb.AppendLine($"  DumpingPriorityDefault = {FormatDumpingPriority(AutoTerrainDesignationsMod.DumpingPriority)}");
+        sb.AppendLine($"  DumpingPriorityDefault = {FormatDumpingPriority((int)AutoDepthDesignation.Field("dumpingPriority").Preferred)}");
         sb.AppendLine($"  DumpingPriorityWorldDefault = {FormatDumpingPriority(AutoDepthDesignation.DumpingPriorityWorldDefault)}");
         sb.AppendLine("  ExperimentalAccessways = always on");
         sb.AppendLine($"  SuppressLegacyRamps   = {AutoTerrainDesignationsMod.SuppressLegacyAccessRamps}");
@@ -222,7 +233,7 @@ public sealed class AtdConsoleCommands
         return report;
     }
 
-    [ConsoleCommand(false, false, "Sets the global default max height diff (1-3).", null)]
+    [ConsoleCommand(false, false, "Sets this world's default max height diff (1-3).", null)]
     private string atdSetMaxHeightDiff(int? value = null)
     {
         if (!value.HasValue)
@@ -232,7 +243,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] MaxHeightDiff set to {AutoTerrainDesignationsMod.MaxHeightDiff}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default ramp width (0-5). 0 disables ramp generation.", null)]
+    [ConsoleCommand(false, false, "Sets this world's default ramp width (0-5). 0 disables ramp generation.", null)]
     private string atdSetRampWidth(int? value = null)
     {
         if (!value.HasValue)
@@ -242,7 +253,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] RampWidth set to {AutoTerrainDesignationsMod.RampWidth}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default max layers to excavate from the surface. 0 = no limit.", null)]
+    [ConsoleCommand(false, false, "Sets this world's default max layers to excavate from the surface. 0 = no limit.", null)]
     private string atdSetMaxLayersToExcavate(int? value = null)
     {
         if (!value.HasValue)
@@ -252,7 +263,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] MaxLayersToExcavate set to {AutoTerrainDesignationsMod.MaxLayersToExcavate}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default ore purity level (0=Off, 1=Low, 2=Medium, 3=High, 4=Max).", null)]
+    [ConsoleCommand(false, false, "Sets this world's default ore purity level (0=Off, 1=Low, 2=Medium, 3=High, 4=Max).", null)]
     private string atdSetOrePurityLevel(int? value = null)
     {
         if (!value.HasValue)
@@ -285,7 +296,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] BottomFlatteningStrength set to {AutoTerrainDesignationsMod.BottomFlatteningStrength}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default max depth to dig to (absolute elevation). Use '-' for no limit.", null)]
+    [ConsoleCommand(false, false, "Sets this world's default max depth to dig to (absolute elevation). Use '-' for no limit.", null)]
     private string atdSetMaxDepthToDigTo(string? value = null)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -316,14 +327,13 @@ public sealed class AtdConsoleCommands
         return $"[ATD] minOreHeight[{level.Value}] set to {value.Value}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default corridor clearance (0=none, 1=small+med vehicles, 2=mega vehicles). Per-tower override available in the mine tower inspector.", null)]
+    [ConsoleCommand(false, false, "Shows the corridor clearance derived from the accessway mode.", null)]
     private string atdSetMinCorridorClearance(int? value = null)
     {
         if (!value.HasValue)
             return ReportCurrentValue($"MinCorridorClearance currently set to {AutoTerrainDesignationsMod.MinCorridorClearance}.");
 
-        AutoTerrainDesignationsMod.SetMinCorridorClearance(value.Value);
-        return $"[ATD] MinCorridorClearance set to {AutoTerrainDesignationsMod.MinCorridorClearance}.";
+        return "[ATD] Corridor clearance follows the accessway mode. Change the mode in This World or in the tower inspector.";
     }
 
     [ConsoleCommand(false, false, "Sets whether the Mining designations panel starts collapsed by default (true/false, on/off, 1/0).", null)]
@@ -391,7 +401,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] FarmingPanelCollapsed set to {AutoTerrainDesignationsMod.FarmingPanelCollapsed}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default for both Auto-release when idle toggles on new towers (true/false, on/off, 1/0).", null)]
+    [ConsoleCommand(false, false, "Sets this world's default for both Auto-release when idle toggles on new towers (true/false, on/off, 1/0).", null)]
     private string atdSetAutoReleaseVehiclesWhenIdle(string? value = null)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -437,7 +447,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] Landslide buffer set to {AutoTerrainDesignationsMod.AccessRayEndBuffer}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default for Auto-release excavators when idle on new towers (true/false, on/off, 1/0).", null)]
+    [ConsoleCommand(false, false, "Sets this world's default for Auto-release excavators when idle on new towers (true/false, on/off, 1/0).", null)]
     private string atdSetAutoReleaseExcavatorsWhenIdle(string? value = null)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -450,7 +460,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] AutoReleaseExcavatorsWhenIdle set to {AutoTerrainDesignationsMod.AutoReleaseExcavatorsWhenIdle}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default for Auto-release trucks when idle on new towers (true/false, on/off, 1/0).", null)]
+    [ConsoleCommand(false, false, "Sets this world's default for Auto-release trucks when idle on new towers (true/false, on/off, 1/0).", null)]
     private string atdSetAutoReleaseTrucksWhenIdle(string? value = null)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -463,7 +473,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] AutoReleaseTrucksWhenIdle set to {AutoTerrainDesignationsMod.AutoReleaseTrucksWhenIdle}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the global default truck idle behavior (ParkAtTower, StayPut, HelpDumping, or SoftRelease).", null)]
+    [ConsoleCommand(false, false, "Sets this world's default truck idle behavior (ParkAtTower, StayPut, HelpDumping, or SoftRelease).", null)]
     private string atdSetTruckIdlePolicy(string? value = null)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -526,7 +536,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] SuppressLegacyAccessRamps set to {AutoTerrainDesignationsMod.SuppressLegacyAccessRamps}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the session-only A* access search mode (true/false, on/off, 1/0). A* is enabled by default and is not saved to ATDsettings.json.", "atd_set_access_astar")]
+    [ConsoleCommand(false, false, "Sets the session-only A* access search mode (true/false, on/off, 1/0). A* is enabled by default and lasts for the current session.", "atd_set_access_astar")]
     private string atdSetAccessAStar(string? value = null)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -539,7 +549,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] AccessAStar set to {AutoTerrainDesignationsMod.ExperimentalAccessUseAStar} for this session.";
     }
 
-    [ConsoleCommand(false, false, "Sets the estimated retained-memory ceiling for one access snapshot in MiB (128-8192). Use atd_save_settings to persist it to ATDsettings.json.", null)]
+    [ConsoleCommand(false, false, "Sets the estimated retained-memory ceiling for one access snapshot in MiB (128-8192). Use atd_save_settings to persist it in player preferences.", null)]
     private string atdSetAccessSnapshotMemoryCeiling(int? value = null)
     {
         if (!value.HasValue)
@@ -585,11 +595,11 @@ public sealed class AtdConsoleCommands
         return $"[ATD] minComponentSize[{level.Value}] set to {value.Value}.";
     }
 
-    [ConsoleCommand(false, false, "Saves current ATD global settings to ATDsettings.json under the game's ModConfigs folder.", null)]
+    [ConsoleCommand(true, true, "Save current player, ore quality and pathfinder preferences. Use This World to copy world settings to new-world defaults.", null)]
     private string atdSaveSettings()
     {
-        if (AutoDepthDesignation.TrySaveSettings(out string path))
-            return $"[ATD] Settings saved to: {path}";
+        if (AutoDepthDesignation.SavePlayerPreferences())
+            return "[ATD] Player preferences saved.";
         return "[ATD] Failed to save settings. Check the log for details.";
     }
 
@@ -617,11 +627,11 @@ public sealed class AtdConsoleCommands
         return AutoDepthDesignation.RestoreFarmingOriginForDebug(x, y);
     }
 
-    [ConsoleCommand(false, false, "Resets ATD global settings to built-in defaults in memory only. Use atd_save_settings to write them to ATDsettings.json.", null)]
+    [ConsoleCommand(true, true, "Reset player, ore and pathfinder preferences in memory. Use atd_save_settings to persist.", null)]
     private string atdResetToDefaults()
     {
-        AutoDepthDesignation.ResetSettingsToDefaults();
-        return "[ATD] Settings reset to built-in defaults in memory. Use atd_save_settings to save them.";
+        AutoDepthDesignation.ResetPlayerSettingsInMemory();
+        return "[ATD] Player settings reset in memory. Use atd_save_settings to save them.";
     }
 
     [ConsoleCommand(false, false, "Lists all mine towers with their assigned vehicles and ATD auto-release state.", null)]

@@ -139,13 +139,14 @@ reduces that gradient to extend the warning. Access route calculations
 keep their existing slope setting and formula.
 
 Fill rays use the shallowest marker gradient allowed by any
-enabled Mine Tower managing the source designation. Without an enabled
+Mine Tower managing the source designation, including a placed construction
+ghost or a paused tower. Without an owning mine
 tower, global permissions apply. If the applicable set yields no usable
 terrain material, the inspector uses the shallowest known loose slope
 (0.5 if the material database is unavailable). This conservative estimate
 can show spread even where dumping is currently blocked. The inspector
 watches tower membership and checks only the captured rule sets for slope
-or enablement changes at synchronization. It also recaptures after a
+changes at synchronization. It also recaptures after a
 change to slope conservatism because the same snapshot contains cuts.
 Nearby height and material changes also refresh the visible prediction.
 Use `atd_terrain_refresh off` before excavation to keep the comparison in place.
@@ -368,10 +369,11 @@ The game uses enabled towers to decide which materials may be dumped.
 A placement preview has no ownership. A placed construction site can own
 a designation before its rules take effect. Completing construction
 enables the tower if it is operational. A tower pending demolition can
-still apply its rules until active dismantling disables it. ATD retains
-disabled owners to detect these transitions. The shallowest permitted
-material across enabled owners determines the spread. When the last
-enabled owner goes away, the origin uses the global dumping list.
+still apply its rules until active dismantling disables it. The overlay
+previews the shallowest permitted material across all surviving mine
+tower owners. When the last owner goes away, the origin uses the global
+dumping list. Access planning also considers global permissions while
+every owner is inactive.
 New towers initially copy the global list and then have their own permissions.
 ATD checks global changes wherever at least one origin uses global rules.
 

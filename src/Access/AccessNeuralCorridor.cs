@@ -17,6 +17,7 @@ namespace AutoTerrainDesignations.Access
         private readonly HashSet<int> m_starts = new();
         private readonly HashSet<(Tile2i Exit, int Level)> m_deepStarts = new();
         private readonly Dictionary<Tile2i, int> m_minimumHeight2 = new();
+        private readonly Dictionary<Tile2i, (int Min2, int Max2)> m_cellHeights = new();
         private readonly HashSet<int> m_goals = new();
         private readonly HashSet<Tile2i> m_cells = new();
         private readonly HashSet<Tile2i> m_domain = new();
@@ -43,6 +44,7 @@ namespace AutoTerrainDesignations.Access
         internal float EstimatedCost { get; private set; } = float.PositiveInfinity;
 
         internal IReadOnlyDictionary<Tile2i, int> MinimumHeight2 => m_minimumHeight2;
+        internal IReadOnlyDictionary<Tile2i, (int Min2, int Max2)> CellHeights => m_cellHeights;
 
         internal HashSet<Tile2i>? Build(AccessPathRequest request, AccessBandCostNetwork? network)
         {
@@ -55,7 +57,23 @@ namespace AutoTerrainDesignations.Access
             }
             else
                 AddDoubleStarts(request);
-            if (m_starts.Count == 0) return null;
+            // A natural approach outside the build area can drive to the first
+            // construction site. Seed its ground component during the flood.
+            HashSet<Tile2i>? groundStarts = null;
+            if (m_starts.Count == 0)
+            {
+                if (!single) return null;
+                groundStarts = new HashSet<Tile2i>();
+                var workspace = AccessSearchWorkspace.For(snapshot);
+                foreach (Tile2i origin in request.Start.FixedProfileNodes)
+                {
+                    if (Stopped) return null;
+                    if (!snapshot.TryGetFixedProfile(origin, out var profile)) continue;
+                    foreach (var handoff in AccessPathSearch.GetInitialHandoffs(workspace, origin, profile))
+                        groundStarts.Add(handoff.Tile);
+                }
+                if (groundStarts.Count == 0) return null;
+            }
             foreach (Tile2i anchor in snapshot.PotentialGeneratedOrigins)
             {
                 if (Stopped) return null;
@@ -65,7 +83,7 @@ namespace AutoTerrainDesignations.Access
             }
             if (Stopped) return null;
             if (single)
-                AddSingleGround(request);
+                AddSingleGround(request, groundStarts);
             else
                 AddGround(request);
             if (Stopped || m_goals.Count == 0)
@@ -74,18 +92,26 @@ namespace AutoTerrainDesignations.Access
             // Only actual construction segments should grant generation rights.
             // Many harmless ground detours also have a low through-cost.
             var workCells = new Tile2i[m_work.Count];
+            bool globalPair = !single && snapshot.GlobalOrigins != null && m_padding == 1;
+            var points = single || globalPair ? new (Tile2i Position, int Level)[m_work.Count] : null;
             foreach (var pair in m_work)
             {
                 if (Stopped) return null;
                 workCells[pair.Value] = AccessCorridor.Cell(pair.Key.Position);
+                if (points != null) points[pair.Value] = pair.Key;
             }
+            float bankSlope = Math.Min(snapshot.DumpingMaterialSlope, snapshot.FallbackMiningSlope);
             var crossings = new HashSet<Tile2i>();
             for (int i = 0; i < 3 && !Stopped; i++)
             {
                 int before = crossings.Count;
-                float cost = FindCrossing(workCells, crossings, out bool intermediateGround);
+                float cost = FindCrossing(workCells, points, bankSlope, crossings, out bool intermediateGround);
                 if (i == 0) EstimatedCost = cost;
                 if (float.IsInfinity(cost) || crossings.Count == before) break;
+                // Give a long, two-lane crossing one continuous climb first.
+                // The wider pass still tries alternative crossings without
+                // the height band or climbing-room restriction.
+                if (globalPair) break;
                 // A deep launch is expensive even with one crossing. For
                 // surface starts like Cluster 2, try other sites for a second
                 // ramp now instead of waiting for the wider pass.
@@ -99,13 +125,25 @@ namespace AutoTerrainDesignations.Access
         private void AddDoubleStarts(AccessPathRequest request)
         {
             AccessSearchSnapshot snapshot = request.Snapshot;
-            foreach (AccessV2StartFrontage start in request.V2Endpoints!.StartTiers.SelectMany(t => t))
+            // A mine with an entirely fixed first tier can drive to the
+            // proposed crossing on projected ground. Seed every possible exit
+            // in the planner, but avoid opening the entire mine to construction
+            // around each backup start. The wider pass keeps all launch sites.
+            var tiers = request.V2Endpoints!.StartTiers;
+            bool fixedStart = m_padding == 1 && snapshot.GlobalOrigins == null
+                && tiers.Count > 1 && tiers[0].All(s => s.IsSourceLaunch
+                    && s.InitialTransition == null && s.LaunchSuccessor!.Delta.Count == 0);
+            for (int tier = 0; tier < tiers.Count; tier++)
+            foreach (AccessV2StartFrontage start in tiers[tier])
             {
                 if (Stopped) return;
                 AccessV2BandState state = start.LaunchSuccessor?.Next ?? start.State;
                 Tile2i center = AccessV2PotentialField.GetCanonicalCenter(state);
-                Include(center);
-                Include(AccessV2PotentialField.GetCanonicalCenter(start.State));
+                if (!fixedStart || tier == 0)
+                {
+                    Include(center);
+                    Include(AccessV2PotentialField.GetCanonicalCenter(start.State));
+                }
                 Tile2i exit = center + new RelTile2i(
                     state.EntryDirection.X / 2, state.EntryDirection.Y / 2);
                 state.Band.Lane0.GetEdge(state.EntryDirection, out int a, out int b);
@@ -150,7 +188,7 @@ namespace AutoTerrainDesignations.Access
 
         // The reverse V1 field already knows which ground can reach a
         // tower goal, including allowable cleanup and diagonal rules.
-        private void AddSingleGround(AccessPathRequest request)
+        private void AddSingleGround(AccessPathRequest request, HashSet<Tile2i>? groundStarts)
         {
             var snapshot = request.Snapshot;
             if (snapshot.GroundNodes.Count == 0 && snapshot.PropCleanupByTile.Count == 0) return;
@@ -198,6 +236,7 @@ namespace AutoTerrainDesignations.Access
                     Tile2i here = queue.Dequeue();
                     Tile2i cell = AccessCorridor.Cell(here);
                     int from = GroundNode(cell, component);
+                    if (groundStarts?.Contains(here) == true) m_starts.Add(from);
                     if (TryGetWork(here, out int work)) Connect(work, from, 2f);
                     // Diagonals require both cardinal sides to be walkable,
                     // so cardinal steps suffice for component connectivity.
@@ -288,6 +327,16 @@ namespace AutoTerrainDesignations.Access
         private void AddGround(AccessPathRequest request)
         {
             AccessV2GroundGraph graph = request.Snapshot.V2GroundGraph!;
+            // Work nodes must be numbered before ground nodes. A natural
+            // two-lane tower approach may drive to a remote construction site.
+            if (request.Snapshot.GlobalOrigins != null)
+                foreach (var start in request.V2Endpoints!.StartTiers.SelectMany(t => t))
+                {
+                    if (start.IsSourceLaunch) continue;
+                    Tile2i center = AccessV2PotentialField.GetCanonicalCenter(start.State);
+                    if (graph.IsProjectedFixedGround(center) && graph.TryGetComponentId(center, out int component))
+                        m_starts.Add(GroundNode(AccessCorridor.Cell(center), component));
+                }
             var fixedGoals = request.Snapshot.V2FixedNavigationGraph!
                 .CollectCentersForFixedOrigins(new HashSet<Tile2i>(request.Goal.FixedProfileNodes));
             foreach (Tile2i tile in graph.TraversableNodes)
@@ -340,8 +389,8 @@ namespace AutoTerrainDesignations.Access
             m_edges[b].Add((a, cost));
         }
 
-        private float FindCrossing(Tile2i[] workCells, HashSet<Tile2i> crossings,
-            out bool intermediateGround)
+        private float FindCrossing(Tile2i[] workCells, (Tile2i Position, int Level)[]? points,
+            float bankSlope, HashSet<Tile2i> crossings, out bool intermediateGround)
         {
             intermediateGround = false;
             var queue = new SortedSet<(float Cost, int Node)>();
@@ -362,8 +411,14 @@ namespace AutoTerrainDesignations.Access
                 {
                     for (int node = current.Node; node >= 0; node = predecessor[node])
                     {
-                        if (node < workCells.Length) crossings.Add(workCells[node]);
-                        else if (node != current.Node) intermediateGround = true;
+                        if (node >= workCells.Length)
+                        {
+                            if (node != current.Node) intermediateGround = true;
+                            continue;
+                        }
+                        crossings.Add(workCells[node]);
+                        if (points != null && m_padding == 1 && m_deepStarts.Count == 0)
+                            IncludeGrade(workCells[node], points[node].Level);
                     }
                     return current.Cost;
                 }
@@ -375,12 +430,54 @@ namespace AutoTerrainDesignations.Access
                         && crossings.Contains(workCells[edge.To]);
                     float cost = current.Cost + edge.Cost * (reused ? 3f : 1f);
                     if (cost >= distance[edge.To]) continue;
+                    if (points != null && current.Node < points.Length && edge.To < points.Length
+                        && !HasClimbingRoom(points, predecessor, current.Node, edge.To, bankSlope))
+                        continue;
                     distance[edge.To] = cost;
                     predecessor[edge.To] = current.Node;
                     queue.Add((cost, edge.To));
                 }
             }
             return float.PositiveInfinity;
+        }
+
+        // The relaxed graph has distinct nodes at different heights over one
+        // tile. Without a bank check it can climb by repeatedly reversing on
+        // that tile. Use the same octile run as the V1 switchback check. The
+        // immediate edge already enforces the ramp grade. A stretch of ground
+        // ends this climb. The exact search still checks the entire route.
+        private static bool HasClimbingRoom((Tile2i Position, int Level)[] points,
+            int[] predecessor, int current, int next, float slope)
+        {
+            var target = points[next];
+            for (int i = predecessor[current]; i >= 0 && i < points.Length; i = predecessor[i])
+            {
+                var previous = points[i];
+                int dx = Math.Abs(previous.Position.X - target.Position.X);
+                int dy = Math.Abs(previous.Position.Y - target.Position.Y);
+                if (dx == 0 && dy == 0) return false;
+                float run = Math.Max(dx, dy) + 0.41421356f * Math.Min(dx, dy);
+                if (Math.Abs(previous.Level - target.Level) > run * slope + 0.0001f)
+                    return false;
+            }
+            return true;
+        }
+
+        // Keep the full range of nearby proposals. Allow two coarse cells
+        // of climbing at 1:4 on either side for changes in landing position.
+        // Only the first surface pass uses this elevation band.
+        private void IncludeGrade(Tile2i center, int level)
+        {
+            const int slack = 2 * AccessCorridor.CellSize / 4;
+            int low = 2 * (level - slack), high = 2 * (level + slack);
+            for (int dx = -m_padding; dx <= m_padding; dx++)
+            for (int dy = -m_padding; dy <= m_padding; dy++)
+            {
+                var cell = new Tile2i(center.X + dx, center.Y + dy);
+                m_cellHeights[cell] = m_cellHeights.TryGetValue(cell, out var previous)
+                    ? (Math.Min(low, previous.Min2), Math.Max(high, previous.Max2))
+                    : (low, high);
+            }
         }
 
         private void Include(Tile2i point)

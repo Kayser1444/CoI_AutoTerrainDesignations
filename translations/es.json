@@ -105,7 +105,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigCreateTip",
-    "Escanea y coloca designaciones de minería en el área de esta torre."
+    "Busca trabajos de minería o planifica accesos. Con la búsqueda global de rutas activada, el filtro «Ninguno» puede crear accesos fuera del área de la torre."
   ],
   [
     "AutoTerrainDesignations.DesigDebrisTip",
@@ -281,11 +281,43 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Material minado mezclado busca productos útiles aunque ya haya designaciones. Ninguno solo planifica accesos a trabajos existentes o a una torre minera planificada. Selecciona un producto para buscarlo específicamente."
+    "«Material minado mezclado» busca productos útiles aunque ya haya designaciones. «Ninguno» planifica accesos a trabajos existentes o a una torre minera planificada. Con la búsqueda global de rutas activada, el destino también puede ser una zona vacía lejana. Selecciona un producto para buscarlo específicamente."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",
     "Designaciones automáticas de terreno"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabPlayer",
+    "Jugador"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFactoryReset",
+    "Restablecer el valor de fábrica"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsResetGroup",
+    "Restablecer esta pestaña"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsConfirmReset",
+    "Confirmar restablecimiento"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCancelReset",
+    "Cancelar"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFutureWorlds",
+    "Valores predeterminados para mundos nuevos"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCurrentWorld",
+    "Reglas y valores predeterminados de las torres de este mundo"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveColors",
+    "Guardar colores"
   ],
   [
     "AutoTerrainDesignations.SettingsTabDefaults",
@@ -293,7 +325,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabWorldSettings",
-    "Configuración mundial"
+    "Este mundo"
   ],
   [
     "AutoTerrainDesignations.SettingsTabOreQuality",
@@ -352,16 +384,16 @@
     "Mostrar la posible extensión del vertido"
   ],
   [
-    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
-    "Cuando las designaciones de terreno están visibles, las franjas marrones y amarillas indican hasta dónde puede llegar el material al verterlo o nivelar el terreno. Activa ambas capas para ver los conflictos en rojo y amarillo."
-  ],
-  [
     "AutoTerrainDesignations.SettingsHazardFenceLabel",
     "Mostrar valla de peligro"
   ],
   [
     "AutoTerrainDesignations.SettingsHazardFenceTooltip",
     "Coloca postes y cinta alrededor de las zonas donde se prevén derrumbes o donde puede extenderse el material vertido. La valla sigue visible al ocultar las designaciones de terreno."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Cuando las designaciones de terreno están visibles, las franjas marrones y amarillas indican hasta dónde puede llegar el material al verterlo o nivelar el terreno. Activa ambas capas para ver los conflictos en rojo y amarillo."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -397,11 +429,43 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHybridAccessTooltip",
-    "Previsualiza rutas estrechas y anchas al usar Crear designaciones, incluido el modo AUTO. Acepta una ruta antes de tiempo o cancela mientras ATD sigue mejorándola. La mejor ruta se aplica automáticamente al terminar la búsqueda. Requiere Usar subproceso de trabajo en Configuración mundial. La preparación automática de terrenos de cultivo funciona como de costumbre."
+    "Previsualiza rutas estrechas y anchas al usar Crear designaciones, incluido el modo AUTO. Acepta una ruta antes de tiempo o cancela mientras ATD sigue mejorándola. La mejor ruta se aplica automáticamente al terminar la búsqueda. Requiere activar «Usar subproceso de trabajo» en «Este mundo». La preparación automática de terrenos de cultivo funciona como de costumbre."
   ],
   [
-    "AutoTerrainDesignations.HybridAccessRefining",
-    "Mejorando la ruta · Se acepta automáticamente al terminar"
+    "AutoTerrainDesignations.SettingsGlobalPathfinderLabel",
+    "Búsqueda global de rutas (experimental)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsGlobalPathfinderTooltip",
+    "Marca un área alejada de la torre minera sin trabajos de terreno ni torres planificadas. Elige «Ninguno» como filtro de escaneo y pulsa «Crear designaciones». Los vehículos pueden atravesar las zonas transitables de plantación de árboles. ATD puede asignar trabajos de terreno fuera del área de la torre."
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessLegend",
+    "Dorado · Ruta aproximada     Morado · Límite de búsqueda de trabajos"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStage",
+    "{0} · Se acepta automáticamente al finalizar"
+  ],
+  [
+    "AutoTerrainDesignations.AccessGuidedSearch",
+    "Búsqueda guiada"
+  ],
+  [
+    "AutoTerrainDesignations.AccessWiderSearch",
+    "Búsqueda guiada ampliada"
+  ],
+  [
+    "AutoTerrainDesignations.AccessLocalRefinement",
+    "Ajuste local"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullAStar",
+    "Búsqueda completa (A*)"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullDijkstra",
+    "Búsqueda completa (Dijkstra)"
   ],
   [
     "AutoTerrainDesignations.HybridAccessStats",
@@ -525,7 +589,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabPathfinder",
-    "Accesos"
+    "Búsqueda de rutas"
   ],
   [
     "AutoTerrainDesignations.SettingsPathfinderCostsHeading",
@@ -757,35 +821,23 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Guardar como valores globales"
+    "Usar en mundos nuevos"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
-    "Guarda estos ajustes en ATDsettings.json. Se usarán como valores predeterminados para todas las partidas nuevas."
+    "Copia las reglas y los valores predeterminados de las torres de este mundo a los nuevos. «Excavación libre» solo se aplica a este mundo."
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Restaurar valores globales"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Aplicar a esta partida los últimos ajustes globales guardados."
+    "Restaurar valores predeterminados de mundos nuevos"
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
-    "Guardado en ATDsettings.json."
+    "Preferencias guardadas."
   ],
   [
     "AutoTerrainDesignations.SettingsSaveFailed",
-    "Error al guardar; revisa el registro."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreFailed",
-    "No se pudieron restaurar los ajustes. Consulta el registro."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Valores globales restaurados."
+    "No se ha podido guardar. Consulta el registro."
   ],
   [
     "AutoTerrainDesignations.OreSlides",
@@ -852,6 +904,14 @@
     "Establecer la prioridad de minería de la torre en {0}."
   ],
   [
+    "AutoTerrainDesignations.OreSorterMove",
+    "Mover"
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterCopy",
+    "Copiar"
+  ],
+  [
     "AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
     "Solo los camiones asignados (y los camiones asignados a torres mineras participantes) podrán recoger o entregar carga aquí."
   ],
@@ -884,6 +944,18 @@
     "Terreno de cultivo listo"
   ],
   [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "La superficie de la granja se solapa con un edificio, entra en conflicto con una designación de cultivo o supera el límite de terreno de cultivo."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "Un edificio ocupa ahora el lugar de la granja."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "El juego no confirmó la colocación."
+  ],
+  [
     "AutoTerrainDesignations.FarmlandPlacementFailed",
     "Colocación de la granja cancelada"
   ],
@@ -893,7 +965,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
-    "Elige dónde esperan las excavadoras asignadas cuando están inactivas. La liberación suave funciona mejor con Excavación libre activada en Configuración mundial."
+    "Elige dónde esperan las excavadoras asignadas cuando están inactivas. La liberación suave funciona mejor con Excavación libre activada en «Este mundo»."
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleParkTip",
@@ -905,7 +977,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
-    "Desasigna temporalmente las excavadoras cuando la torre no tiene trabajo de excavación o está en pausa. Vuelven a asignarse cuando se reanuda el trabajo. Activa Excavación libre en Configuración mundial para que las excavadoras liberadas puedan trabajar fuera de las áreas de las torres mineras."
+    "Desasigna temporalmente las excavadoras cuando la torre no tiene trabajo de excavación o está en pausa. Vuelven a asignarse cuando se reanuda el trabajo. Activa Excavación libre en «Este mundo» para que las excavadoras liberadas puedan trabajar fuera de las áreas de las torres mineras."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -1048,23 +1120,19 @@
     "Mayús + Alt + clic para solicitar un nuevo {0} para {2} en {1}"
   ],
   [
-    "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "La superficie de la granja se solapa con un edificio, entra en conflicto con una designación de cultivo o supera el límite de terreno de cultivo."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandSiteOccupied",
-    "Un edificio ocupa ahora el lugar de la granja."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
-    "El juego no confirmó la colocación."
-  ],
-  [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
     "Abre o cierra la herramienta de designaciones de cultivo"
   ],
   [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
     "Designaciones de cultivo"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__label",
+    "Modo de designaciones de esquina"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
+    "Activa y alterna el modo de designaciones de esquina"
   ]
 ]

@@ -39,13 +39,19 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
             bool captureFixture = args.Length == 3 && args[0] == "capture-fixture";
             bool reductionFixture = args.Length == 3
                 && string.Equals(args[0], "reduction-fixture", StringComparison.OrdinalIgnoreCase);
-            bool caseMode = replay || benchmarkCodec || candidateReplay || reviewFixture
+            bool globalFixture = args.Length == 3
+                && string.Equals(args[0], "global-fixture", StringComparison.OrdinalIgnoreCase);
+            bool globalProfile = args.Length == 6 && args[0] == "global-profile";
+            bool terrain = args.Length == 5 && args[0] == "terrain";
+            bool caseMode = terrain || globalProfile || replay || benchmarkCodec || candidateReplay || reviewFixture
                 || compatibleReplay || traceCandidate || benchmark || auditCase
-                || captureFixture || reductionFixture || corridorExperiment || corridorOverlay || bandTraining || neuralExperiment || miningTerrain;
+                || captureFixture || reductionFixture || globalFixture || corridorExperiment || corridorOverlay || bandTraining || neuralExperiment || miningTerrain;
             if (!caseMode && args.Length != 2)
             {
                 Console.Error.WriteLine(
                     "Usage:\n"
+                    + "  AccessV2FixtureRunner terrain <ATD assembly> <CoI Managed directory> <file.terrain.gz> <recipe row>\n"
+                    + "  AccessV2FixtureRunner global-profile <ATD assembly> <CoI Managed directory> <input.atd.gz> <narrow|neural|ordinary|hybrid>[-baseline|-reuse] <visits>\n"
                     + "  AccessV2FixtureRunner <ATD assembly> <CoI Managed directory>\n"
                     + "  AccessV2FixtureRunner replay <ATD assembly> <CoI Managed directory> <case directory>\n"
                     + "  AccessV2FixtureRunner candidate-replay <ATD assembly> <CoI Managed directory> <case directory>\n"
@@ -54,6 +60,7 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                     + "  AccessV2FixtureRunner review-fixture <ATD assembly> <CoI Managed directory> <case directory or .mine> <accept|refine|cancel>\n"
                     + "  AccessV2FixtureRunner capture-fixture <ATD assembly> <CoI Managed directory>\n"
                     + "  AccessV2FixtureRunner reduction-fixture <ATD assembly> <CoI Managed directory>\n"
+                    + "  AccessV2FixtureRunner global-fixture <Replay Lab ATD assembly> <CoI Managed directory>\n"
                     + "  AccessV2FixtureRunner trace-candidate <ATD assembly> <CoI Managed directory> <case directory> <trace.csv>\n"
                     + "  AccessV2FixtureRunner benchmark <ATD assembly> <CoI Managed directory> <case directory> <repetitions>\n"
                     + "  AccessV2FixtureRunner corridor-experiment <ATD assembly> <CoI Managed directory> <case directory> <budget seconds> <ordinary|guided|multi>\n"
@@ -72,6 +79,16 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
             try
             {
                 Assembly assembly = Assembly.LoadFrom(assemblyPath);
+                if (globalFixture)
+                {
+                    Type globalRoutes = assembly.GetType(
+                        "AutoTerrainDesignations.Access.Reduction.ReducedAccessDomainFixtures", true);
+                    MethodInfo routes = globalRoutes.GetMethod("ValidateGlobalRoutes",
+                        BindingFlags.Static | BindingFlags.NonPublic)
+                        ?? throw new InvalidOperationException("Global routes require EnableReplayLab=true.");
+                    Console.WriteLine(routes.Invoke(null, null));
+                    return 0;
+                }
                 if (reductionFixture || captureFixture)
                     return RunIsolatedFixture(assembly, captureFixture);
                 Type? replayFixtures = assembly.GetType(
@@ -82,6 +99,22 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                         "This command requires an ATD build with the replay lab enabled. "
                         + "Build it with .\\build.ps1 -ReplayLab.");
                     return 2;
+                }
+                if (terrain)
+                {
+                    PrintAssemblyIdentity(assembly);
+                    var type = assembly.GetType("AutoTerrainDesignations.Access.TerrainRegression", true);
+                    Console.WriteLine(type.GetMethod("Replay", BindingFlags.Static | BindingFlags.NonPublic)!
+                        .Invoke(null, new object[] { Path.GetFullPath(args[3]), args[4] }));
+                    return 0;
+                }
+                if (globalProfile)
+                {
+                    PrintAssemblyIdentity(assembly);
+                    var type = assembly.GetType("AutoTerrainDesignations.Access.GlobalSearchProfile", true);
+                    type.GetMethod("Run", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,
+                        new object[] { Path.GetFullPath(args[3]), args[4], int.Parse(args[5]) });
+                    return 0;
                 }
                 if (replay)
                     return ReplayCase(assembly, Path.GetFullPath(args[3]));

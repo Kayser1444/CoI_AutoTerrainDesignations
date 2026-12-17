@@ -74,6 +74,10 @@ public sealed class AutoTerrainDesignationsTicker : MonoBehaviour
         try
         {
             AutoDepthDesignation.TickAccesswayManager(gamePaused);
+#if ATD_REPLAY_LAB
+            AutoDepthDesignation.TickGlobalCapture(gamePaused);
+            AutoDepthDesignation.TickRegression(gamePaused);
+#endif
         }
         catch { }
         float syncInterval = gamePaused ? PAUSED_SYNC_INTERVAL_SECONDS : ACTIVE_SYNC_INTERVAL_SECONDS;

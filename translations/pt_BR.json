@@ -105,7 +105,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigCreateTip",
-    "Escaneie e coloque designações de mineração na área desta torre."
+    "Procure trabalhos de mineração ou planeje acessos. Com a busca global de rotas ativada, o filtro “Nenhum” pode criar acessos fora da área da torre."
   ],
   [
     "AutoTerrainDesignations.DesigDebrisTip",
@@ -281,11 +281,43 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Material extraído misto procura produtos úteis mesmo quando já existem designações. Nenhum planeja apenas acessos a trabalhos existentes ou a uma torre de mineração planejada. Selecione um produto para procurá-lo especificamente."
+    "“Material extraído misto” procura produtos úteis mesmo quando já existem designações. “Nenhum” planeja acessos a trabalhos existentes ou a uma torre de mineração planejada. Com a busca global de rotas ativada, o destino também pode ser uma área vazia distante. Selecione um produto para procurá-lo especificamente."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",
     "Designações automáticas de terreno"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabPlayer",
+    "Jogador"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFactoryReset",
+    "Restaurar valor de fábrica"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsResetGroup",
+    "Redefinir esta aba"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsConfirmReset",
+    "Confirmar redefinição"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCancelReset",
+    "Cancelar"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFutureWorlds",
+    "Padrões para novos mundos"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCurrentWorld",
+    "Regras e padrões das torres deste mundo"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveColors",
+    "Salvar cores"
   ],
   [
     "AutoTerrainDesignations.SettingsTabDefaults",
@@ -293,7 +325,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabWorldSettings",
-    "Configurações mundiais"
+    "Este mundo"
   ],
   [
     "AutoTerrainDesignations.SettingsTabOreQuality",
@@ -352,16 +384,16 @@
     "Mostrar o alcance previsto do despejo"
   ],
   [
-    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
-    "Quando as designações de terreno estão visíveis, listras marrons e amarelas indicam até onde o material pode se espalhar durante o despejo ou o nivelamento. Ative as duas camadas para ver conflitos em vermelho e amarelo."
-  ],
-  [
     "AutoTerrainDesignations.SettingsHazardFenceLabel",
     "Mostrar cerca de segurança"
   ],
   [
     "AutoTerrainDesignations.SettingsHazardFenceTooltip",
     "Coloca postes e fita ao redor das áreas onde pode haver desmoronamentos ou onde o material despejado pode se espalhar. A cerca continua visível quando as designações de terreno estão ocultas."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Quando as designações de terreno estão visíveis, listras marrons e amarelas indicam até onde o material pode se espalhar durante o despejo ou o nivelamento. Ative as duas camadas para ver conflitos em vermelho e amarelo."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -397,11 +429,43 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHybridAccessTooltip",
-    "Veja uma prévia de rotas estreitas e largas ao usar Criar Designações, inclusive no modo AUTO. Aceite uma rota antecipadamente ou cancele enquanto o ATD a aprimora. A melhor rota é aplicada automaticamente ao fim da busca. Requer Usar thread de trabalho nas Configurações mundiais. A preparação automática de áreas agrícolas funciona normalmente."
+    "Veja uma prévia de rotas estreitas e largas ao usar Criar Designações, inclusive no modo AUTO. Aceite uma rota antecipadamente ou cancele enquanto o ATD a aprimora. A melhor rota é aplicada automaticamente ao fim da busca. Requer ativar “Usar thread de trabalho” em “Este mundo”. A preparação automática de áreas agrícolas funciona normalmente."
   ],
   [
-    "AutoTerrainDesignations.HybridAccessRefining",
-    "Aprimorando a rota · Aceite automático ao concluir"
+    "AutoTerrainDesignations.SettingsGlobalPathfinderLabel",
+    "Busca global de rotas (experimental)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsGlobalPathfinderTooltip",
+    "Marque uma área distante da torre de mineração, sem trabalhos de terreno nem torres planejadas. Defina o filtro de varredura como “Nenhum” e clique em “Criar Designações”. Os veículos podem atravessar trechos transitáveis das áreas de plantio de árvores. O ATD pode designar trabalhos de terreno fora da área da torre."
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessLegend",
+    "Dourado · Rota aproximada     Roxo · Limite de busca de trabalhos"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStage",
+    "{0} · Aceitação automática ao concluir"
+  ],
+  [
+    "AutoTerrainDesignations.AccessGuidedSearch",
+    "Busca guiada"
+  ],
+  [
+    "AutoTerrainDesignations.AccessWiderSearch",
+    "Busca guiada ampliada"
+  ],
+  [
+    "AutoTerrainDesignations.AccessLocalRefinement",
+    "Ajuste local"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullAStar",
+    "Busca completa (A*)"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullDijkstra",
+    "Busca completa (Dijkstra)"
   ],
   [
     "AutoTerrainDesignations.HybridAccessStats",
@@ -525,7 +589,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabPathfinder",
-    "Vias de acesso"
+    "Busca de rotas"
   ],
   [
     "AutoTerrainDesignations.SettingsPathfinderCostsHeading",
@@ -757,35 +821,23 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Salvar como padrão global"
+    "Usar em novos mundos"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
-    "Salva estas configurações em ATDsettings.json. Elas serão usadas como padrões para todos os novos jogos."
+    "Copie as regras e os padrões das torres deste mundo para os novos mundos. “Escavação livre” vale apenas para este mundo."
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Restaurar padrão global"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Aplicar a esta partida as últimas configurações globais salvas."
+    "Restaurar padrões para novos mundos"
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
-    "Salvo em ATDsettings.json."
+    "Preferências salvas."
   ],
   [
     "AutoTerrainDesignations.SettingsSaveFailed",
-    "Falha ao salvar; verifique o log."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreFailed",
-    "Falha ao restaurar. Consulte o registro."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Padrão global restaurado."
+    "Falha ao salvar. Verifique o registro."
   ],
   [
     "AutoTerrainDesignations.OreSlides",
@@ -852,6 +904,14 @@
     "Definir a prioridade de mineração da torre como {0}."
   ],
   [
+    "AutoTerrainDesignations.OreSorterMove",
+    "Mover"
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterCopy",
+    "Copiar"
+  ],
+  [
     "AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
     "Apenas os caminhões atribuídos (e os caminhões atribuídos às torres de mineração participantes) poderão coletar ou entregar carga aqui."
   ],
@@ -884,6 +944,18 @@
     "Área agrícola pronta"
   ],
   [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "A área da fazenda se sobrepõe a uma construção, entra em conflito com uma designação agrícola ou ultrapassa o limite de área agrícola."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "Uma construção agora ocupa o local da fazenda."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "O jogo não confirmou o posicionamento."
+  ],
+  [
     "AutoTerrainDesignations.FarmlandPlacementFailed",
     "Posicionamento da fazenda cancelado"
   ],
@@ -893,7 +965,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
-    "Escolha onde as escavadeiras atribuídas aguardam quando estão ociosas. A liberação suave funciona melhor com Escavação livre ativada nas Configurações mundiais."
+    "Escolha onde as escavadeiras atribuídas aguardam quando estão ociosas. A liberação suave funciona melhor com Escavação livre ativada em “Este mundo”."
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleParkTip",
@@ -905,7 +977,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
-    "Remove temporariamente a atribuição das escavadeiras quando a torre não tem trabalho de escavação ou está pausada. Elas são reatribuídas assim que o trabalho retorna. Ative Escavação livre nas Configurações mundiais para permitir que as escavadeiras liberadas trabalhem fora das áreas das torres de mineração."
+    "Remove temporariamente a atribuição das escavadeiras quando a torre não tem trabalho de escavação ou está pausada. Elas são reatribuídas assim que o trabalho retorna. Ative Escavação livre em “Este mundo” para permitir que as escavadeiras liberadas trabalhem fora das áreas das torres de mineração."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -1048,23 +1120,19 @@
     "Shift-Alt-clique para solicitar um novo {0} para {2} em {1}"
   ],
   [
-    "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "A área da fazenda se sobrepõe a uma construção, entra em conflito com uma designação agrícola ou ultrapassa o limite de área agrícola."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandSiteOccupied",
-    "Uma construção agora ocupa o local da fazenda."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
-    "O jogo não confirmou o posicionamento."
-  ],
-  [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
     "Abre ou fecha a ferramenta de designações agrícolas"
   ],
   [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
     "Designações agrícolas"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__label",
+    "Modo de designações de canto"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
+    "Ativa e alterna o modo de designações de canto"
   ]
 ]

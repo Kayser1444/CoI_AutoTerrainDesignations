@@ -73,7 +73,10 @@ namespace AutoTerrainDesignations.Access.Reduction
                         yield return new Tile2i(x, row.Key);
         }
 
-        internal static AccessTileCoverage Create(IEnumerable<Tile2i> tiles)
+        // Aligned square blocks can share the same runs across several rows.
+        // Compress these directly instead of sorting every individual tile.
+        internal static AccessTileCoverage Create(IEnumerable<Tile2i> tiles,
+            int blockSize = 1, Tile2i? clipMax = null)
         {
             var xsByY = new SortedDictionary<int, SortedSet<int>>();
             foreach (Tile2i tile in tiles)
@@ -108,36 +111,41 @@ namespace AutoTerrainDesignations.Access.Reduction
                             runMin = previous = x;
                             hasRun = true;
                         }
-                        else if ((long)x == (long)previous + 1L)
+                        else if ((long)x == (long)previous + blockSize)
                         {
                             previous = x;
                         }
                         else
                         {
-                            runs.Add(new Run(runMin, previous));
+                            runs.Add(new Run(runMin, Right(previous)));
                             runMin = previous = x;
                         }
                         minX = Math.Min(minX, x);
-                        maxX = Math.Max(maxX, x);
-                        count++;
+                        maxX = Math.Max(maxX, Right(x));
                     }
                     if (hasRun)
-                        runs.Add(new Run(runMin, previous));
-                    rows.Add(row.Key, runs.ToArray());
-                    hash = hash * 31 + row.Key;
-                    foreach (Run run in runs)
+                        runs.Add(new Run(runMin, Right(previous)));
+                    Run[] shared = runs.ToArray();
+                    for (int y = row.Key; y < row.Key + blockSize && y <= (clipMax?.Y ?? int.MaxValue); y++)
                     {
-                        hash = hash * 31 + run.MinX;
-                        hash = hash * 31 + run.MaxX;
+                        rows.Add(y, shared);
+                        hash = hash * 31 + y;
+                        foreach (Run run in shared)
+                        {
+                            count += (long)run.MaxX - run.MinX + 1;
+                            hash = hash * 31 + run.MinX;
+                            hash = hash * 31 + run.MaxX;
+                        }
                     }
                 }
                 return new AccessTileCoverage(
                     rows,
                     count,
                     new Tile2i(minX, xsByY.First().Key),
-                    new Tile2i(maxX, xsByY.Last().Key),
+                    new Tile2i(maxX, Math.Min(xsByY.Last().Key + blockSize - 1, clipMax?.Y ?? int.MaxValue)),
                     hash);
             }
+            int Right(int x) => Math.Min(x + blockSize - 1, clipMax?.X ?? int.MaxValue);
         }
     }
 
@@ -150,6 +158,7 @@ namespace AutoTerrainDesignations.Access.Reduction
         public int CorridorHalfWidth { get; }
         public long EstimatedBytes { get; }
         public int BuiltSourceBranchCount { get; }
+        public bool IsGlobal { get; }
         public int Fingerprint { get; }
 
         public ReducedAccessDomainPlan(
@@ -159,7 +168,8 @@ namespace AutoTerrainDesignations.Access.Reduction
             Tile2i goalProxy,
             int corridorHalfWidth,
             long estimatedBytes,
-            int builtSourceBranchCount)
+            int builtSourceBranchCount,
+            bool global = false)
         {
             SelectedSources = selectedSources;
             SearchOrigins = searchOrigins;
@@ -168,6 +178,7 @@ namespace AutoTerrainDesignations.Access.Reduction
             CorridorHalfWidth = corridorHalfWidth;
             EstimatedBytes = estimatedBytes;
             BuiltSourceBranchCount = builtSourceBranchCount;
+            IsGlobal = global;
             unchecked
             {
                 Fingerprint = ((searchOrigins.Fingerprint * 397)
@@ -447,11 +458,13 @@ namespace AutoTerrainDesignations.Access.Reduction
                     }
         }
 
+        internal static long EstimateBytes(long originCount, long tileCount)
+            => FixedOverheadBytes + tileCount * EstimatedCaptureTileBytes
+                + originCount * EstimatedOriginBytes;
+
         private static long EstimateBytes(
             AccessTileCoverage search, AccessTileCoverage capture)
-            => FixedOverheadBytes
-                + capture.Count * EstimatedCaptureTileBytes
-                + search.Count * EstimatedOriginBytes;
+            => EstimateBytes(search.Count, capture.Count);
 
         private static int RoundWidth(int width)
             => ((width + 3) / 4) * 4;

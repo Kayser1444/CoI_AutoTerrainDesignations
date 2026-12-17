@@ -107,6 +107,9 @@ namespace AutoTerrainDesignations
                     ? parsed
                     : BuildDefaultLevel;
 
+        internal static bool IsValid(string value) =>
+            string.Equals(value.Trim(), "Default", StringComparison.OrdinalIgnoreCase) || TryParseLevel(value, out _);
+
         private static bool TryParseLevel(string? value, out AtdDiagnosticLevel level)
         {
             if (Enum.TryParse(value?.Trim(), true, out level)

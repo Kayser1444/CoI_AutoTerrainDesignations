@@ -105,7 +105,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigCreateTip",
-    "이 관제탑의 영역을 스캔하여 채굴 지정을 배치합니다."
+    "채굴 작업을 검색하거나 진입로를 계획합니다. 전역 경로 탐색을 켜고 필터를 ‘없음’으로 설정하면 관제탑 영역 밖에도 진입로를 만들 수 있습니다."
   ],
   [
     "AutoTerrainDesignations.DesigDebrisTip",
@@ -281,11 +281,43 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "혼합 채굴 자재는 기존 지정이 있어도 유용한 자재를 검색합니다. 없음은 기존 작업 구역이나 건설 예정인 광산 관제탑으로 가는 진입로만 계획합니다. 특정 자재만 검색하려면 해당 자재를 선택하세요."
+    "‘혼합 채굴 자재’는 기존 지정이 있어도 유용한 자재를 검색합니다. ‘없음’은 기존 작업 구역이나 건설 예정인 광산 관제탑으로 가는 진입로를 계획합니다. 전역 경로 탐색을 켜면 멀리 떨어진 빈 구역도 목적지로 지정할 수 있습니다. 특정 자재만 검색하려면 해당 자재를 선택하세요."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",
     "자동 지형 지정"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabPlayer",
+    "플레이어"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFactoryReset",
+    "초기값으로 복원"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsResetGroup",
+    "이 탭 초기화"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsConfirmReset",
+    "초기화 확인"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCancelReset",
+    "취소"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFutureWorlds",
+    "새 월드의 기본값"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCurrentWorld",
+    "이 월드의 규칙 및 관제탑 기본값"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveColors",
+    "색상 저장"
   ],
   [
     "AutoTerrainDesignations.SettingsTabDefaults",
@@ -293,7 +325,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabWorldSettings",
-    "월드 설정"
+    "이 월드"
   ],
   [
     "AutoTerrainDesignations.SettingsTabOreQuality",
@@ -352,16 +384,16 @@
     "투기물의 예상 확산 범위 표시"
   ],
   [
-    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
-    "지형 작업 지정이 표시될 때 투기나 평탄화로 자재가 퍼질 수 있는 곳에 갈색과 노란색 줄무늬가 나타납니다. 두 레이어를 모두 켜면 작업이 충돌하는 구역이 빨간색과 노란색 격자로 표시됩니다."
-  ],
-  [
     "AutoTerrainDesignations.SettingsHazardFenceLabel",
     "위험 구역 울타리 표시"
   ],
   [
     "AutoTerrainDesignations.SettingsHazardFenceTooltip",
     "지반이 무너지거나 투기한 자재가 퍼질 수 있는 구역 둘레에 말뚝과 경고 테이프를 설치합니다. 지형 작업 지정을 숨겨도 울타리는 계속 표시됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "지형 작업 지정이 표시될 때 투기나 평탄화로 자재가 퍼질 수 있는 곳에 갈색과 노란색 줄무늬가 나타납니다. 두 레이어를 모두 켜면 작업이 충돌하는 구역이 빨간색과 노란색 격자로 표시됩니다."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -397,11 +429,43 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHybridAccessTooltip",
-    "지정 생성에서 AUTO를 포함한 좁고 넓은 경로를 미리 봅니다. ATD가 경로를 개선하는 동안 미리 확정하거나 탐색을 취소할 수 있습니다. 탐색이 끝나면 최적 경로가 자동 적용됩니다. 월드 설정에서 작업 스레드 사용을 켜야 합니다. 자동 농지 준비는 기존대로 작동합니다."
+    "지정 생성에서 AUTO를 포함한 좁고 넓은 경로를 미리 봅니다. ATD가 경로를 개선하는 동안 미리 확정하거나 탐색을 취소할 수 있습니다. 탐색이 끝나면 최적 경로가 자동 적용됩니다. ‘이 월드’에서 ‘작업 스레드 사용’을 켜야 합니다. 자동 농지 준비는 기존대로 작동합니다."
   ],
   [
-    "AutoTerrainDesignations.HybridAccessRefining",
-    "경로 개선 중 · 완료 시 자동 확정"
+    "AutoTerrainDesignations.SettingsGlobalPathfinderLabel",
+    "전역 경로 탐색 (실험적)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsGlobalPathfinderTooltip",
+    "광산 관제탑에서 멀리 떨어진 곳에 지형 작업이나 건설 예정인 관제탑이 없는 구역을 그리세요. 검색 필터를 ‘없음’으로 설정하고 ‘지정 생성’을 클릭하세요. 차량은 나무 심기 구역 중 통행 가능한 곳을 지날 수 있습니다. ATD는 관제탑 영역 밖에도 지형 작업을 지정할 수 있습니다."
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessLegend",
+    "금색 · 대략적인 경로     보라색 · 지형 작업 탐색 경계"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStage",
+    "{0} · 완료 시 자동 확정"
+  ],
+  [
+    "AutoTerrainDesignations.AccessGuidedSearch",
+    "유도 탐색"
+  ],
+  [
+    "AutoTerrainDesignations.AccessWiderSearch",
+    "확장 유도 탐색"
+  ],
+  [
+    "AutoTerrainDesignations.AccessLocalRefinement",
+    "구간별 최적화"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullAStar",
+    "전체 탐색 (A*)"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullDijkstra",
+    "전체 탐색 (다익스트라)"
   ],
   [
     "AutoTerrainDesignations.HybridAccessStats",
@@ -525,7 +589,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabPathfinder",
-    "진입로"
+    "경로 탐색"
   ],
   [
     "AutoTerrainDesignations.SettingsPathfinderCostsHeading",
@@ -757,35 +821,23 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "전역 기본값으로 저장"
+    "새 월드에 사용"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
-    "현재 설정을 ATDsettings.json에 저장합니다. 이후 모든 새 게임의 기본값으로 사용됩니다."
+    "이 월드의 규칙과 관제탑 기본값을 새 월드에 복사합니다. 자유 굴착은 이 월드에만 적용됩니다."
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "전역 기본값 복원"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "마지막으로 저장한 전역 설정을 현재 게임에 적용합니다."
+    "새 월드 기본값으로 복원"
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
-    "ATDsettings.json에 저장했습니다."
+    "환경설정을 저장했습니다."
   ],
   [
     "AutoTerrainDesignations.SettingsSaveFailed",
-    "저장 실패. 로그를 확인하세요."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreFailed",
-    "복원하지 못했습니다. 로그를 확인하세요."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "전역 기본값을 복원했습니다."
+    "저장하지 못했습니다. 로그를 확인하세요."
   ],
   [
     "AutoTerrainDesignations.OreSlides",
@@ -852,6 +904,14 @@
     "관제탑 채굴 우선순위를 {0}(으)로 설정합니다."
   ],
   [
+    "AutoTerrainDesignations.OreSorterMove",
+    "이동"
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterCopy",
+    "복사"
+  ],
+  [
     "AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
     "배정된 트럭(및 참여 중인 채굴 관제탑에 배정된 트럭)만 이곳에서 화물을 수거하거나 배달할 수 있습니다."
   ],
@@ -884,6 +944,18 @@
     "준비된 농지"
   ],
   [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "농장 부지가 건물과 겹치거나 지정한 농지와 충돌하거나 농지 한도를 초과합니다."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "농장 부지에 건물이 들어섰습니다."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "게임에서 배치가 확인되지 않았습니다."
+  ],
+  [
     "AutoTerrainDesignations.FarmlandPlacementFailed",
     "농장 배치가 취소되었습니다"
   ],
@@ -893,7 +965,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
-    "배정된 굴착기가 유휴 상태일 때 대기할 위치를 선택합니다. 월드 설정에서 자유 굴착을 켜면 임시 해제를 더 효과적으로 활용할 수 있습니다."
+    "배정된 굴착기가 유휴 상태일 때 대기할 위치를 선택합니다. ‘이 월드’에서 자유 굴착을 켜면 임시 해제를 더 효과적으로 활용할 수 있습니다."
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleParkTip",
@@ -905,7 +977,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
-    "관제탑에 굴착 작업이 없거나 관제탑이 일시 중지되면 굴착기의 배정을 일시 해제합니다. 작업이 재개되면 다시 배정됩니다. 해제된 굴착기가 관제탑 범위 밖에서 일하도록 하려면 월드 설정에서 자유 굴착을 켜세요."
+    "관제탑에 굴착 작업이 없거나 관제탑이 일시 중지되면 굴착기의 배정을 일시 해제합니다. 작업이 재개되면 다시 배정됩니다. 해제된 굴착기가 관제탑 범위 밖에서 일하도록 하려면 ‘이 월드’에서 자유 굴착을 켜세요."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -1048,23 +1120,19 @@
     "Shift+Alt+클릭으로 {1}에서 {2}용 {0}을(를) 새로 주문"
   ],
   [
-    "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "농장 부지가 건물과 겹치거나 지정한 농지와 충돌하거나 농지 한도를 초과합니다."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandSiteOccupied",
-    "농장 부지에 건물이 들어섰습니다."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
-    "게임에서 배치가 확인되지 않았습니다."
-  ],
-  [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
     "농지 지정 도구를 열거나 닫습니다"
   ],
   [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
     "농지 지정"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__label",
+    "모서리 지정 모드"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
+    "모서리 지정 모드를 켜고 전환합니다."
   ]
 ]

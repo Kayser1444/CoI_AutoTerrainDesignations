@@ -50,8 +50,8 @@ public static partial class AutoDepthDesignation
             readyPicker.Value(s_defaultReadyFarmlandColor);
             ResetFarmlandColors();
         }));
-        buttons.Add(new ButtonText(Button.Primary, AtdLocalization.SettingsSaveAsGlobal.AsFormatted, () =>
-            status.Value(TrySaveSettings(out _) ? AtdLocalization.SettingsSavedToFile.AsFormatted : AtdLocalization.SettingsSaveFailed.AsFormatted)));
+        buttons.Add(new ButtonText(Button.Primary, AtdLocalization.SettingsSaveColors.AsFormatted, () =>
+            status.Value(SaveFarmlandColors() ? AtdLocalization.SettingsSavedToFile.AsFormatted : AtdLocalization.SettingsSaveFailed.AsFormatted)));
         popup.Add(pendingPicker, new HorizontalDivider(), readyPicker, buttons, status);
 
         var overlay = s_desigRenderer?.CreateActivator();

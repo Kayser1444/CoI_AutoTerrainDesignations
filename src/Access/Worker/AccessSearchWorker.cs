@@ -433,7 +433,8 @@ namespace AutoTerrainDesignations.Access.Worker
                                 : AccessHybridSearch.Execute(job.Request,
                                     job.Request.Snapshot.Policy.SearchTimeoutSeconds, 3,
                                     () => AccessBandCostNetwork.LoadEmbedded(job.Request.RequiredWidth == 1),
-                                    control, job.Review.Publish),
+                                    control, job.Review.Publish, job.Review.RecordDiagnostics,
+                                    stageChanged: stage => job.Review.Stage = stage),
                             m_overlay.Dropped);
                     }
                     catch (Exception ex)

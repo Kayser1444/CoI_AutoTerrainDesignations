@@ -1,5 +1,8 @@
 # Mining worker and laboratory qualification
 
+For the routine multi-map checks and live farm simulations, see
+[ATD gameplay regression checks](gameplay-regression.md).
+
 Status: local fixtures pass; the game checks below remain a qualification checklist.
 
 Initial playtest: the maintainer reported fast placement. The 2026-08-31

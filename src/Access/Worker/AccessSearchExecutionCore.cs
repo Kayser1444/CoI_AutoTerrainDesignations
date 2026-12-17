@@ -35,7 +35,13 @@ namespace AutoTerrainDesignations.Access.Worker
             control?.Publish("Preparing search workspace", string.Empty, 0, 0);
             var workspace = new AccessSearchWorkspace(request.Snapshot);
             if (control is AccessCorridor.SearchControl corridorControl)
+            {
                 workspace.CorridorContains = corridorControl.Contains;
+                workspace.PreferContainedFill = corridorControl.PreferContainedFill;
+                if (corridorControl.Guided && request.RequiredWidth == 2
+                    && request.Snapshot.GlobalOrigins != null && AccessPathSearch.ShouldUseV2AStar(request, workspace))
+                    workspace.GlobalPairGuide = new AccessV2GlobalGuide(request.Snapshot);
+            }
             AccessPathSearch.AccessPathSearchSessionBuilder builder =
                 AccessPathSearch.CreateSessionBuilder(request, workspace);
             int timeoutSeconds = Math.Max(
@@ -56,6 +62,8 @@ namespace AutoTerrainDesignations.Access.Worker
             }
 
             AccessPathSearch.AccessPathSearchSession session = builder.Session;
+            if (request.Snapshot.GlobalOrigins != null && control != null)
+                session.StopGroundRepair = () => control.CancellationRequested;
             if (control?.CaptureOverlay == true)
                 session.NodeExplored = control.RecordNode;
             if (control?.CaptureExpansionTrace == true)

@@ -34,6 +34,7 @@ namespace AutoTerrainDesignations
             Access.Worker.AccessSearchWorker.Shared.SetCurrentWorld(
                 CurrentWorldGeneration);
             s_accesswayManager?.Reset("WorldReinitialized");
+            ClearGlobalAccessPreview();
             HideAccessRoutePreview();
             s_accesswayManager = new ATDAccesswayManager(
                 terminalObserver: LogAccesswayTerminalDiagnostic);
@@ -198,6 +199,7 @@ namespace AutoTerrainDesignations
         private static void ResetAccesswayManagerRuntime(string reason)
         {
             s_accesswayManager?.Reset(reason);
+            ClearGlobalAccessPreview();
             HideAccessRoutePreview();
             s_routePanel = null;
             s_accesswayManager = null;
@@ -316,6 +318,9 @@ namespace AutoTerrainDesignations
                     progressColumn.Add(
                         s_accesswayManagerProgressLabel,
                         s_accesswayManagerStatsLabel);
+                    if (handle.OwnerKey.EndsWith("/global-pathfinder", StringComparison.Ordinal))
+                        progressColumn.Add(new Label(AtdLocalization.GlobalAccessLegend.AsFormatted)
+                            .FontSize(14).NoTextWrap());
                     notification.Body.SetChildren(
                         progressColumn,
                         new ButtonIcon(

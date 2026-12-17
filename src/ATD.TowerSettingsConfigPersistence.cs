@@ -96,6 +96,8 @@ namespace AutoTerrainDesignations
             AppendJsonBool(sb, UseWorkerThread);
             sb.Append(",\"experimentalHybridAccess\":");
             AppendJsonBool(sb, ExperimentalHybridAccess);
+            sb.Append(",\"globalPathfinder\":");
+            AppendJsonBool(sb, GlobalPathfinder);
             sb.Append(",\"reduceOversizedAreas\":");
             AppendJsonBool(sb, ReduceOversizedAreas);
             sb.Append(",\"filterOreSpikes\":");
@@ -125,6 +127,7 @@ namespace AutoTerrainDesignations
                 .Append(s_dumpingPriorityWorldDefault
                     .ToString(CultureInfo.InvariantCulture));
             sb.Append('}');
+            AppendTowerDefaults(sb);
             sb.Append(",\"towerSettings\":[");
 
             bool first = true;
@@ -167,7 +170,7 @@ namespace AutoTerrainDesignations
                     && generatedHarvestTrees.Count > 0;
 
                 // Skip towers with no non-default state to persist.
-                if ((!hasSettings || settings.MatchesGlobalDefaults()) && !hasOre && (!hasPriority || priority == null) && !hasTerrainCollapsed && !hasOreCollapsed && !hasFarmingCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees)
+                if ((!hasSettings || settings.MatchesWorldDefaults()) && !hasOre && (!hasPriority || priority == null) && !hasTerrainCollapsed && !hasOreCollapsed && !hasFarmingCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees)
                 {
                     continue;
                 }
@@ -189,7 +192,7 @@ namespace AutoTerrainDesignations
                     if (overlays.Spread is bool spread) AppendJsonBool(sb.Append(",\"showSpread\":"), spread);
                     if (overlays.Fence is bool fence) AppendJsonBool(sb.Append(",\"showFence\":"), fence);
                     AppendIntOverride(sb, "maxHeightDiff", settings.MaxHeightDiff, AutoTerrainDesignationsMod.MaxHeightDiff);
-                    AppendIntOverride(sb, "vehicleClearance", (int)settings.VehicleClearance, (int)AccessVehicleClearanceMode.Auto);
+                    AppendIntOverride(sb, "vehicleClearance", (int)settings.VehicleClearance, (int)AutoTerrainDesignationsMod.VehicleClearance);
                     AppendIntOverride(sb, "maxLayersToExcavate", settings.MaxLayersToExcavate, AutoTerrainDesignationsMod.MaxLayersToExcavate);
                     AppendNullableIntOverride(sb, "maxDepthToDigTo", settings.MaxDepthToDigTo, AutoTerrainDesignationsMod.MaxDepthToDigTo);
                     AppendIntOverride(sb, "orePurityLevel", settings.OrePurityLevel, AutoTerrainDesignationsMod.OrePurityLevel);
@@ -272,6 +275,9 @@ namespace AutoTerrainDesignations
                 return false;
             }
 
+            if (root.TryGetValue("towerDefaults", out object baseline) && baseline is Dict<string, object> defaults)
+                RestoreTowerDefaults(defaults);
+
             if (root.TryGetValue("worldSettings", out object rawWorldSettings)
                 && rawWorldSettings is Dict<string, object> worldSettings)
             {
@@ -281,6 +287,8 @@ namespace AutoTerrainDesignations
                     SetUseWorkerThread(useWorkerThread);
                 if (TryGetBool(worldSettings, "experimentalHybridAccess", out bool hybridAccess))
                     SetExperimentalHybridAccess(hybridAccess);
+                if (TryGetBool(worldSettings, "globalPathfinder", out bool globalPathfinder))
+                    SetGlobalPathfinder(globalPathfinder);
                 if (TryGetBool(worldSettings, "reduceOversizedAreas", out bool reduceOversizedAreas))
                     SetReduceOversizedAreas(reduceOversizedAreas);
                 if (TryGetBool(worldSettings, "filterOreSpikes", out bool filterOreSpikes))
@@ -359,7 +367,7 @@ namespace AutoTerrainDesignations
 
                 var entityId = new EntityId(entityIdValue);
 
-                var settings = ATDTowerSettings.FromGlobalDefaults();
+                var settings = ATDTowerSettings.FromWorldDefaults();
                 if (TryGetBool(entry, "showCollapse", out bool showCollapse)) settings.Overlays.Collapse = showCollapse;
                 if (TryGetBool(entry, "showSpread", out bool showSpread)) settings.Overlays.Spread = showSpread;
                 if (TryGetBool(entry, "showFence", out bool showFence)) settings.Overlays.Fence = showFence;
@@ -487,6 +495,31 @@ namespace AutoTerrainDesignations
 
             if (restored.Count > 0)
                 target[entityId] = restored;
+        }
+
+        // Older v1 records omit fields equal to the global preference at save time.
+        // Persist that baseline so a different player profile cannot reinterpret them.
+        private static void AppendTowerDefaults(StringBuilder sb)
+        {
+            var defaults = ATDTowerSettings.FromWorldDefaults();
+            sb.Append(",\"towerDefaults\":{\"maxHeightDiff\":").Append(defaults.MaxHeightDiff)
+                .Append(",\"vehicleClearance\":").Append((int)defaults.VehicleClearance)
+                .Append(",\"maxLayersToExcavate\":").Append(defaults.MaxLayersToExcavate)
+                .Append(",\"maxDepthToDigTo\":").Append(defaults.MaxDepthToDigTo?.ToString(CultureInfo.InvariantCulture) ?? "null")
+                .Append(",\"orePurityLevel\":").Append(defaults.OrePurityLevel)
+                .Append(",\"excavatorIdlePolicy\":").Append((int)defaults.ExcavatorIdlePolicy)
+                .Append(",\"truckIdlePolicy\":").Append((int)defaults.TruckIdlePolicy).Append('}');
+        }
+
+        private static void RestoreTowerDefaults(Dict<string, object> defaults)
+        {
+            if (TryGetInt(defaults, "maxHeightDiff", out int slope)) AutoTerrainDesignationsMod.SetMaxHeightDiff(slope);
+            if (TryGetInt(defaults, "vehicleClearance", out int clearance)) AutoTerrainDesignationsMod.SetVehicleClearance((AccessVehicleClearanceMode)clearance);
+            if (TryGetInt(defaults, "maxLayersToExcavate", out int layers)) AutoTerrainDesignationsMod.SetMaxLayersToExcavate(layers);
+            if (TryGetNullableInt(defaults, "maxDepthToDigTo", out int? depth)) AutoTerrainDesignationsMod.SetMaxDepthToDigTo(depth);
+            if (TryGetInt(defaults, "orePurityLevel", out int ore)) AutoTerrainDesignationsMod.SetOrePurityLevel(ore);
+            if (TryGetInt(defaults, "excavatorIdlePolicy", out int excavators)) AutoTerrainDesignationsMod.SetExcavatorIdlePolicy((ExcavatorIdleBehavior)excavators);
+            if (TryGetInt(defaults, "truckIdlePolicy", out int trucks)) AutoTerrainDesignationsMod.SetTruckIdlePolicy((TruckIdleBehavior)trucks);
         }
 
         private static void AppendIntOverride(StringBuilder sb, string name, int value, int defaultValue)

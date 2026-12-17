@@ -2,6 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Mafi;
 using Mafi.Core.Terrain;
+#if ATD_REPLAY_LAB
+using System;
+using Mafi.Core.Entities.Static;
+using AutoTerrainDesignations.Access.Worker;
+using AutoTerrainDesignations.Access.V2;
+#endif
 
 namespace AutoTerrainDesignations.Access.Reduction
 {
@@ -9,6 +15,7 @@ namespace AutoTerrainDesignations.Access.Reduction
     {
         internal static bool ValidateAll(out string failure)
         {
+            if (!ValidateGlobalCorridors(out failure)) return false;
             PolygonTerrainArea2i area =
                 PolygonTerrainArea2i.FromRectOriginSize(
                     new Tile2i(0, 0), new RelTile2i(512, 512));
@@ -161,5 +168,182 @@ namespace AutoTerrainDesignations.Access.Reduction
             failure = string.Empty;
             return true;
         }
+
+        private static bool ValidateGlobalCorridors(out string failure)
+        {
+            // Two equally cheap passes north and south of a steep ridge.
+            var start = new Tile2i(12, 116);
+            var end = new Tile2i(220, 116);
+            var max = new Tile2i(253, 253);
+            GlobalAccessPlanner.Sample Sample(Tile2i cell) => new GlobalAccessPlanner.Sample(
+                cell.X == 14 && cell.Y != 3 && cell.Y != 25 ? 30f : 0f, 0f,
+                cell == AccessCorridor.Cell(end) ? end : (Tile2i?)null);
+            var planner = new GlobalAccessPlanner();
+            planner.Plan(start, end, end, max, Sample, 4096, 1f, 12, 256L << 20).Count();
+            ReducedAccessDomainPlan? domain = planner.Domain;
+            if (domain == null || !domain.IsGlobal || domain.GoalProxy != end
+                || !domain.SearchOrigins.Contains(new Tile2i(112, 24))
+                || !domain.SearchOrigins.Contains(new Tile2i(112, 200))
+                || System.Math.Abs(planner.Cost - (4 * 8 + 22 * 8 * 1.4142136f)) > 0.01f
+                || domain.CaptureTiles.Count >= 254 * 254
+                || !domain.CaptureTiles.Contains(start) || !domain.CaptureTiles.Contains(end)
+                || domain.CaptureTiles.EnumerateTiles().Any(t => t.X > max.X || t.Y > max.Y)
+                || domain.CaptureTiles.EnumerateTiles().LongCount() != domain.CaptureTiles.Count)
+            {
+                failure = $"Global search lost a ridge crossing or captured the rectangle. " +
+                    $"reason={planner.Failure} cost={planner.Cost} goal={domain?.GoalProxy} " +
+                    $"north={domain?.SearchOrigins.Contains(new Tile2i(112, 24))} " +
+                    $"south={domain?.SearchOrigins.Contains(new Tile2i(112, 200))} " +
+                    $"tiles={domain?.CaptureTiles.Count}/{domain?.CaptureTiles.EnumerateTiles().LongCount()}";
+                return false;
+            }
+            var route = planner.CoarseRoute(max).ToArray();
+            var edges = GlobalAccessPlanner.CorridorEdges(AccessTileCoverage.Create(
+                new[] { Tile2i.Zero, new Tile2i(4, 0) })).ToArray();
+            if (route.First() != start || route.Last() != end
+                || !route.Any(t => t.X == 116 && (t.Y == 28 || t.Y == 204))
+                || route.Any(t => !domain.SearchOrigins.Contains(new Tile2i(t.X & -4, t.Y & -4)))
+                || edges.Length != 6 || edges.Any(e => e.From.X == 4 && e.To.X == 4))
+            {
+                failure = "Global preview lost the ridge pass or drew an internal cell edge.";
+                return false;
+            }
+            var limited = new GlobalAccessPlanner();
+            limited.Plan(start, end, end, max, Sample, 4096, 1f, 12, 1).Count();
+            if (limited.Domain != null || limited.Failure != "SnapshotTooLarge")
+            {
+                failure = "Global search admitted an over-budget corridor.";
+                return false;
+            }
+            failure = string.Empty;
+            return true;
+        }
+
+#if ATD_REPLAY_LAB
+        // Offline only. Compare materialized V1 and V2 routes with the same
+        // solver given all terrain on a small, tractable two-plateau map.
+        internal static string ValidateGlobalRoutes()
+        {
+            if (!AutoDepthDesignation.IsGlobalSourceState(ConstructionState.InConstruction)
+                || !AutoDepthDesignation.IsGlobalSourceState(ConstructionState.Constructed)
+                || AutoDepthDesignation.IsGlobalSourceState(ConstructionState.Invalid)
+                || AutoDepthDesignation.IsGlobalSourceState(ConstructionState.PendingDeconstruction)
+                || AutoDepthDesignation.IsGlobalSourceState(ConstructionState.InDeconstruction))
+                throw new InvalidOperationException("Global source tower construction state was misclassified.");
+
+            // A full rectangle exceeds the live 1 GiB default. Verify a
+            // continuous, padded spine survives the memory fallback.
+            var distant = new Tile2i(992, 992);
+            var diagonal = new GlobalAccessPlanner();
+            diagonal.Plan(new Tile2i(16, 16), distant, distant, new Tile2i(1023, 1023),
+                cell => new GlobalAccessPlanner.Sample(4f, 0f,
+                    cell == AccessCorridor.Cell(distant) ? distant : (Tile2i?)null),
+                250000, 1f, 48, 1024L << 20).Count();
+            var corridor = diagonal.Domain ?? throw new InvalidOperationException(diagonal.Failure);
+            if (corridor.EstimatedBytes > 1024L << 20 || corridor.CaptureTiles.Contains(new Tile2i(960, 8)))
+                throw new InvalidOperationException("Long-distance capture exceeded its budget.");
+            for (int i = 16; i <= 992; i += 4)
+                if (!corridor.SearchOrigins.Contains(new Tile2i(i, i))
+                    || !corridor.SearchOrigins.Contains(new Tile2i(i + 4, i)))
+                    throw new InvalidOperationException("Long-distance capture lost a lane.");
+
+            var start = new Tile2i(12, 108);
+            var goal = new Tile2i(248, 112);
+            var max = new Tile2i(259, 223);
+            int tileCount = (max.X + 1) * (max.Y + 1);
+            const int cliff = 128;
+            var planner = new GlobalAccessPlanner();
+            planner.Plan(start, goal, goal, max, cell => new GlobalAccessPlanner.Sample(
+                cell.X * GlobalAccessPlanner.Step < cliff ? 4f : 5f,
+                0f, cell == AccessCorridor.Cell(goal) ? goal : (Tile2i?)null),
+                1000, 1f, 48, 1024L << 20).Count();
+            var domain = planner.Domain ?? throw new InvalidOperationException(planner.Failure);
+            if (domain.CaptureTiles.Count >= tileCount)
+                throw new InvalidOperationException("Expected a partial snapshot.");
+            var reports = new List<string>();
+            foreach (int width in new[] { 1, 2 })
+            {
+                float reference = Solve(width, null);
+                float candidate = Solve(width, domain);
+                if (candidate > reference * GlobalAccessPlanner.CostTarget)
+                    throw new InvalidOperationException($"V{width} cost {candidate} exceeded target for {reference}.");
+                reports.Add($"V{width} full={reference} global={candidate}");
+                reports.Add($"V{width} forestry={Solve(width, domain, planted: true)}");
+            }
+            return $"Global diagonal captured={corridor.CaptureTiles.Count}/1048576 " +
+                $"plateaus captured={domain.CaptureTiles.Count}/{tileCount} " + string.Join(" ", reports);
+
+            float Solve(int width, ReducedAccessDomainPlan? mask, bool planted = false)
+            {
+                // As in the live snapshot, planting around the entire tower
+                // and goal leaves ground navigable but forbids generation.
+                bool Forestry(Tile2i tile) => planted && (tile.X < 48 || tile.X >= 216);
+                bool Obstructed(Tile2i tile) => planted && tile.X == 32 && tile.Y >= 96 && tile.Y <= 120;
+                var flat = new AccessHeightProfile(8, 8, 8, 8);
+                var profiles = new Dictionary<Tile2i, AccessHeightProfile> { [start] = flat };
+                if (width == 2) profiles[start + new RelTile2i(0, 4)] = flat;
+                var heights = new Dictionary<Tile2i, int>();
+                var centers = new Dictionary<Tile2i, int>();
+                var ground = new List<Tile2i>();
+                for (int y = 0; y <= max.Y; y++)
+                    for (int x = 0; x <= max.X; x++)
+                    {
+                        var tile = new Tile2i(x, y);
+                        if (mask != null && !mask.CaptureTiles.Contains(tile)) continue;
+                        heights[tile] = x < cliff ? 8 : 10;
+                        if ((x < cliff - 4 || x >= cliff + 4) && !Obstructed(tile)
+                            && !profiles.ContainsKey(new Tile2i(x & -4, y & -4)))
+                            ground.Add(tile);
+                        if (x % 4 == 0 && y % 4 == 0 && x + 4 <= max.X && y + 4 <= max.Y
+                            && !Forestry(tile) && (mask == null || mask.SearchOrigins.Contains(tile)))
+                            centers[tile] = heights[tile];
+                    }
+                var snapshot = new AccessSearchSnapshot(mask?.SearchOrigins.BoundsMin ?? Tile2i.Zero,
+                    mask?.SearchOrigins.BoundsMax ?? new Tile2i((max.X - 4) & -4, (max.Y - 4) & -4),
+                    start, 6, 12, true, true, true,
+                    1f, 1f, heights, centers, profiles, profiles.Keys, ground, new[] { goal },
+                    Array.Empty<Tile2i>(), Array.Empty<Tile2i>(), Array.Empty<AccessDurabilityCorner>(),
+                    physicalTerrainMin: Tile2i.Zero, physicalTerrainMax: max, vehicleWidth: width == 2 ? 5 : 3,
+                    policy: AccessSearchPolicySnapshot.MiningExperiment(1f),
+                    captureCoverage: mask?.CaptureTiles, globalOrigins: mask?.SearchOrigins);
+                var request = new AccessPathRequest("plateaus", snapshot,
+                    new AccessPathEndpoint(AccessPathEndpointKind.FixedProfiles, profiles.Keys),
+                    new AccessPathEndpoint(AccessPathEndpointKind.GroundTiles, new[] { goal }),
+                    width, AccessPathIntent.ConstructAccessway, float.MaxValue,
+                    width == 2 ? AccessV2FrontageDiscovery.Build(snapshot, profiles.Keys) : null);
+                bool offered = false;
+                var stages = new List<AccessSearchStage>();
+                var outcome = mask == null
+                    ? AccessSearchExecutionCore.Execute(request)
+                    : AccessHybridSearch.Execute(request, 60, 3,
+                        () => AccessBandCostNetwork.LoadEmbedded(width == 1), null,
+                        (_, pass, __) =>
+                        {
+                            offered = true;
+                            reports.Add($"V{width} offer={pass}");
+                        }, stageChanged: stage =>
+                        {
+                            if (offered && stage is AccessSearchStage.FullAStar or AccessSearchStage.FullDijkstra)
+                                throw new InvalidOperationException($"V{width} restarted the full search after a valid global route.");
+                            stages.Add(stage);
+                        });
+                if (mask != null && (!stages.Contains(AccessSearchStage.Wider) || !stages.Contains(AccessSearchStage.Local)))
+                    throw new InvalidOperationException($"V{width} lost global widening or local refinement.");
+                var result = outcome.SearchResult;
+                if (!result.Success || !outcome.Plan.IsValid || outcome.Plan.Designations.Count == 0
+                    || !profiles.ContainsKey(result.StartOrigin)
+                    || result.ReachedGoalKind != AccessReachedGoalKind.TowerGround
+                    || (result.V2Route?.GroundPath.LastOrDefault() ?? result.Path.LastOrDefault().Position) != goal
+                    || (result.V2Route?.GroundPath ?? result.Path.Where(node => node.IsGround)
+                        .Select(node => node.Position)).Any(Obstructed)
+                    || outcome.Plan.Designations.Any(item => Forestry(item.Origin))
+                    || outcome.Plan.CleanupOrigins.Any(item => Forestry(item.Origin))
+                    || mask != null && outcome.Plan.Designations.Any(item => !mask.SearchOrigins.Contains(item.Origin)))
+                    throw new InvalidOperationException($"V{width} global={mask != null} forestry={planted} " +
+                        $"search={result.FailureReason} plan={outcome.Plan.FailureReason} work={outcome.Plan.Designations.Count}");
+                return result.Cost;
+            }
+        }
+#endif
     }
 }

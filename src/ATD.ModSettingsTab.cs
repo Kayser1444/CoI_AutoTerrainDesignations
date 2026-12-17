@@ -11,7 +11,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using CoI.AutoHelpers.Settings;
+using CoI.AutoHelpers.Preferences;
 using Mafi;
+using Mafi.Core.Syncers;
 using Mafi.Localization;
 using Mafi.Unity.UiToolkit;
 using Mafi.Unity.UiToolkit.Component;
@@ -77,94 +79,229 @@ namespace AutoTerrainDesignations
                 PATHFINDER_ICON);
         }
 
-        private static UiComponent BuildDefaultsContent()
+        internal static ModSettingsTab BuildPlayerTab() => new ModSettingsTab(
+            MOD_ID, AtdLocalization.SettingsModName.AsFormatted, AtdLocalization.SettingsTabPlayer.AsFormatted,
+            90, BuildPlayerContent, GAME_SETTINGS_ICON, MOD_ICON);
+
+        // Defaults edits the stored seed. This World uses the same controls against
+        // live gameplay values. Neither tab writes through to the other implicitly.
+        private sealed class Page
         {
-            var refreshers = new List<Action>();
-            var content = BuildSettingsColumn();
+            private readonly PreferenceGroup m_group;
+            private readonly bool m_defaults;
+            private static int s_defaultsRevision;
+            private bool m_refreshing;
+            private readonly HashSet<AutoDepthDesignation.Preference> m_visibleFields = new();
+            private readonly List<Action> m_refreshers = new();
+            private readonly Label m_status = new Label(LocStrFormatted.Empty);
+            internal readonly Column Content = BuildSettingsColumn();
 
-            AddMiningDefaultsSection(content, refreshers);
-            AddPanelDefaultsSection(content, refreshers);
+            internal Page(PreferenceGroup group, bool defaults = false)
+            {
+                m_group = group;
+                m_defaults = defaults;
+                if (defaults) Content.Observe(() => s_defaultsRevision).Do(_ => Refresh());
+            }
 
-            content.Add(BuildFooter(refreshers));
+            internal T Read<T>(string key)
+            {
+                var field = AutoDepthDesignation.Field(key);
+                return (T)(m_defaults ? field.Preferred : field.Current());
+            }
 
-            return content;
+            internal bool Refreshing => m_refreshing;
+
+            internal void ReportSave(bool saved) =>
+                m_status.Value(saved ? LocStrFormatted.Empty : AtdLocalization.SettingsSaveFailed.AsFormatted);
+
+            internal void Change(string key, object value)
+            {
+                if (m_refreshing) return;
+                var field = AutoDepthDesignation.Field(key);
+                if (m_defaults)
+                {
+                    if (!field.Valid(value) || Equals(value, field.Preferred)) return;
+                    ReportSave(AutoDepthDesignation.SavePreferences(new[] { field }, _ => value));
+                }
+                else
+                {
+                    field.Apply(value);
+                    if (field.World) return;
+                    ReportSave(AutoDepthDesignation.SaveCurrentPreferences(new[] { field }));
+                }
+            }
+
+            internal void OnRefresh(Action action) => m_refreshers.Add(action);
+
+            private void Reset(IEnumerable<AutoDepthDesignation.Preference> fields)
+            {
+                if (!m_defaults)
+                    foreach (var field in fields) field.Apply(field.World ? field.Preferred : field.Factory);
+                if (m_defaults || m_group != PreferenceGroup.World)
+                    ReportSave(AutoDepthDesignation.SavePreferences(fields, field => field.Factory));
+                Refresh();
+            }
+
+            private void Refresh()
+            {
+                m_refreshing = true;
+                try { foreach (var refresh in m_refreshers) refresh(); }
+                finally { m_refreshing = false; }
+            }
+
+            internal void Add(Row row, params string[] keys)
+            {
+                var fields = keys.Select(AutoDepthDesignation.Field).ToArray();
+                m_visibleFields.UnionWith(fields);
+                PreferenceUi.AddReset(row,
+                    () => fields.Any(f => !Equals(m_defaults ? f.Preferred : f.Current(),
+                        f.World && !m_defaults ? f.Preferred : f.Factory)),
+                    () => (m_group == PreferenceGroup.World && !m_defaults
+                        ? AtdLocalization.SettingsRestoreDefaults : AtdLocalization.SettingsFactoryReset).AsFormatted,
+                    () => Reset(fields));
+                Content.Add(row);
+            }
+
+            internal void Toggle(string key, LocStr label, LocStr tooltip) =>
+                Add(BuildToggleRow(label.AsFormatted, tooltip.AsFormatted,
+                    () => Read<bool>(key), v => Change(key, v), m_refreshers), key);
+
+            internal void Integer(string key, LocStr label, LocStr tooltip,
+                int step = 1, int shift = 5, int ctrl = 10, Func<int, string>? format = null) =>
+                Add(BuildIntStepRow(label.AsFormatted, tooltip.AsFormatted, () => Read<int>(key),
+                    v => Change(key, v), format ?? (v => v.ToString(CultureInfo.InvariantCulture)),
+                    m_refreshers, step, shift, ctrl), key);
+
+            internal void Number(string key, LocStr label, LocStr tooltip,
+                float step = 0.05f, float shift = 0.1f, float ctrl = 0.25f) =>
+                Add(BuildFloatStepRow(label.AsFormatted, tooltip.AsFormatted, () => Read<float>(key),
+                    v => Change(key, Math.Max(0, v)), FormatFloat, m_refreshers, step, shift, ctrl), key);
+
+            internal void AddBottomFlattening() =>
+                Add(BuildIntStepRow(AtdLocalization.SettingsBottomFlatteningLabel.AsFormatted,
+                    AtdLocalization.SettingsBottomFlatteningTooltip.AsFormatted, GetBottomFlatteningValue,
+                    value =>
+                    {
+                        SetBottomFlatteningValue(value);
+                        ReportSave(AutoDepthDesignation.SaveCurrentPreferences(new[] { AutoDepthDesignation.Field("bottomFlatteningEnabled"),
+                            AutoDepthDesignation.Field("bottomFlatteningStrength") }));
+                    }, v => v.ToString(CultureInfo.InvariantCulture), m_refreshers),
+                    "bottomFlatteningEnabled", "bottomFlatteningStrength");
+
+            internal UiComponent Finish()
+            {
+                bool world = m_group == PreferenceGroup.World && !m_defaults;
+                if (world)
+                {
+                    Content.Add(new ButtonText(Button.Primary, AtdLocalization.SettingsSaveAsGlobal.AsFormatted, () =>
+                    {
+                        bool saved = AutoDepthDesignation.SaveCurrentPreferences(m_visibleFields);
+                        if (saved) ++s_defaultsRevision;
+                        m_status.Value((saved ? AtdLocalization.SettingsSavedToFile : AtdLocalization.SettingsSaveFailed).AsFormatted);
+                    }).Tooltip(AtdLocalization.SettingsSaveAsGlobalTooltip.AsFormatted));
+                }
+                Content.Add(m_status);
+                Content.Add(PreferenceUi.ConfirmReset(
+                    (world ? AtdLocalization.SettingsRestoreDefaults : AtdLocalization.SettingsResetGroup).AsFormatted,
+                    AtdLocalization.SettingsConfirmReset.AsFormatted, AtdLocalization.SettingsCancelReset.AsFormatted,
+                    () => Reset(m_visibleFields)));
+                return Content;
+            }
         }
 
-        private static UiComponent BuildWorldSettingsContent()
+        private static UiComponent BuildPlayerContent()
         {
-            var refreshers = new List<Action>();
-            var content = BuildSettingsColumn();
-
-            AddVanillaIssueCorrectionSection(content, refreshers);
-            AddScanBehaviorSection(content, refreshers);
-            AddPerformanceSection(content, refreshers);
-            AddWorldSafetySection(content, refreshers);
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingAdditionalFeatures.AsFormatted));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsDefaultMineLabel.AsFormatted,
-                AtdLocalization.SettingsDefaultMineTooltip.AsFormatted,
-                () => AutoDepthDesignation.DefaultMineEnabled,
-                AutoDepthDesignation.SetDefaultMineEnabled,
-                refreshers));
-            AddTerrainDisturbanceSection(content, refreshers);
-            AddNotificationsSection(content, refreshers);
-
-            content.Add(BuildFooter(refreshers));
-
-            return content;
+            var page = new Page(PreferenceGroup.Player);
+            page.Toggle("terrainDesignationsPanelCollapsed", AtdLocalization.SettingsMiningPanelCollapsedLabel, AtdLocalization.SettingsMiningPanelCollapsedTooltip);
+            page.Toggle("oreCompositionPanelCollapsed", AtdLocalization.SettingsOrePanelCollapsedLabel, AtdLocalization.SettingsOrePanelCollapsedTooltip);
+            page.Toggle("farmingPanelCollapsed", AtdLocalization.SettingsFarmingPanelCollapsedLabel, AtdLocalization.SettingsFarmingPanelCollapsedTooltip);
+            page.Toggle("includeLandslides", AtdLocalization.OreSlides, AtdLocalization.OreSlidesTip);
+            page.AddBottomFlattening();
+            page.Integer("batchSize", AtdLocalization.SettingsBatchSizeLabel, AtdLocalization.SettingsBatchSizeTooltip);
+            page.Content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingNotifications.AsFormatted));
+            page.Toggle("excavatorCompletionNotifications", AtdLocalization.SettingsExcavatorNotificationsLabel, AtdLocalization.SettingsExcavatorNotificationsTooltip);
+            page.Toggle("rampNotificationsEnabled", AtdLocalization.SettingsRampNotificationsLabel, AtdLocalization.SettingsRampNotificationsTooltip);
+            return page.Finish();
         }
 
-        private static UiComponent BuildPathfinderContent()
+        private static UiComponent BuildDefaultsContent() => BuildWorldPage(true);
+        private static UiComponent BuildWorldSettingsContent() => BuildWorldPage(false);
+
+        private static UiComponent BuildWorldPage(bool defaults)
         {
-            var refreshers = new List<Action>();
-            var content = BuildSettingsColumn();
-            AddExperimentalAccessSection(content, refreshers);
-            content.Add(BuildFooter(refreshers));
-            return content;
+            var page = new Page(PreferenceGroup.World, defaults);
+            var content = page.Content;
+            content.Add(BuildSectionHeading((defaults ? AtdLocalization.SettingsFutureWorlds : AtdLocalization.SettingsCurrentWorld).AsFormatted));
+            page.Add(BuildAccesswayModeRow(page), "vehicleClearance");
+            page.Add(BuildDumpingPriorityRow(page), "dumpingPriority");
+            page.Integer("maxLayersToExcavate", AtdLocalization.DesigMaxLayersLabel, AtdLocalization.DesigMaxLayersTip, format: FormatNoLimitZero);
+            page.Add(BuildNullableDepthRow(page), "maxDepthToDigTo");
+            page.Add(BuildOreQualitySliderRow(page), "orePurityLevel");
+            page.Integer("maxSlopeHeightDiff", AtdLocalization.SettingsMaxSlopeLabel, AtdLocalization.SettingsMaxSlopeTooltip);
+            page.Add(BuildExcavatorIdlePolicyRow(page), "excavatorIdlePolicy");
+            page.Add(BuildTruckIdlePolicyRow(page), "truckIdlePolicy");
+            page.Toggle("filterOreSpikes", AtdLocalization.SettingsFilterOreSpikesLabel, AtdLocalization.SettingsFilterOreSpikesTooltip);
+            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingPerformance.AsFormatted));
+            page.Toggle("useWorkerThread", AtdLocalization.SettingsUseWorkerThreadLabel, AtdLocalization.SettingsUseWorkerThreadTooltip);
+            page.Toggle("reduceOversizedAreas", AtdLocalization.SettingsReduceOversizedAreasLabel, AtdLocalization.SettingsReduceOversizedAreasTooltip);
+            page.Toggle("experimentalHybridAccess", AtdLocalization.SettingsHybridAccessLabel, AtdLocalization.SettingsHybridAccessTooltip);
+            page.Toggle("globalPathfinder", AtdLocalization.SettingsGlobalPathfinderLabel, AtdLocalization.SettingsGlobalPathfinderTooltip);
+            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingWorldSafety.AsFormatted));
+            page.Toggle("accessAvoidOcean", AtdLocalization.SettingsAvoidOceanLabel, AtdLocalization.SettingsAvoidOceanTooltip);
+            page.Toggle("accessAvoidBuildings", AtdLocalization.SettingsAvoidBuildingsLabel, AtdLocalization.SettingsAvoidBuildingsTooltip);
+            page.Toggle("allowRampsOutsideTowerAreas", AtdLocalization.SettingsAllowRampsOutsideTowerAreasLabel, AtdLocalization.SettingsAllowRampsOutsideTowerAreasTooltip);
+            page.Toggle("accessHarvestDisruptedTrees", AtdLocalization.SettingsHarvestDisruptedTreesLabel, AtdLocalization.SettingsHarvestDisruptedTreesTooltip);
+            page.Toggle("accessAllowDigToRemoveDebris", AtdLocalization.SettingsAllowDigToRemoveDebrisLabel, AtdLocalization.SettingsAllowDigToRemoveDebrisTooltip);
+            page.Add(BuildQuickRemoveDebrisPolicyRow(page), "accessQuickRemoveDebrisPolicy");
+            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingMiningVisualization.AsFormatted));
+            page.Toggle("miningHazardOverlayEnabled", AtdLocalization.SettingsMiningHazardOverlayLabel, AtdLocalization.SettingsMiningHazardOverlayTooltip);
+            page.Toggle("dumpingHazardOverlayEnabled", AtdLocalization.SettingsDumpingHazardOverlayLabel, AtdLocalization.SettingsDumpingHazardOverlayTooltip);
+            page.Toggle("hazardFenceEnabled", AtdLocalization.SettingsHazardFenceLabel, AtdLocalization.SettingsHazardFenceTooltip);
+            if (!defaults)
+            {
+                content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingAdditionalFeatures.AsFormatted));
+                var refresh = new List<Action>();
+                content.Add(BuildToggleRow(AtdLocalization.SettingsDefaultMineLabel.AsFormatted,
+                    AtdLocalization.SettingsDefaultMineTooltip.AsFormatted, () => AutoDepthDesignation.DefaultMineEnabled,
+                    AutoDepthDesignation.SetDefaultMineEnabled, refresh));
+            }
+            return page.Finish();
         }
 
         private static UiComponent BuildOreQualityContent()
         {
-            var refreshers = new List<Action>();
-            var content = BuildSettingsColumn();
-
+            var page = new Page(PreferenceGroup.Ore);
             for (int level = 0; level < AutoDepthDesignation.PurityLevelCount; level++)
             {
-                int capturedLevel = level;
-                content.Add(BuildSectionHeading(L(LevelName(capturedLevel))));
-                content.Add(BuildFloatStepRow(
-                    AtdLocalization.SettingsMinOreHeightLabel.AsFormatted,
-                    AtdLocalization.SettingsMinOreHeightTooltip.AsFormatted,
-                    () => AutoDepthDesignation.GetMinOreHeightForLevel(capturedLevel),
-                    value => AutoDepthDesignation.TrySetMinOreHeightForLevel(capturedLevel, Math.Max(0f, value)),
-                    FormatFloat,
-                    refreshers));
-                content.Add(BuildFloatStepRow(
-                    AtdLocalization.SettingsMinBottomDensityLabel.AsFormatted,
-                    AtdLocalization.SettingsMinBottomDensityTooltip.AsFormatted,
-                    () => AutoDepthDesignation.GetMinBottomOreDensityForLevel(capturedLevel),
-                    value => AutoDepthDesignation.TrySetMinBottomOreDensityForLevel(capturedLevel, value),
-                    FormatRatio,
-                    refreshers));
-                content.Add(BuildFloatStepRow(
-                    AtdLocalization.SettingsMinOrePurityLabel.AsFormatted,
-                    AtdLocalization.SettingsMinOrePurityTooltip.AsFormatted,
-                    () => AutoDepthDesignation.GetMinOrePurityForLevel(capturedLevel),
-                    value => AutoDepthDesignation.TrySetMinOrePurityForLevel(capturedLevel, value),
-                    FormatRatio,
-                    refreshers));
-                content.Add(BuildIntStepRow(
-                    AtdLocalization.SettingsMinComponentSizeLabel.AsFormatted,
-                    AtdLocalization.SettingsMinComponentSizeTooltip.AsFormatted,
-                    () => AutoDepthDesignation.GetMinComponentSizeForLevel(capturedLevel),
-                    value => AutoDepthDesignation.TrySetMinComponentSizeForLevel(capturedLevel, value),
-                    value => value.ToString(CultureInfo.InvariantCulture),
-                    refreshers));
+                page.Content.Add(BuildSectionHeading(L(LevelName(level))));
+                page.Number("minOreHeightByLevel." + level, AtdLocalization.SettingsMinOreHeightLabel, AtdLocalization.SettingsMinOreHeightTooltip);
+                page.Number("minBottomOreDensityByLevel." + level, AtdLocalization.SettingsMinBottomDensityLabel, AtdLocalization.SettingsMinBottomDensityTooltip);
+                page.Number("minOrePurityRatioByLevel." + level, AtdLocalization.SettingsMinOrePurityLabel, AtdLocalization.SettingsMinOrePurityTooltip);
+                page.Integer("minComponentSizeByLevel." + level, AtdLocalization.SettingsMinComponentSizeLabel, AtdLocalization.SettingsMinComponentSizeTooltip);
             }
+            return page.Finish();
+        }
 
-            content.Add(BuildFooter(refreshers));
-
-            return content;
+        private static UiComponent BuildPathfinderContent()
+        {
+            var page = new Page(PreferenceGroup.Pathfinder);
+            page.Add(BuildSafetyPolicySliderRow(page), "accessRaySlopeConservatism", "accessRayEndBuffer");
+            page.Toggle("suppressLegacyAccessRamps", AtdLocalization.SettingsSuppressLegacyRampsLabel, AtdLocalization.SettingsSuppressLegacyRampsTooltip);
+            page.Number("accessLandscapingCostDistanceScale", AtdLocalization.SettingsAccessLandscapingCostScaleLabel, AtdLocalization.SettingsAccessLandscapingCostScaleTooltip);
+            page.Number("accessPropCleanupLandscapingCost", AtdLocalization.SettingsAccessPropCleanupLandscapingCostLabel, AtdLocalization.SettingsAccessPropCleanupLandscapingCostTooltip);
+            page.Number("accessLandslideRunPerHeight", AtdLocalization.SettingsAccessLandslideRunLabel, AtdLocalization.SettingsAccessLandslideRunTooltip);
+            page.Content.Add(BuildSectionHeading(AtdLocalization.SettingsPathfinderCostsHeading.AsFormatted));
+            page.Number("accessGeneratedVFixedCost", AtdLocalization.SettingsTerrainDesignationCostLabel, AtdLocalization.SettingsTerrainDesignationCostTooltip);
+            page.Number("accessDirectWorkWeight", AtdLocalization.SettingsDirectTerrainWorkWeightLabel, AtdLocalization.SettingsDirectTerrainWorkWeightTooltip);
+            page.Number("accessSideRayWeight", AtdLocalization.SettingsSideRayWorkWeightLabel, AtdLocalization.SettingsSideRayWorkWeightTooltip);
+            page.Integer("accessCandidateRayMaxDistance", AtdLocalization.SettingsCandidateRayMaxDistanceLabel, AtdLocalization.SettingsCandidateRayMaxDistanceTooltip);
+            page.Content.Add(BuildSectionHeading(AtdLocalization.SettingsPathfinderLimitsHeading.AsFormatted));
+            page.Integer("accessMaxVisitedNodes", AtdLocalization.SettingsMaximumVisitedNodesLabel, AtdLocalization.SettingsMaximumVisitedNodesTooltip, 10000, 50000, 100000);
+            page.Integer("accessSearchTimeoutSeconds", AtdLocalization.SettingsSearchTimeoutLabel, AtdLocalization.SettingsSearchTimeoutTooltip, 5, 15, 60);
+            page.Integer("accessSearchFrameBudgetMs", AtdLocalization.SettingsFrameBudgetLabel, AtdLocalization.SettingsFrameBudgetTooltip);
+            page.Number("accessRayMaxCost", AtdLocalization.SettingsRayMaximumCostLabel, AtdLocalization.SettingsRayMaximumCostTooltip, 10f, 50f, 100f);
+            page.Number("accessRayUnresolvedPenalty", AtdLocalization.SettingsUnresolvedRayPenaltyLabel, AtdLocalization.SettingsUnresolvedRayPenaltyTooltip, 10f, 50f, 100f);
+            return page.Finish();
         }
 
         private static Column BuildSettingsColumn()
@@ -183,22 +320,7 @@ namespace AutoTerrainDesignations
                 .MarginLeft(-1.pt());
         }
 
-        private static void AddMiningDefaultsSection(Column content, List<Action> refreshers)
-        {
-            content.Add(BuildAccesswayModeRow(refreshers));
-            content.Add(BuildDumpingPriorityRow(refreshers));
-            content.Add(BuildIntStepRow(
-                AtdLocalization.DesigMaxLayersLabel.AsFormatted,
-                AtdLocalization.DesigMaxLayersTip.AsFormatted,
-                () => AutoTerrainDesignationsMod.MaxLayersToExcavate,
-                value => AutoTerrainDesignationsMod.SetMaxLayersToExcavate(value),
-                FormatNoLimitZero,
-                refreshers));
-            content.Add(BuildNullableDepthRow(refreshers));
-            content.Add(BuildOreQualitySliderRow(refreshers));
-        }
-
-        private static Row BuildAccesswayModeRow(List<Action> refreshers)
+        private static Row BuildAccesswayModeRow(Page page)
         {
             var dropdown = new Dropdown<AccessVehicleClearanceMode>(DesignationPanel.AccesswayModeOption)
                 .SetOptions(
@@ -210,10 +332,10 @@ namespace AutoTerrainDesignations
                     AccessVehicleClearanceMode.LegacyWidth3,
                     AccessVehicleClearanceMode.LegacyWidth4,
                     AccessVehicleClearanceMode.LegacyWidth5)
-                .SetValue(AutoTerrainDesignationsMod.VehicleClearance)
-                .OnValueChanged((mode, _) => AutoTerrainDesignationsMod.SetVehicleClearance(mode));
+                .SetValue((AccessVehicleClearanceMode)page.Read<int>("vehicleClearance"))
+                .OnValueChanged((mode, _) => page.Change("vehicleClearance", (int)mode));
             dropdown.Width(130.px());
-            refreshers.Add(() => dropdown.SetValue(AutoTerrainDesignationsMod.VehicleClearance));
+            page.OnRefresh(() => dropdown.SetValue((AccessVehicleClearanceMode)page.Read<int>("vehicleClearance")));
 
             var row = new Row().MarginTop(1.pt()).AlignItemsCenter();
             row.Add(new Label(AtdLocalization.DesigAccesswayModeLabel.AsFormatted));
@@ -222,18 +344,18 @@ namespace AutoTerrainDesignations
             return row;
         }
 
-        private static Row BuildDumpingPriorityRow(List<Action> refreshers)
+        private static Row BuildDumpingPriorityRow(Page page)
         {
             var dropdown = new DesignationPanel.DumpingPriorityDropdown();
-            dropdown.SetValue(AutoDepthDesignation.DumpingPriorityWorldDefault);
+            dropdown.SetValue(page.Read<int>("dumpingPriority"));
             dropdown.OnValueChanged((option, _) =>
                 {
                     int priority = DesignationPanel.DumpingPriorityFromOption(option);
-                    AutoDepthDesignation.SetDumpingPriorityWorldDefault(priority);
+                    page.Change("dumpingPriority", priority);
                     dropdown.SetValue(priority);
                 });
-            refreshers.Add(() => dropdown.SetValue(
-                AutoDepthDesignation.DumpingPriorityWorldDefault));
+            page.OnRefresh(() => dropdown.SetValue(
+                page.Read<int>("dumpingPriority")));
 
             var row = new Row().MarginTop(1.pt()).AlignItemsCenter();
             row.Add(new Label(AtdLocalization.DumpingPriorityLabel.AsFormatted)
@@ -243,9 +365,9 @@ namespace AutoTerrainDesignations
             return row;
         }
 
-        private static Row BuildOreQualitySliderRow(List<Action> refreshers)
+        private static Row BuildOreQualitySliderRow(Page page)
         {
-            int currentLevel = AutoTerrainDesignationsMod.OrePurityLevel;
+            int currentLevel = page.Read<int>("orePurityLevel");
             var slider = new SliderWithIncrements();
             void UpdateValueTooltip(int value) =>
                 slider.Tooltip(BuildOreQualityValueTooltip(value));
@@ -256,14 +378,14 @@ namespace AutoTerrainDesignations
                     UpdateValueTooltip(value))
                 .OnValueChanged(value =>
                 {
-                    AutoTerrainDesignationsMod.SetOrePurityLevel(value);
-                    UpdateValueTooltip(AutoTerrainDesignationsMod.OrePurityLevel);
+                    page.Change("orePurityLevel", value);
+                    UpdateValueTooltip(page.Read<int>("orePurityLevel"));
                 });
             slider.FlexGrow(0f).Width(150.px());
             UpdateValueTooltip(currentLevel);
-            refreshers.Add(() =>
+            page.OnRefresh(() =>
             {
-                int value = AutoTerrainDesignationsMod.OrePurityLevel;
+                int value = page.Read<int>("orePurityLevel");
                 slider.Value(value);
                 UpdateValueTooltip(value);
             });
@@ -298,7 +420,7 @@ namespace AutoTerrainDesignations
             return new LocStrFormatted(tooltip);
         }
 
-        private static Row BuildSafetyPolicySliderRow(List<Action> refreshers)
+        private static Row BuildSafetyPolicySliderRow(Page page)
         {
             SafetyPolicy currentPolicy = AutoTerrainDesignationsMod.GetSafetyPolicy();
             var slider = new SliderWithIncrements();
@@ -313,13 +435,16 @@ namespace AutoTerrainDesignations
                 })
                 .OnValueChanged(value =>
                 {
+                    if (page.Refreshing) return;
                     AutoTerrainDesignationsMod.SetSafetyPolicy((SafetyPolicy)value);
+                    page.ReportSave(AutoDepthDesignation.SaveCurrentPreferences(new[] { AutoDepthDesignation.Field("accessRaySlopeConservatism"),
+                        AutoDepthDesignation.Field("accessRayEndBuffer") }));
                     SafetyPolicy selectedPolicy = AutoTerrainDesignationsMod.GetSafetyPolicy();
                     UpdateValueTooltip((int)selectedPolicy);
                 });
             slider.FlexGrow(0f).Width(150.px());
             UpdateValueTooltip((int)currentPolicy);
-            refreshers.Add(() =>
+            page.OnRefresh(() =>
             {
                 int value = (int)AutoTerrainDesignationsMod.GetSafetyPolicy();
                 slider.Value(value);
@@ -359,193 +484,19 @@ namespace AutoTerrainDesignations
             }
         }
 
-        private static void AddScanBehaviorSection(Column content, List<Action> refreshers)
-        {
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingDesignations.AsFormatted));
-
-            content.Add(BuildIntStepRow(
-                AtdLocalization.SettingsMaxSlopeLabel.AsFormatted,
-                AtdLocalization.SettingsMaxSlopeTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.MaxHeightDiff,
-                value => AutoTerrainDesignationsMod.SetMaxHeightDiff(value),
-                value => value.ToString(CultureInfo.InvariantCulture),
-                refreshers));
-            content.Add(BuildIntStepRow(
-                AtdLocalization.SettingsBottomFlatteningLabel.AsFormatted,
-                AtdLocalization.SettingsBottomFlatteningTooltip.AsFormatted,
-                GetBottomFlatteningValue,
-                SetBottomFlatteningValue,
-                value => value.ToString(CultureInfo.InvariantCulture),
-                refreshers));
-        }
-
-
-        private static void AddExperimentalAccessSection(Column content, List<Action> refreshers)
-        {
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingExperimentalAccess.AsFormatted));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsHybridAccessLabel.AsFormatted,
-                AtdLocalization.SettingsHybridAccessTooltip.AsFormatted,
-                () => AutoDepthDesignation.ExperimentalHybridAccess,
-                AutoDepthDesignation.SetExperimentalHybridAccess,
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsSuppressLegacyRampsLabel.AsFormatted,
-                AtdLocalization.SettingsSuppressLegacyRampsTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.SuppressLegacyAccessRamps,
-                AutoTerrainDesignationsMod.SetSuppressLegacyAccessRamps,
-                refreshers));
-            content.Add(BuildQuickRemoveDebrisPolicyRow(refreshers));
-            content.Add(BuildFloatStepRow(
-                AtdLocalization.SettingsAccessLandscapingCostScaleLabel.AsFormatted,
-                AtdLocalization.SettingsAccessLandscapingCostScaleTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.AccessLandscapingCostDistanceScale,
-                value =>
-                {
-                    AutoTerrainDesignationsMod.SetAccessLandscapingCostDistanceScale(value);
-                    return true;
-                },
-                FormatFloat,
-                refreshers));
-            content.Add(BuildFloatStepRow(
-                AtdLocalization.SettingsAccessPropCleanupLandscapingCostLabel.AsFormatted,
-                AtdLocalization.SettingsAccessPropCleanupLandscapingCostTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.AccessPropCleanupLandscapingCost,
-                value =>
-                {
-                    AutoTerrainDesignationsMod.SetAccessPropCleanupLandscapingCost(value);
-                    return true;
-                },
-                FormatFloat,
-                refreshers));
-            content.Add(BuildFloatStepRow(
-                AtdLocalization.SettingsAccessLandslideRunLabel.AsFormatted,
-                AtdLocalization.SettingsAccessLandslideRunTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.AccessLandslideRunPerHeight,
-                value =>
-                {
-                    AutoTerrainDesignationsMod.SetAccessLandslideRunPerHeight(value);
-                    return true;
-                },
-                FormatFloat,
-                refreshers));
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsPathfinderCostsHeading.AsFormatted));
-            AddPathfinderFloat(content, refreshers, AtdLocalization.SettingsTerrainDesignationCostLabel, AtdLocalization.SettingsTerrainDesignationCostTooltip, () => AutoTerrainDesignationsMod.AccessGeneratedVFixedCost, AutoTerrainDesignationsMod.SetAccessGeneratedVFixedCost);
-            AddPathfinderFloat(content, refreshers, AtdLocalization.SettingsDirectTerrainWorkWeightLabel, AtdLocalization.SettingsDirectTerrainWorkWeightTooltip, () => AutoTerrainDesignationsMod.AccessDirectWorkWeight, AutoTerrainDesignationsMod.SetAccessDirectWorkWeight);
-            AddPathfinderFloat(content, refreshers, AtdLocalization.SettingsSideRayWorkWeightLabel, AtdLocalization.SettingsSideRayWorkWeightTooltip, () => AutoTerrainDesignationsMod.AccessSideRayWeight, AutoTerrainDesignationsMod.SetAccessSideRayWeight);
-
-            AddPathfinderInt(content, refreshers, AtdLocalization.SettingsCandidateRayMaxDistanceLabel, AtdLocalization.SettingsCandidateRayMaxDistanceTooltip, () => AutoTerrainDesignationsMod.AccessCandidateRayMaxDistance, AutoTerrainDesignationsMod.SetAccessCandidateRayMaxDistance);
-
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsPathfinderLimitsHeading.AsFormatted));
-            AddPathfinderInt(content, refreshers, AtdLocalization.SettingsMaximumVisitedNodesLabel, AtdLocalization.SettingsMaximumVisitedNodesTooltip, () => AutoTerrainDesignationsMod.AccessMaxVisitedNodes, AutoTerrainDesignationsMod.SetAccessMaxVisitedNodes, 10000, 50000, 100000);
-            AddPathfinderInt(content, refreshers, AtdLocalization.SettingsSearchTimeoutLabel, AtdLocalization.SettingsSearchTimeoutTooltip, () => AutoTerrainDesignationsMod.AccessSearchTimeoutSeconds, AutoTerrainDesignationsMod.SetAccessSearchTimeoutSeconds, 5, 15, 60);
-            AddPathfinderInt(content, refreshers, AtdLocalization.SettingsFrameBudgetLabel, AtdLocalization.SettingsFrameBudgetTooltip, () => AutoTerrainDesignationsMod.AccessSearchFrameBudgetMs, AutoTerrainDesignationsMod.SetAccessSearchFrameBudgetMs, 1, 5, 10);
-            AddPathfinderFloat(content, refreshers, AtdLocalization.SettingsRayMaximumCostLabel, AtdLocalization.SettingsRayMaximumCostTooltip, () => AutoTerrainDesignationsMod.AccessRayMaxCost, AutoTerrainDesignationsMod.SetAccessRayMaxCost, 10f, 50f, 100f);
-            AddPathfinderFloat(content, refreshers, AtdLocalization.SettingsUnresolvedRayPenaltyLabel, AtdLocalization.SettingsUnresolvedRayPenaltyTooltip, () => AutoTerrainDesignationsMod.AccessRayUnresolvedPenalty, AutoTerrainDesignationsMod.SetAccessRayUnresolvedPenalty, 10f, 50f, 100f);
-        }
-
-        private static void AddVanillaIssueCorrectionSection(Column content,
-            List<Action> refreshers)
-        {
-            content.Add(BuildSectionHeading(
-                AtdLocalization.SettingsHeadingVanillaIssueCorrection.AsFormatted));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsFilterOreSpikesLabel.AsFormatted,
-                AtdLocalization.SettingsFilterOreSpikesTooltip.AsFormatted,
-                () => AutoDepthDesignation.FilterOreSpikes,
-                AutoDepthDesignation.SetFilterOreSpikes,
-                refreshers));
-        }
-
-        private static void AddWorldSafetySection(Column content, List<Action> refreshers)
-        {
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingWorldSafety.AsFormatted));
-            content.Add(BuildSafetyPolicySliderRow(refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsAvoidOceanLabel.AsFormatted,
-                AtdLocalization.SettingsAvoidOceanTooltip.AsFormatted,
-                () => AutoDepthDesignation.AccessAvoidOcean,
-                AutoDepthDesignation.SetAccessAvoidOcean,
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsAvoidBuildingsLabel.AsFormatted,
-                AtdLocalization.SettingsAvoidBuildingsTooltip.AsFormatted,
-                () => AutoDepthDesignation.AccessAvoidBuildings,
-                AutoDepthDesignation.SetAccessAvoidBuildings,
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsAllowRampsOutsideTowerAreasLabel.AsFormatted,
-                AtdLocalization.SettingsAllowRampsOutsideTowerAreasTooltip.AsFormatted,
-                () => AutoDepthDesignation.AllowRampsOutsideTowerAreas,
-                AutoDepthDesignation.SetAllowRampsOutsideTowerAreas,
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsHarvestDisruptedTreesLabel.AsFormatted,
-                AtdLocalization.SettingsHarvestDisruptedTreesTooltip.AsFormatted,
-                () => AutoDepthDesignation.AccessHarvestDisruptedTrees,
-                AutoDepthDesignation.SetAccessHarvestDisruptedTrees,
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsAllowDigToRemoveDebrisLabel.AsFormatted,
-                AtdLocalization.SettingsAllowDigToRemoveDebrisTooltip.AsFormatted,
-                () => AutoDepthDesignation.AccessAllowDigToRemoveDebris,
-                AutoDepthDesignation.SetAccessAllowDigToRemoveDebris,
-                refreshers));
-        }
-
-        private static void AddTerrainDisturbanceSection(Column content, List<Action> refreshers)
-        {
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingMiningVisualization.AsFormatted));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsMiningHazardOverlayLabel.AsFormatted,
-                AtdLocalization.SettingsMiningHazardOverlayTooltip.AsFormatted,
-                () => AutoDepthDesignation.MiningHazardOverlayEnabled,
-                AutoDepthDesignation.SetMiningHazardOverlayEnabled,
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsDumpingHazardOverlayLabel.AsFormatted,
-                AtdLocalization.SettingsDumpingHazardOverlayTooltip.AsFormatted,
-                () => AutoDepthDesignation.DumpingHazardOverlayEnabled,
-                AutoDepthDesignation.SetDumpingHazardOverlayEnabled,
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsHazardFenceLabel.AsFormatted,
-                AtdLocalization.SettingsHazardFenceTooltip.AsFormatted,
-                () => AutoDepthDesignation.HazardFenceEnabled,
-                AutoDepthDesignation.SetHazardFenceEnabled,
-                refreshers));
-        }
-
-        private static void AddPerformanceSection(Column content, List<Action> refreshers)
-        {
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingPerformance.AsFormatted));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsUseWorkerThreadLabel.AsFormatted,
-                AtdLocalization.SettingsUseWorkerThreadTooltip.AsFormatted,
-                () => AutoDepthDesignation.UseWorkerThread,
-                AutoDepthDesignation.SetUseWorkerThread,
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsReduceOversizedAreasLabel.AsFormatted,
-                AtdLocalization.SettingsReduceOversizedAreasTooltip.AsFormatted,
-                () => AutoDepthDesignation.ReduceOversizedAreas,
-                AutoDepthDesignation.SetReduceOversizedAreas,
-                refreshers));
-        }
-
-        private static Row BuildQuickRemoveDebrisPolicyRow(List<Action> refreshers)
+        private static Row BuildQuickRemoveDebrisPolicyRow(Page page)
         {
             var dropdown = new Dropdown<QuickRemoveDebrisPolicy>(QuickRemoveDebrisOption)
                 .SetOptions(
                     QuickRemoveDebrisPolicy.Always,
                     QuickRemoveDebrisPolicy.Restrictive,
                     QuickRemoveDebrisPolicy.Never)
-                .SetValue(AutoDepthDesignation.AccessQuickRemoveDebrisPolicy)
+                .SetValue((QuickRemoveDebrisPolicy)page.Read<int>("accessQuickRemoveDebrisPolicy"))
                 .OnValueChanged((policy, _) =>
-                    AutoDepthDesignation.SetAccessQuickRemoveDebrisPolicy(policy));
+                    page.Change("accessQuickRemoveDebrisPolicy", (int)policy));
             dropdown.Width(110.px());
-            refreshers.Add(() => dropdown.SetValue(
-                AutoDepthDesignation.AccessQuickRemoveDebrisPolicy));
+            page.OnRefresh(() => dropdown.SetValue(
+                (QuickRemoveDebrisPolicy)page.Read<int>("accessQuickRemoveDebrisPolicy")));
 
             var row = new Row().MarginTop(1.pt()).AlignItemsCenter();
             row.Add(new Label(AtdLocalization.SettingsQuickRemoveDebrisLabel.AsFormatted)
@@ -572,64 +523,14 @@ namespace AutoTerrainDesignations
             }
         }
 
-        private static void AddPathfinderFloat(Column content, List<Action> refreshers,
-            string key, string label, string tooltip, Func<float> getter, Action<float> setter)
-            => content.Add(BuildFloatStepRow(
-                Loc.Str("settings.pathfinder." + key + ".label", label, label).AsFormatted,
-                Loc.Str("settings.pathfinder." + key + ".tooltip", tooltip, tooltip).AsFormatted,
-                getter, value => { setter(value); return true; }, FormatFloat, refreshers));
-
-        private static void AddPathfinderFloat(Column content, List<Action> refreshers,
-            LocStr label, LocStr tooltip, Func<float> getter, Action<float> setter,
-            float step = 0.05f, float shiftStep = 0.10f, float ctrlStep = 0.25f)
-            => content.Add(BuildFloatStepRow(
-                label.AsFormatted, tooltip.AsFormatted,
-                getter, value => { setter(value); return true; }, FormatFloat, refreshers,
-                step, shiftStep, ctrlStep));
-
-        private static void AddPathfinderInt(Column content, List<Action> refreshers,
-            string key, string label, string tooltip, Func<int> getter, Action<int> setter,
-            int step = 1, int shiftStep = 5, int ctrlStep = 10)
-            => content.Add(BuildIntStepRow(
-                Loc.Str("settings.pathfinder." + key + ".label", label, label).AsFormatted,
-                Loc.Str("settings.pathfinder." + key + ".tooltip", tooltip, tooltip).AsFormatted,
-                getter, setter, value => value.ToString(CultureInfo.InvariantCulture), refreshers,
-                step, shiftStep, ctrlStep));
-
-        private static void AddPathfinderInt(Column content, List<Action> refreshers,
-            LocStr label, LocStr tooltip, Func<int> getter, Action<int> setter,
-            int step = 1, int shiftStep = 5, int ctrlStep = 10)
-            => content.Add(BuildIntStepRow(
-                label.AsFormatted, tooltip.AsFormatted,
-                getter, setter, value => value.ToString(CultureInfo.InvariantCulture), refreshers,
-                step, shiftStep, ctrlStep));
-
-        private static void AddPanelDefaultsSection(Column content, List<Action> refreshers)
-        {
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsMiningPanelCollapsedLabel.AsFormatted,
-                AtdLocalization.SettingsMiningPanelCollapsedTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.TerrainDesignationsPanelCollapsed,
-                value => AutoTerrainDesignationsMod.SetTerrainDesignationsPanelCollapsed(value),
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsOrePanelCollapsedLabel.AsFormatted,
-                AtdLocalization.SettingsOrePanelCollapsedTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.OreCompositionPanelCollapsed,
-                value => AutoTerrainDesignationsMod.SetOreCompositionPanelCollapsed(value),
-                refreshers));
-            content.Add(BuildExcavatorIdlePolicyRow(refreshers));
-            content.Add(BuildTruckIdlePolicyRow(refreshers));
-        }
-
-        private static Row BuildExcavatorIdlePolicyRow(List<Action> refreshers)
+        private static Row BuildExcavatorIdlePolicyRow(Page page)
         {
             var dropdown = new Dropdown<ExcavatorIdleBehavior>(ExcavatorIdlePolicyUi.Option)
                 .SetOptions(ExcavatorIdleBehavior.ParkAtTower, ExcavatorIdleBehavior.StayPut, ExcavatorIdleBehavior.SoftRelease)
-                .SetValue(AutoTerrainDesignationsMod.ExcavatorIdlePolicy)
-                .OnValueChanged((policy, _) => AutoTerrainDesignationsMod.SetExcavatorIdlePolicy(policy));
+                .SetValue((ExcavatorIdleBehavior)page.Read<int>("excavatorIdlePolicy"))
+                .OnValueChanged((policy, _) => page.Change("excavatorIdlePolicy", (int)policy));
             dropdown.Width(130.px());
-            refreshers.Add(() => dropdown.SetValue(AutoTerrainDesignationsMod.ExcavatorIdlePolicy));
+            page.OnRefresh(() => dropdown.SetValue((ExcavatorIdleBehavior)page.Read<int>("excavatorIdlePolicy")));
 
             var row = new Row().MarginTop(1.pt()).AlignItemsCenter();
             row.Add(new Label(AtdLocalization.ExcavatorIdlePolicyLabel.AsFormatted)
@@ -639,7 +540,7 @@ namespace AutoTerrainDesignations
             return row;
         }
 
-        private static Row BuildTruckIdlePolicyRow(List<Action> refreshers)
+        private static Row BuildTruckIdlePolicyRow(Page page)
         {
             var dropdown = new Dropdown<TruckIdleBehavior>(TruckIdlePolicyUi.Option)
                 .SetOptions(
@@ -647,11 +548,11 @@ namespace AutoTerrainDesignations
                     TruckIdleBehavior.StayPut,
                     TruckIdleBehavior.HelpDumping,
                     TruckIdleBehavior.SoftRelease)
-                .SetValue(AutoTerrainDesignationsMod.TruckIdlePolicy)
+                .SetValue((TruckIdleBehavior)page.Read<int>("truckIdlePolicy"))
                 .OnValueChanged((policy, _) =>
-                    AutoTerrainDesignationsMod.SetTruckIdlePolicy(policy));
+                    page.Change("truckIdlePolicy", (int)policy));
             dropdown.Width(130.px());
-            refreshers.Add(() => dropdown.SetValue(AutoTerrainDesignationsMod.TruckIdlePolicy));
+            page.OnRefresh(() => dropdown.SetValue((TruckIdleBehavior)page.Read<int>("truckIdlePolicy")));
 
             var row = new Row().MarginTop(1.pt()).AlignItemsCenter();
             row.Add(new Label(AtdLocalization.FarmingTruckIdlePolicyLabel.AsFormatted)
@@ -661,22 +562,37 @@ namespace AutoTerrainDesignations
             return row;
         }
 
-        private static void AddNotificationsSection(Column content, List<Action> refreshers)
+        private static Row BuildNullableDepthRow(Page page)
         {
-            content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingNotifications.AsFormatted));
+            var display = new Display(L(FormatDepth(AutoDepthDesignation.DecodeDepth(page.Read<string>("maxDepthToDigTo")))))
+                .MinDigits(4)
+                .AlignSelfStretch()
+                .MarginTopBottom(2.px());
+            void Refresh() => display.SetValue(L(FormatDepth(AutoDepthDesignation.DecodeDepth(page.Read<string>("maxDepthToDigTo")))));
+            page.OnRefresh(Refresh);
 
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsExcavatorNotificationsLabel.AsFormatted,
-                AtdLocalization.SettingsExcavatorNotificationsTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.ExcavatorCompletionNotificationsEnabled,
-                value => AutoTerrainDesignationsMod.SetExcavatorCompletionNotificationsEnabled(value),
-                refreshers));
-            content.Add(BuildToggleRow(
-                AtdLocalization.SettingsRampNotificationsLabel.AsFormatted,
-                AtdLocalization.SettingsRampNotificationsTooltip.AsFormatted,
-                () => AutoTerrainDesignationsMod.RampNotificationsEnabled,
-                value => AutoTerrainDesignationsMod.SetRampNotificationsEnabled(value),
-                refreshers));
+            var row = BuildStepRow(
+                AtdLocalization.DesigElevLimitLabel.AsFormatted,
+                AtdLocalization.DesigElevLimitTip.AsFormatted,
+                display,
+                () =>
+                {
+                    int? current = AutoDepthDesignation.DecodeDepth(page.Read<string>("maxDepthToDigTo"));
+                    page.Change("maxDepthToDigTo", AutoDepthDesignation.EncodeDepth(current == null ? -50 : current.Value + ModifierStepSize()));
+                    Refresh();
+                },
+                () =>
+                {
+                    int? current = AutoDepthDesignation.DecodeDepth(page.Read<string>("maxDepthToDigTo"));
+                    if (current != null)
+                    {
+                        int next = current.Value - ModifierStepSize();
+                        page.Change("maxDepthToDigTo", AutoDepthDesignation.EncodeDepth(next < -50 ? (int?)null : next));
+                    }
+                    Refresh();
+                });
+
+            return row;
         }
 
         private static Row BuildIntStepRow(
@@ -729,7 +645,7 @@ namespace AutoTerrainDesignations
             LocStrFormatted label,
             LocStrFormatted tooltip,
             Func<float> getValue,
-            Func<float, bool> setValue,
+            Action<float> setValue,
             Func<float, string> format,
             List<Action> refreshers,
             float step = 0.05f,
@@ -754,39 +670,6 @@ namespace AutoTerrainDesignations
                     setValue(getValue() - FloatStepSize(step, shiftStep, ctrlStep));
                     Refresh();
                 });
-        }
-
-        private static Row BuildNullableDepthRow(List<Action> refreshers)
-        {
-            var display = new Display(L(FormatDepth(AutoTerrainDesignationsMod.MaxDepthToDigTo)))
-                .MinDigits(4)
-                .AlignSelfStretch()
-                .MarginTopBottom(2.px());
-            void Refresh() => display.SetValue(L(FormatDepth(AutoTerrainDesignationsMod.MaxDepthToDigTo)));
-            refreshers.Add(Refresh);
-
-            var row = BuildStepRow(
-                AtdLocalization.DesigElevLimitLabel.AsFormatted,
-                AtdLocalization.DesigElevLimitTip.AsFormatted,
-                display,
-                () =>
-                {
-                    int? current = AutoTerrainDesignationsMod.MaxDepthToDigTo;
-                    AutoTerrainDesignationsMod.SetMaxDepthToDigTo(current == null ? -50 : current.Value + ModifierStepSize());
-                    Refresh();
-                },
-                () =>
-                {
-                    int? current = AutoTerrainDesignationsMod.MaxDepthToDigTo;
-                    if (current != null)
-                    {
-                        int next = current.Value - ModifierStepSize();
-                        AutoTerrainDesignationsMod.SetMaxDepthToDigTo(next < -50 ? (int?)null : next);
-                    }
-                    Refresh();
-                });
-
-            return row;
         }
 
         private static Row BuildToggleRow(
@@ -825,38 +708,6 @@ namespace AutoTerrainDesignations
             row.Add(display);
             row.Add(plusBtn);
             return row;
-        }
-
-        private static PanelFooterRow BuildFooter(List<Action> refreshers)
-        {
-            var status = new Label(L(string.Empty)).MarginTopBottom(1.pt());
-            var save = new ButtonText(Button.Primary, AtdLocalization.SettingsSaveAsGlobal.AsFormatted, () =>
-            {
-                AutoDepthDesignation.SaveWorldPathfinderSettingsAsGlobalDefaults();
-                if (AutoDepthDesignation.TrySaveSettings(out string _))
-                    status.Value(AtdLocalization.SettingsSavedToFile.AsFormatted);
-                else
-                    status.Value(AtdLocalization.SettingsSaveFailed.AsFormatted);
-            }).Tooltip(AtdLocalization.SettingsSaveAsGlobalTooltip.AsFormatted);
-
-            var reset = new ButtonText(Button.General, AtdLocalization.SettingsRestoreDefaults.AsFormatted, () =>
-            {
-                if (!AutoDepthDesignation.TryRestoreGlobalDefaults())
-                {
-                    status.Value(AtdLocalization.SettingsRestoreFailed.AsFormatted);
-                    return;
-                }
-                foreach (Action refresh in refreshers)
-                    refresh();
-                status.Value(AtdLocalization.SettingsRestoredDefaults.AsFormatted);
-            }).Tooltip(AtdLocalization.SettingsRestoreDefaultsTooltip.AsFormatted);
-
-            return new PanelFooterRow().BodyAdd(
-                row => row.Gap(2.pt()).AlignItemsCenter(),
-                status,
-                new UiComponent().FlexGrow(1f),
-                reset,
-                save);
         }
 
         private static int ModifierStepSize()

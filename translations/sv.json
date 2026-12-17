@@ -105,7 +105,7 @@
   ],
   [
     "AutoTerrainDesignations.DesigCreateTip",
-    "Skanna tornets område och placera grävanvisningar."
+    "Sök efter grävarbeten eller planera tillfartsvägar. Med Global vägplanering aktiverad kan filtret Ingen skapa tillfartsvägar utanför tornets område."
   ],
   [
     "AutoTerrainDesignations.DesigDebrisTip",
@@ -281,11 +281,43 @@
   ],
   [
     "AutoTerrainDesignations.DesigScanningFilterTip",
-    "Blandat brutet material söker efter användbara produkter även om det redan finns anvisningar. Ingen planerar bara tillfartsvägar till befintligt arbete eller ett planerat gruvtorn. Välj en enskild produkt för att söka efter den."
+    "Blandat brutet material söker efter användbara produkter även om det redan finns anvisningar. Med Ingen planeras tillfartsvägar till befintligt arbete eller ett planerat gruvtorn. Om Global vägplanering är aktiverad kan målet även vara ett tomt område längre bort. Välj en enskild produkt för att söka efter den."
   ],
   [
     "AutoTerrainDesignations.SettingsModName",
     "Automatiska terrängmarkeringar"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabPlayer",
+    "Spelare"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFactoryReset",
+    "Återställ till fabriksvärde"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsResetGroup",
+    "Återställ fliken"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsConfirmReset",
+    "Bekräfta återställning"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCancelReset",
+    "Avbryt"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFutureWorlds",
+    "Standardvärden för nya världar"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCurrentWorld",
+    "Regler och standardvärden för torn i den här världen"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveColors",
+    "Spara färger"
   ],
   [
     "AutoTerrainDesignations.SettingsTabDefaults",
@@ -293,7 +325,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabWorldSettings",
-    "Världsinställningar"
+    "Den här världen"
   ],
   [
     "AutoTerrainDesignations.SettingsTabOreQuality",
@@ -352,16 +384,16 @@
     "Visa hur tippmassor kan spridas"
   ],
   [
-    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
-    "När terrängmarkeringarna visas anger bruna och gula ränder var tippmassor kan spridas vid tippning eller utjämning. Aktivera båda lagren för att se konflikter i rött och gult."
-  ],
-  [
     "AutoTerrainDesignations.SettingsHazardFenceLabel",
     "Visa varningsstängsel"
   ],
   [
     "AutoTerrainDesignations.SettingsHazardFenceTooltip",
     "Visa stolpar och avspärrningsband runt områden där marken kan rasa eller tippmassor kan sprida sig. Stängslet syns även när terrängmarkeringarna är dolda."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "När terrängmarkeringarna visas anger bruna och gula ränder var tippmassor kan spridas vid tippning eller utjämning. Aktivera båda lagren för att se konflikter i rött och gult."
   ],
   [
     "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
@@ -397,11 +429,43 @@
   ],
   [
     "AutoTerrainDesignations.SettingsHybridAccessTooltip",
-    "Förhandsvisa smala och breda tillfartsvägar när du använder Skapa anvisningar, även i läget AUTO. Godkänn tidigt eller avbryt medan ATD förbättrar rutten. Den bästa rutten väljs automatiskt när sökningen är klar. Kräver att Använd arbetstråd är aktiverat under Världsinställningar. Automatisk beredning av odlingsmark påverkas inte."
+    "Förhandsvisa smala och breda tillfartsvägar när du använder Skapa anvisningar, även i läget AUTO. Godkänn tidigt eller avbryt medan ATD förbättrar rutten. Den bästa rutten väljs automatiskt när sökningen är klar. Kräver att Använd arbetstråd är aktiverat på fliken Den här världen. Automatisk beredning av odlingsmark påverkas inte."
   ],
   [
-    "AutoTerrainDesignations.HybridAccessRefining",
-    "Förbättrar rutten · Godkänns automatiskt när sökningen är klar"
+    "AutoTerrainDesignations.SettingsGlobalPathfinderLabel",
+    "Global vägplanering (experimentell)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsGlobalPathfinderTooltip",
+    "Rita ett område en bit från gruvtornet utan markarbeten eller planerade torn. Välj Ingen som skanningsfilter och klicka på Skapa anvisningar. Fordon kan köra genom framkomliga trädplanteringsområden. ATD kan placera markarbeten utanför tornets område."
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessLegend",
+    "Guld · Preliminär rutt     Lila · Sökgräns för markarbeten"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStage",
+    "{0} · Godkänns automatiskt när sökningen är klar"
+  ],
+  [
+    "AutoTerrainDesignations.AccessGuidedSearch",
+    "Styrd sökning"
+  ],
+  [
+    "AutoTerrainDesignations.AccessWiderSearch",
+    "Bredare styrd sökning"
+  ],
+  [
+    "AutoTerrainDesignations.AccessLocalRefinement",
+    "Lokal förbättring"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullAStar",
+    "Fullständig sökning (A*)"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullDijkstra",
+    "Fullständig sökning (Dijkstra)"
   ],
   [
     "AutoTerrainDesignations.HybridAccessStats",
@@ -525,7 +589,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsTabPathfinder",
-    "Tillfartsvägar"
+    "Vägplanering"
   ],
   [
     "AutoTerrainDesignations.SettingsPathfinderCostsHeading",
@@ -757,35 +821,23 @@
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobal",
-    "Spara som global standard"
+    "Använd för nya världar"
   ],
   [
     "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
-    "Spara dessa inställningar till ATDsettings.json. De används som standardvärden för alla nya spel."
+    "Kopiera den här världens regler och standardvärden för torn till nya världar. Fri schaktning gäller bara den här världen."
   ],
   [
     "AutoTerrainDesignations.SettingsRestoreDefaults",
-    "Återställ global standard"
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreDefaultsTooltip",
-    "Använd de senast sparade globala inställningarna i det här spelet."
+    "Återställ standardvärden för nya världar"
   ],
   [
     "AutoTerrainDesignations.SettingsSavedToFile",
-    "Sparat i ATDsettings.json."
+    "Inställningarna har sparats."
   ],
   [
     "AutoTerrainDesignations.SettingsSaveFailed",
-    "Det gick inte att spara; kontrollera loggen."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoreFailed",
-    "Återställningen misslyckades. Se loggen."
-  ],
-  [
-    "AutoTerrainDesignations.SettingsRestoredDefaults",
-    "Global standard återställd."
+    "Det gick inte att spara. Kontrollera loggen."
   ],
   [
     "AutoTerrainDesignations.OreSlides",
@@ -852,6 +904,14 @@
     "Sätt tornets gruvprioritet till {0}."
   ],
   [
+    "AutoTerrainDesignations.OreSorterMove",
+    "Flytta"
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterCopy",
+    "Kopiera"
+  ],
+  [
     "AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
     "Endast tilldelade lastbilar (och lastbilar tilldelade till deltagande gruvtorn) får hämta eller leverera last här."
   ],
@@ -884,6 +944,18 @@
     "Färdig odlingsmark"
   ],
   [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "Gårdens yta överlappar en byggnad, krockar med en odlingsanvisning eller överskrider gränsen för odlingsmark."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "En byggnad står nu där gården skulle placeras."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "Spelet bekräftade inte placeringen."
+  ],
+  [
     "AutoTerrainDesignations.FarmlandPlacementFailed",
     "Placeringen av gården avbröts"
   ],
@@ -893,7 +965,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
-    "Välj var tilldelade grävmaskiner väntar när de är lediga. Mjuk släppning fungerar bäst när Fri schaktning är aktiverat under Världsinställningar."
+    "Välj var tilldelade grävmaskiner väntar när de är lediga. Mjuk släppning fungerar bäst när Fri schaktning är aktiverat på fliken Den här världen."
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleParkTip",
@@ -905,7 +977,7 @@
   ],
   [
     "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
-    "Frigör grävmaskiner tillfälligt när tornet saknar schaktarbete eller är pausat. De tilldelas tornet igen när arbetet återupptas. Aktivera Fri schaktning under Världsinställningar så att frigjorda grävmaskiner kan arbeta utanför gruvtornens områden."
+    "Frigör grävmaskiner tillfälligt när tornet saknar schaktarbete eller är pausat. De tilldelas tornet igen när arbetet återupptas. Aktivera Fri schaktning på fliken Den här världen så att frigjorda grävmaskiner kan arbeta utanför gruvtornens områden."
   ],
   [
     "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
@@ -1048,23 +1120,19 @@
     "Skift-Alt-klicka för att beställa en ny {0} för {2} på {1}"
   ],
   [
-    "AutoTerrainDesignations.FarmlandFootprintConflict",
-    "Gårdens yta överlappar en byggnad, krockar med en odlingsanvisning eller överskrider gränsen för odlingsmark."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandSiteOccupied",
-    "En byggnad står nu där gården skulle placeras."
-  ],
-  [
-    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
-    "Spelet bekräftade inte placeringen."
-  ],
-  [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
     "Öppnar eller stänger verktyget för odlingsanvisningar"
   ],
   [
     "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
     "Odlingsanvisningar"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__label",
+    "Läge för hörnmarkeringar"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
+    "Aktiverar och växlar läget för hörnmarkeringar"
   ]
 ]

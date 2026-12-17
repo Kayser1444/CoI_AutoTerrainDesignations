@@ -1250,6 +1250,8 @@ namespace AutoTerrainDesignations.Access
                 report = $"case={ManifestString(manifest, "caseName")} "
                     + $"policy={ManifestString(manifest, "semanticPolicy")} "
                     + $"policyFingerprint={ManifestScalar(manifest, "policyFingerprint")} "
+                    + $"searchSuccess={result.Success} planValid={plan.IsValid} "
+                    + $"planFailure={(plan.IsValid ? "none" : plan.FailureReason)} "
                     + $"exact={exact} expectedSha256={expectedHash} "
                     + $"recordedCanonicalSha256={recordedExpectedHash} "
                     + $"actualSha256={actualHash} diff={difference} "
@@ -2439,6 +2441,17 @@ namespace AutoTerrainDesignations.Access
                 }
                 var restored = (AccessPathRequest)AccessReplayGraphCodec.Deserialize(
                     encoded, typeof(AccessPathRequest));
+                using (var input = new MemoryStream())
+                {
+                    AccessReplayGraphCodec.WriteSearchInput(input, request);
+                    input.Position = 0;
+                    var raw = (AccessPathRequest)AccessReplayGraphCodec.Deserialize(input, typeof(AccessPathRequest));
+                    if (!encoded.SequenceEqual(AccessReplayGraphCodec.Serialize(raw)))
+                    {
+                        failure = "The diagnostic input changed the captured request.";
+                        return false;
+                    }
+                }
                 AccessSearchResult expectedResult = AccessPathSearch.FindPath(
                     request, new AccessSearchWorkspace(snapshot));
                 var restoredWorkspace = new AccessSearchWorkspace(restored.Snapshot);
@@ -2778,16 +2791,31 @@ namespace AutoTerrainDesignations.Access
             }
         }
 
+        // A diagnostic input has no accepted answer or canonical hash. Keep the
+        // original enumeration order so tied search proposals replay faithfully.
+        internal static void WriteSearchInput(Stream stream, AccessPathRequest request)
+        {
+            using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
+            writer.Write("ATD_GRAPH");
+            writer.Write(Version);
+            new GraphWriter(writer, CancellationToken.None, 0, null, keepOrder: true).Write(request);
+        }
+
         internal static object Deserialize(byte[] bytes, Type expectedType)
         {
-            using (var stream = new MemoryStream(bytes, writable: false))
+            using var stream = new MemoryStream(bytes, writable: false);
+            return Deserialize(stream, expectedType);
+        }
+
+        internal static object Deserialize(Stream stream, Type expectedType)
+        {
             using (var reader = new BinaryReader(stream, Encoding.UTF8, true))
             {
                 if (reader.ReadString() != "ATD_GRAPH" || reader.ReadInt32() != Version)
                     throw new InvalidDataException("Graph codec header mismatch.");
                 object value = new GraphReader(reader).Read()
                     ?? throw new InvalidDataException("Graph root is null.");
-                if (!expectedType.IsInstanceOfType(value) || stream.Position != stream.Length)
+                if (!expectedType.IsInstanceOfType(value) || stream.ReadByte() != -1)
                     throw new InvalidDataException("Graph root type or length mismatch.");
                 return value;
             }
@@ -2802,12 +2830,15 @@ namespace AutoTerrainDesignations.Access
             private long m_completedWork;
             private readonly Dictionary<object, int> m_ids =
                 new Dictionary<object, int>(ReferenceComparer.Instance);
+            private readonly bool m_keepOrder;
             internal GraphWriter(
                 BinaryWriter writer,
                 CancellationToken cancellationToken,
                 long totalWork,
-                Action<long, long>? progress)
+                Action<long, long>? progress,
+                bool keepOrder = false)
             {
+                m_keepOrder = keepOrder;
                 m_writer = writer;
                 m_cancellationToken = cancellationToken;
                 m_totalWork = totalWork;
@@ -2881,7 +2912,7 @@ namespace AutoTerrainDesignations.Access
                 var keys = new List<object?>();
                 foreach (object? key in dictionary.Keys) keys.Add(key);
                 m_cancellationToken.ThrowIfCancellationRequested();
-                keys.Sort((left, right) => string.CompareOrdinal(
+                if (!m_keepOrder) keys.Sort((left, right) => string.CompareOrdinal(
                     StableSortKey(left), StableSortKey(right)));
                 m_cancellationToken.ThrowIfCancellationRequested();
                 foreach (object? key in keys) { Write(key); Write(dictionary[key!]); }
@@ -2891,7 +2922,7 @@ namespace AutoTerrainDesignations.Access
             {
                 var values = new List<object?>(); foreach (object? value in set) values.Add(value);
                 m_cancellationToken.ThrowIfCancellationRequested();
-                values.Sort((left, right) => string.CompareOrdinal(
+                if (!m_keepOrder) values.Sort((left, right) => string.CompareOrdinal(
                     StableSortKey(left), StableSortKey(right)));
                 m_cancellationToken.ThrowIfCancellationRequested();
                 CheckCount(values.Count); m_writer.Write((byte)Tag.Set); WriteType(type);
@@ -3007,6 +3038,7 @@ namespace AutoTerrainDesignations.Access
         private sealed class GraphReader
         {
             private readonly BinaryReader m_reader;
+            private readonly Dictionary<string, Type> m_types = new(StringComparer.Ordinal);
             private readonly Dictionary<int, object> m_objects = new Dictionary<int, object>();
             internal GraphReader(BinaryReader reader) { m_reader = reader; }
             internal object? Read()
@@ -3075,6 +3107,11 @@ namespace AutoTerrainDesignations.Access
                     : FormatterServices.GetUninitializedObject(type);
                 if (!type.IsValueType) Add(id, value);
                 FieldInfo[] fields = GetFields(type); int count = ReadCount(10000);
+                // Earlier tower captures predate the optional global route mask.
+                // An absent mask is the normal tower search. Still check every
+                // other field's exact key and order below.
+                if (type == typeof(AccessSearchSnapshot) && count == fields.Length - 1)
+                    fields = fields.Where(field => field.Name != "<GlobalOrigins>k__BackingField").ToArray();
                 bool legacyMiningPolicy = type.FullName ==
                         "AutoTerrainDesignations.Mining.MiningPolicy"
                     && count == fields.Length - 1;
@@ -3110,6 +3147,7 @@ namespace AutoTerrainDesignations.Access
             private Type ReadType()
             {
                 string name = ReadString();
+                if (m_types.TryGetValue(name, out Type known)) return known;
                 Type? type = Type.GetType(name, throwOnError: false);
                 if (type == null)
                 {
@@ -3119,7 +3157,9 @@ namespace AutoTerrainDesignations.Access
                         .FirstOrDefault(candidate => candidate != null);
                 }
                 if (type == null) throw new InvalidDataException("Unknown graph type " + name);
-                ValidateType(type); return type;
+                ValidateType(type);
+                m_types.Add(name, type);
+                return type;
             }
             private string ReadString()
             {
@@ -3159,7 +3199,9 @@ namespace AutoTerrainDesignations.Access
                 || type == typeof(float) || type == typeof(double) || type == typeof(char);
         private static bool IsGeneric(Type type, Type definition)
             => type.IsGenericType && type.GetGenericTypeDefinition() == definition;
-        private static FieldInfo[] GetFields(Type type)
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, FieldInfo[]> s_fields = new();
+        private static FieldInfo[] GetFields(Type type) => s_fields.GetOrAdd(type, FindFields);
+        private static FieldInfo[] FindFields(Type type)
             => EnumerateTypes(type).SelectMany(item => item.GetFields(
                     BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
                     | BindingFlags.DeclaredOnly))

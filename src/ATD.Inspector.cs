@@ -164,9 +164,6 @@ namespace AutoTerrainDesignations
                 // Guard against double-injection when constructors chain (e.g. :this(...) calls).
                 if (DesignationPanel.HasBindings(__instance)) return;
 
-                if (!s_settingsLoadAttempted)
-                    LoadSettingsFromJson();
-
                 LogDebug("InspectorCtorPostfix called");
 
                 var inspectorType = __instance.GetType();

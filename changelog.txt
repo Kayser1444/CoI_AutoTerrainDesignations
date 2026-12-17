@@ -1,3 +1,16 @@
+v0.14.0 | 2026-12-17
+
+* Drag a product between output ports on the same **Ore Sorting Plant** to move it. Hold **Ctrl** when dropping to copy it and keep the original assignment
+* Connect distant plateaus with **Global Pathfinder** (experimental, off by default). Enable it in **This World**, draw an empty area away from the Mine Tower, set **Scanning filter** to **None** and click **Create Designations**
+* Global Pathfinder can place work outside the tower area. The area stays where you drew it, so you may need to move it or use another tower to finish the route
+* Follow the search in the preview. Gold shows the approximate route and purple marks where ATD looks for terrain work. Accept the cyan route early or let ATD refine it
+* Accessways can cross drivable tree planting areas without placing terrain work or cleanup on the planting cells
+* Use **Player** for personal settings, **Defaults** for future worlds and **This World** for the current save. Choose **Use for new worlds** to reuse the current rules and tower defaults. Free excavation stays specific to each world
+* ATD imports your existing preferences on upgrade. Reset one setting with its arrow or reset a whole tab with confirmation. Use **Save colors** to keep your farmland colors across worlds
+* Dumping spread previews account for the materials allowed by overlapping, paused and unfinished towers
+* Fixed: Deep farmland could leave excavators and trucks idle before the plot was ready, especially when expanding a plot during filling
+* Fixed: A ramp could be rejected when a planned mine floor provided a clear approach to another part of the deposit
+
 v0.13.0 | 2026-12-12
 
 * See estimated output per minute for each material on Mine Control Towers and assigned excavators. Tower totals exclude paused excavators and account for the mix of compatible trucks

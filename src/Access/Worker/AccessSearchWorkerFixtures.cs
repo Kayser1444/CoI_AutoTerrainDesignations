@@ -210,10 +210,120 @@ namespace AutoTerrainDesignations.Access.Worker
         }
 #endif
 
+        private static void ValidateMineCorridor()
+        {
+            // A flat mine can drive on its fixed profiles. Only the east
+            // end is near the tower, but every interior pair is a start.
+            var heights = new Dictionary<Tile2i, int>();
+            var centers = new Dictionary<Tile2i, int>();
+            var profiles = new Dictionary<Tile2i, AccessHeightProfile>();
+            for (int x = 0; x <= 96; x++)
+            for (int y = 0; y <= 32; y++)
+            {
+                var tile = new Tile2i(x, y);
+                heights[tile] = 0;
+                if (x % 4 != 0 || y % 4 != 0) continue;
+                centers[tile] = 0;
+                if (x >= 8 && x <= 80 && y >= 8 && y <= 24)
+                    profiles[tile] = new AccessHeightProfile(0, 0, 0, 0);
+            }
+            var goal = new Tile2i(92, 16);
+            var snapshot = new AccessSearchSnapshot(Tile2i.Zero, new Tile2i(96, 32), goal,
+                -2, 2, true, true, true, 1f, 1f, heights, centers, profiles, profiles.Keys,
+                heights.Keys, new[] { goal }, Array.Empty<Tile2i>(), Array.Empty<Tile2i>(),
+                Array.Empty<AccessDurabilityCorner>(), vehicleWidth: 5, vehicleClearanceRadius: 2);
+            var endpoints = V2.AccessV2FrontageDiscovery.Build(snapshot, profiles.Keys.ToList());
+            var request = new AccessPathRequest("paired-mine", snapshot,
+                new AccessPathEndpoint(AccessPathEndpointKind.FixedProfiles, profiles.Keys.ToList()),
+                new AccessPathEndpoint(Array.Empty<Tile2i>(), new[] { goal }), 2,
+                AccessPathIntent.ConstructAccessway, float.MaxValue, endpoints);
+            var timer = Stopwatch.StartNew();
+            var planner = new AccessNeuralCorridor(timer, TimeSpan.FromSeconds(5), 1);
+            var mask = planner.Build(request, null);
+            if (mask == null || mask.Contains(AccessCorridor.Cell(new Tile2i(12, 16))))
+                throw new InvalidOperationException("The guided mine crossing included the entire launch area.");
+
+            CheckStages(request, expectFull: false);
+            // With only central launches the wider mask no longer covers
+            // the far end of this mine. Keep the unrestricted pass then.
+            CheckStages(new AccessPathRequest("central-launch", snapshot, request.Start,
+                request.Goal, 2, request.Intent, float.MaxValue, endpoints.ForStartTier(0)), expectFull: true);
+
+            void CheckStages(AccessPathRequest input, bool expectFull)
+            {
+                var stages = new List<AccessSearchStage>();
+                var result = AccessHybridSearch.Execute(input, 5, 3,
+                    () => AccessBandCostNetwork.LoadEmbedded(false), null, (_, _, _) => { },
+                    stageChanged: stages.Add);
+                bool full = stages.Contains(AccessSearchStage.FullAStar)
+                    || stages.Contains(AccessSearchStage.FullDijkstra);
+                if (!result.SearchResult.Success || !result.Plan.IsValid
+                    || !stages.Contains(AccessSearchStage.Wider) || full != expectFull)
+                    throw new InvalidOperationException($"Unexpected mine search {input.RequestId} "
+                        + $"{string.Join(",", stages)} {result.SearchResult.FailureReason} {result.Plan.FailureReason}");
+            }
+        }
+
+        private static void ValidateHillsideGrade()
+        {
+            // Eight levels cannot fit in three cells. The relaxed graph used
+            // to traverse the same ramp repeatedly at different elevations.
+            var heights = new Dictionary<Tile2i, int>();
+            for (int y = 0; y <= 48; y++)
+            for (int x = 0; x <= 32; x++)
+                heights[new Tile2i(x, y)] = 16;
+
+            HashSet<Tile2i>? Propose(bool hillside, int padding = 1)
+            {
+                var start = new Tile2i(8, 12);
+                var goal = new Tile2i(24, hillside ? 40 : 12);
+                var profiles = new Dictionary<Tile2i, AccessHeightProfile>
+                {
+                    [start] = new AccessHeightProfile(8, 8, 8, 8),
+                    [goal] = new AccessHeightProfile(24, 24, 24, 24)
+                };
+                var centers = new Dictionary<Tile2i, int>();
+                for (int x = 12; x < goal.X; x += 4)
+                    centers[new Tile2i(x, 12)] = 16;
+                for (int y = 16; y <= goal.Y; y += 4)
+                    centers[new Tile2i(20, y)] = 16;
+                var snapshot = new AccessSearchSnapshot(Tile2i.Zero, new Tile2i(32, 48), goal,
+                    6, 26, true, true, true, 1f, 1f, heights, centers, profiles, profiles.Keys,
+                    Array.Empty<Tile2i>(), Array.Empty<Tile2i>(), Array.Empty<Tile2i>(),
+                    Array.Empty<Tile2i>(), Array.Empty<AccessDurabilityCorner>(), vehicleWidth: 3,
+                    dumpingMaterialSlope: 0.34f, fallbackMiningSlope: 0.34f);
+                var request = new AccessPathRequest("hillside", snapshot,
+                    new AccessPathEndpoint(AccessPathEndpointKind.FixedProfiles, new[] { start }),
+                    new AccessPathEndpoint(AccessPathEndpointKind.FixedProfiles, new[] { goal }),
+                    1, AccessPathIntent.ConstructAccessway);
+                var timer = Stopwatch.StartNew();
+                var planner = new AccessNeuralCorridor(timer, TimeSpan.FromSeconds(5), padding);
+                var mask = planner.Build(request, null);
+                if (hillside && mask != null)
+                {
+                    var control = new AccessCorridor.SearchControl(timer, TimeSpan.FromSeconds(5),
+                        mask, keepGround: true, planner: planner);
+                    var first = new Tile2i(14, 14);
+                    if (!control.Contains!(first, false, 9)
+                        || !control.Contains(first, true, 48)
+                        || control.Contains(first, false, 48) != (padding > 1))
+                        throw new InvalidOperationException("The elevation band must only limit the narrow construction pass.");
+                }
+                return mask;
+            }
+
+            if (Propose(false) != null)
+                throw new InvalidOperationException("Guidance gained height by doubling back on the same ramp.");
+            if (Propose(true) == null || Propose(true, 2) == null)
+                throw new InvalidOperationException("Guidance lost the hillside climb with room for a landing.");
+        }
+
         internal static bool ValidateAll(out string failure)
         {
             try
             {
+                ValidateHillsideGrade();
+                ValidateMineCorridor();
                 if (!AutoDepthDesignation
                     .ValidateCreateDesignationsWorkerCancellationFixture(
                         out failure))

@@ -28,6 +28,15 @@ if ($Package -and $ReplayLab) {
     throw 'The replay lab is for local development and cannot be packaged.'
 }
 
+function Assert-ReleaseRegression {
+    if ($Package -and $Configuration -eq 'Release') {
+        $check = @{}
+        if ($CurrentManagedPath) { $check.Managed = $CurrentManagedPath }
+        & "$PSScriptRoot/tools/test-release.ps1" -Verify @check
+    }
+}
+
+Assert-ReleaseRegression
 Write-Host "Building AutoTerrainDesignations ($Configuration)..."
 $buildArguments = @('-c', $Configuration, "-p:EnableReplayLab=$($ReplayLab.IsPresent)")
 if ($CurrentManagedPath) {
@@ -41,6 +50,8 @@ if (-not $Package) {
     exit 0
 }
 
+# The build may have synchronized English translations. Check again before moving any ZIP.
+Assert-ReleaseRegression
 if (-not (Test-Path $manifestPath)) {
     throw 'manifest.json was not found.'
 }
