@@ -44,21 +44,63 @@ namespace AutoTerrainDesignations
         private sealed class OrderCardsState { public bool ShowUnowned; }
         private static readonly ConditionalWeakTable<UiComponent, OrderCardsState> s_orderCards =
             new ConditionalWeakTable<UiComponent, OrderCardsState>();
-        private sealed class OwnedQueueDecoration { }
+        private sealed class OwnedQueueDecoration
+        {
+            public readonly string Text;
+            public readonly ButtonIcon? DeleteOverlay;
+
+            public OwnedQueueDecoration(string text, ButtonIcon? deleteOverlay)
+            {
+                Text = text;
+                DeleteOverlay = deleteOverlay;
+            }
+        }
+
         private sealed class OrderShortcutHintDecoration { }
         private static readonly ConditionalWeakTable<UiComponent, OwnedQueueDecoration> s_ownedQueueDecorations =
             new ConditionalWeakTable<UiComponent, OwnedQueueDecoration>();
         private static readonly ConditionalWeakTable<UiComponent, OrderShortcutHintDecoration> s_orderShortcutHints =
             new ConditionalWeakTable<UiComponent, OrderShortcutHintDecoration>();
 
-        private static void MarkDecorationOwned(UiComponent component)
+        private static void SetQueueTooltip(UiComponent component, string text)
         {
-            s_ownedQueueDecorations.Remove(component);
-            s_ownedQueueDecorations.Add(component, new OwnedQueueDecoration());
+            if (component.ExistingTooltip.ValueOrNull is { } existing && !(existing is SimpleTooltipPromise))
+                ((IUiComponent)component).SetTooltip(Option<ITooltipPromise>.None);
+            component.Tooltip(new LocStrFormatted(text));
         }
 
-        private static bool ReleaseOwnedDecoration(UiComponent component)
-            => s_ownedQueueDecorations.Remove(component);
+        private static bool ClearQueueTooltip(UiComponent component, string text)
+        {
+            // ATD and AFD reuse the same promise. Only clear our own write, even for identical tower names.
+            if (!(component.ExistingTooltip.ValueOrNull is SimpleTooltipPromise tooltip)
+                || !ReferenceEquals(tooltip.Text.Value, text))
+                return false;
+
+            component.Tooltip(LocStrFormatted.Empty);
+            return true;
+        }
+
+        private static void SetQueueDecoration(UiComponent queueItem, string text)
+        {
+            var deleteOverlay = queueItem.GetType().GetField("m_deleteOverlay", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.GetValue(queueItem) as ButtonIcon;
+            SetQueueTooltip(queueItem, text);
+            if (deleteOverlay != null)
+                SetQueueTooltip(deleteOverlay, text);
+            s_ownedQueueDecorations.Remove(queueItem);
+            s_ownedQueueDecorations.Add(queueItem, new OwnedQueueDecoration(text, deleteOverlay));
+        }
+
+        private static bool ClearQueueDecoration(UiComponent queueItem)
+        {
+            if (!s_ownedQueueDecorations.TryGetValue(queueItem, out var decoration)) return false;
+            s_ownedQueueDecorations.Remove(queueItem);
+
+            // The button is detached between hovers, but vanilla reuses it with the slot.
+            if (decoration.DeleteOverlay != null)
+                ClearQueueTooltip(decoration.DeleteOverlay, decoration.Text);
+            return ClearQueueTooltip(queueItem, decoration.Text);
+        }
 
         public static void Apply(Harmony harmony)
         {
@@ -105,6 +147,13 @@ namespace AutoTerrainDesignations
                 {
                     Log.Warning("[ATD] VehicleDepotInspector constructor not found.");
                 }
+
+                // The explicit IAction implementation is also used for depot and other mods' orders.
+                var buildHandler = typeof(VehicleCommandsProcessor)
+                    .GetInterfaceMap(typeof(IAction<AddVehicleToBuildQueueCmd>)).TargetMethods.Single();
+                harmony.Patch(buildHandler,
+                    prefix: new HarmonyMethod(typeof(PendingVehicleAllocations), nameof(PendingVehicleAllocations.BeginBuildCommand)),
+                    finalizer: new HarmonyMethod(typeof(PendingVehicleAllocations), nameof(PendingVehicleAllocations.EndBuildCommand)));
 
                 // Patch VehicleDepotBase.AddVehicleToBuildQueue
                 var addQueueMethod = typeof(VehicleDepotBase).GetMethod("AddVehicleToBuildQueue",
@@ -435,8 +484,8 @@ namespace AutoTerrainDesignations
             if (tower.IsDestroyed) return;
             if (closestDepot != null)
             {
-                context.InputScheduler.ScheduleInputCmd(new AddVehicleToBuildQueueCmd(proto, closestDepot, 1));
-                PendingVehicleAllocations.Enqueue(closestDepot.Id, tower.Id, proto.Id);
+                PendingVehicleAllocations.Schedule(context.InputScheduler,
+                    new AddVehicleToBuildQueueCmd(proto, closestDepot, 1), tower.Id);
             }
             else
                 PlayInvalidOpSound(context);
@@ -493,11 +542,8 @@ namespace AutoTerrainDesignations
                 {
                     if (closestDepot.CanWork)
                     {
-                        context.InputScheduler.ScheduleInputCmd(new AddVehicleToBuildQueueCmd(proto.Id, closestDepot.Id, count));
-                        for (int i = 0; i < count; i++)
-                        {
-                            PendingVehicleAllocations.Enqueue(closestDepot.Id, tower.Id, proto.Id);
-                        }
+                        PendingVehicleAllocations.Schedule(context.InputScheduler,
+                            new AddVehicleToBuildQueueCmd(proto.Id, closestDepot.Id, count), tower.Id);
                         AtdDiagnostics.Info(AutoDepthDesignation.s_log, $"Queued {count} vehicle(s) {proto.Id.Value} at depot {closestDepot.Id.Value} for tower {tower.Id.Value}");
                     }
                     else
@@ -610,6 +656,10 @@ namespace AutoTerrainDesignations
                 var context = (UiContext)contextProp.GetValue(__instance);
                 if (context == null) return;
 
+                // Vanilla creates a fixed row of reusable slots in the base inspector constructor.
+                var currentItems = new List<UiComponent>();
+                FindQueueItems(__instance, currentItems);
+                var towerIds = new Lyst<EntityId>();
                 __instance.Observe(() => {
                         var d = (VehicleDepotBase)entityProp.GetValue(__instance);
                         return d?.ReplaceQueue.Count ?? 0;
@@ -618,71 +668,32 @@ namespace AutoTerrainDesignations
                         var d = (VehicleDepotBase)entityProp.GetValue(__instance);
                         return d?.BuildQueue.Count ?? 0;
                     })
-                    .Observe(() => {
+                    .ObserveIndexable<EntityId>(() => {
                         var d = (VehicleDepotBase)entityProp.GetValue(__instance);
-                        return d == null ? 0 : PendingVehicleAllocations.GetQueuedCountForDepot(d.Id);
+                        PendingVehicleAllocations.CopyBuildQueueTowerIds(d?.Id ?? EntityId.Invalid, currentItems.Count, towerIds);
+                        return towerIds;
                     })
-                    .Do(delegate(int replaceCount, int buildCount, int totalQueued)
+                    .Do(delegate(int replaceCount, int buildCount, Lyst<EntityId> targets)
                     {
-                        var depot = (VehicleDepotBase)entityProp.GetValue(__instance);
-                        if (depot == null) return;
-
-                        var currentItems = new List<UiComponent>();
-                        FindQueueItems(__instance, currentItems);
-
                         for (int i = 0; i < currentItems.Count; i++)
                         {
                             var queueItem = currentItems[i];
                             int buildIndex = i - replaceCount;
 
-                            var existing = queueItem.ExistingTooltip.ValueOrNull;
-                            if (existing != null && !(existing is SimpleTooltipPromise))
+                            if (buildIndex < 0 || buildIndex >= buildCount || buildIndex >= targets.Count ||
+                                !targets[buildIndex].IsValid ||
+                                !context.EntitiesManager.TryGetEntity<IEntityAssignedWithVehicles>(targets[buildIndex], out var tower) ||
+                                tower.IsDestroyed)
                             {
-                                ((IUiComponent)queueItem).SetTooltip(Option<ITooltipPromise>.None);
-                            }
-
-                            if (buildIndex >= 0 && buildIndex < buildCount)
-                            {
-                                if (PendingVehicleAllocations.TryGetTowerForBuildIndex(context.EntitiesManager, depot.Id, buildIndex, out string towerDesc))
-                                {
-                                    string formattedTip = string.Format(AtdLocalization.PreAssignedTooltipFmt.TranslatedString, $"<b>{towerDesc}</b>");
-                                    queueItem.Tooltip(new LocStrFormatted(formattedTip));
-                                    MarkDecorationOwned(queueItem);
-
-                                    // Set tooltip on the delete overlay button inside QueueItemUi so it's not hidden on hover
-                                    var deleteOverlayField = queueItem.GetType().GetField("m_deleteOverlay", BindingFlags.Instance | BindingFlags.NonPublic);
-                                    var deleteOverlay = (ButtonIcon?)deleteOverlayField?.GetValue(queueItem);
-                                    if (deleteOverlay != null)
-                                    {
-                                        var existingDel = deleteOverlay.ExistingTooltip.ValueOrNull;
-                                        if (existingDel != null && !(existingDel is SimpleTooltipPromise))
-                                        {
-                                            ((IUiComponent)deleteOverlay).SetTooltip(Option<ITooltipPromise>.None);
-                                        }
-                                        deleteOverlay.Tooltip(new LocStrFormatted(formattedTip));
-                                        MarkDecorationOwned(deleteOverlay);
-                                    }
-
-                                    // Highlight pre-assigned items with a yellow/gold border (width 2px, radius 4)
-                                    queueItem.Border(2.px(), Theme.PrimaryColor.SetA(120), 4);
-                                }
-                                else
-                                {
-                                    if (ReleaseOwnedDecoration(queueItem))
-                                    {
-                                        queueItem.Tooltip(LocStrFormatted.Empty);
-                                        queueItem.Border(1.px(), ColorRgba.Empty, 4);
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                if (ReleaseOwnedDecoration(queueItem))
-                                {
-                                    queueItem.Tooltip(LocStrFormatted.Empty);
+                                if (ClearQueueDecoration(queueItem))
                                     queueItem.Border(1.px(), ColorRgba.Empty, 4);
-                                }
+                                continue;
                             }
+
+                            string towerDesc = PendingVehicleAllocations.GetEntityDescription(tower);
+                            string text = string.Format(AtdLocalization.PreAssignedTooltipFmt.TranslatedString, $"<b>{towerDesc}</b>");
+                            SetQueueDecoration(queueItem, text);
+                            queueItem.Border(2.px(), Theme.PrimaryColor.SetA(120), 4);
                         }
                     });
 
@@ -696,8 +707,6 @@ namespace AutoTerrainDesignations
                         var depot = (VehicleDepotBase)entityProp.GetValue(__instance);
                         if (depot == null) return;
 
-                        var currentItems = new List<UiComponent>();
-                        FindQueueItems(__instance, currentItems);
                         var replaceCount = depot.ReplaceQueue.Count;
                         if (currentItems.Count > replaceCount)
                         {
@@ -715,7 +724,6 @@ namespace AutoTerrainDesignations
             }
         }
 
-        // Postfix for VehicleDepotBase.AddVehicleToBuildQueue to transition pending tickets to depot matched queues
         public static void VehicleDepotBase_AddVehicleToBuildQueue_Postfix(VehicleDepotBase __instance, DrivingEntityProto vehicleProto, bool __result)
         {
             try
@@ -723,10 +731,6 @@ namespace AutoTerrainDesignations
                 if (__result && vehicleProto != null)
                 {
                     PendingVehicleAllocations.OnVehicleAddedToQueue(__instance.Id, vehicleProto.Id);
-                }
-                else if (!__result && vehicleProto != null)
-                {
-                    PendingVehicleAllocations.OnVehicleAddFailed(__instance.Id, vehicleProto.Id);
                 }
             }
             catch (Exception ex)

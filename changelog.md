@@ -1,5 +1,8 @@
 v0.14.2 [unreleased]
 
+- Bind each mine tower order to its vanilla build command. Preserve pending orders by scheduler position on reload and ignore older pending tickets that cannot identify a command. Keep previously queued assignments.
+- Clear the mine tower tooltip from the vehicle depot slot and its cancel button when the order finishes or is cancelled. Preserve any newer tooltip from AFD. [CoI report #21685](https://coigame.com/Topic/21685/Incorrect-information)
+
 v0.14.1 [released]
 
 - Built from ATD `a0915a2` and AutoHelpers `caf6de7`. All 12 shipping DLL fixture groups passed. Verified 18 ZIP entries against build inputs, including CRC, portable paths, manifest, save compatibility flags, public release notes and language keys and placeholders. Package SHA-256 `078F682419BD722E28C18617DEC29A6B2599AD9237F373E693F718B956D9882E`.

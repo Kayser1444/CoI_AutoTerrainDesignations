@@ -64,6 +64,7 @@ public sealed class AutoTerrainDesignationsMod : IMod, IDisposable
     private SimStep m_lastSimTick;
     private IModStateJsonStore? m_towerSettingsStateStore;
     private IModStateJsonStore? m_preAllocationsStateStore;
+    private IInputScheduler? m_allocationScheduler;
     private IModStateJsonStore? m_oreSorterExportStateStore;
     private IModStateJsonStore? m_farmlandIntentStore;
     private IEntitiesManager? m_entitiesManager;
@@ -829,7 +830,8 @@ public static string Tt(string text) => text;
             AutoDepthDesignation.LoadTowerSettingsFromJsonStore(m_towerSettingsStateStore);
             AutoDepthDesignation.PropRemovalManager?.ResumeLoadedRequests();
             m_preAllocationsStateStore = ModStateJsonStores.CreateDefault(JsonConfig, "atdPendingVehicleAllocations");
-            PendingVehicleAllocations.LoadFromJsonStore(m_preAllocationsStateStore);
+            m_allocationScheduler = inputScheduler;
+            PendingVehicleAllocations.LoadFromJsonStore(m_preAllocationsStateStore, m_allocationScheduler);
             PendingVehicleAllocations.ReconcileQueues(entitiesManager);
             m_oreSorterExportStateStore = ModStateJsonStores.CreateDefault(JsonConfig, AutoDepthDesignation.OreSorterExportConfigKey);
             AutoDepthDesignation.LoadOreSorterExportsFromJsonStore(m_oreSorterExportStateStore);
@@ -927,11 +929,11 @@ public static string Tt(string text) => text;
             ?? ModStateJsonStores.CreateDefault(JsonConfig, AutoDepthDesignation.TowerSettingsConfigKey);
         m_towerSettingsStateStore = store;
         AutoDepthDesignation.SaveTowerSettingsToJsonStore(store);
-        if (m_preAllocationsStateStore != null)
+        if (m_preAllocationsStateStore != null && m_allocationScheduler != null)
         {
             if (m_entitiesManager != null)
                 PendingVehicleAllocations.ReconcileQueues(m_entitiesManager);
-            PendingVehicleAllocations.SaveToJsonStore(m_preAllocationsStateStore);
+            PendingVehicleAllocations.SaveToJsonStore(m_preAllocationsStateStore, m_allocationScheduler);
         }
         IModStateJsonStore sorterStore = m_oreSorterExportStateStore
             ?? ModStateJsonStores.CreateDefault(JsonConfig, AutoDepthDesignation.OreSorterExportConfigKey);
@@ -964,6 +966,7 @@ public static string Tt(string text) => text;
         AutoTerrainDesignationsTicker.DestroyActive();
         AutoDepthDesignation.ResetWorldRuntimeState();
         PendingVehicleAllocations.ClearAll();
+        m_allocationScheduler = null;
     }
 
     private void unsubscribeWorldEvents()

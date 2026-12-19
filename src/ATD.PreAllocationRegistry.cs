@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using CoI.AutoHelpers.Persistence;
 using Mafi;
@@ -13,7 +14,9 @@ using Mafi.Core;
 using Mafi.Core.Buildings.VehicleDepots;
 using Mafi.Core.Entities;
 using Mafi.Core.Entities.Dynamic;
+using Mafi.Core.Input;
 using Mafi.Core.Prototypes;
+using Mafi.Core.Vehicles.Commands;
 using Mafi.Serialization;
 
 namespace AutoTerrainDesignations
@@ -34,30 +37,24 @@ namespace AutoTerrainDesignations
             }
         }
 
-        public struct Ticket
+        // Runtime references only. The scheduler always owns an ordinary vanilla command.
+        private sealed class Ticket
         {
-            public readonly EntityId DepotId;
+            public readonly AddVehicleToBuildQueueCmd Command;
             public readonly EntityId TowerId;
-            public readonly DynamicEntityProto.ID ProtoId;
-            public readonly long EnqueuedTickCount;
+            public int Remaining;
 
-            public Ticket(EntityId depotId, EntityId towerId, DynamicEntityProto.ID protoId, long enqueuedTickCount = 0)
+            public Ticket(AddVehicleToBuildQueueCmd command, EntityId towerId, int remaining)
             {
-                DepotId = depotId;
+                Command = command;
                 TowerId = towerId;
-                ProtoId = protoId;
-                EnqueuedTickCount = enqueuedTickCount != 0 ? enqueuedTickCount : CurrentTimeMs;
+                Remaining = remaining;
             }
         }
 
-        private static long CurrentTimeMs => DateTime.UtcNow.Ticks / 10000;
-
-        // 1. Matched build queue items per depot (aligned 1:1 with actual depot build queue)
         private static readonly Dictionary<EntityId, List<BuildQueueItem>> s_depotBuildQueues =
             new Dictionary<EntityId, List<BuildQueueItem>>();
-
-        // 2. Unmatched pending tickets (enqueued when mod orders vehicle, dequeued when added to build queue)
-        private static readonly Queue<Ticket> s_pendingTickets = new Queue<Ticket>();
+        private static readonly List<Ticket> s_pendingTickets = new List<Ticket>();
 
         public static void ClearAll()
         {
@@ -68,75 +65,46 @@ namespace AutoTerrainDesignations
             }
         }
 
-        private static void ExpireStaleTicketsLocked()
+        public static void Schedule(IInputScheduler scheduler, AddVehicleToBuildQueueCmd command, EntityId towerId)
         {
-            long now = CurrentTimeMs;
-            var temp = new Queue<Ticket>();
-            while (s_pendingTickets.Count > 0)
+            var ticket = new Ticket(command, towerId, Math.Min(command.Count, AddVehicleToBuildQueueCmd.MAX_COUNT));
+            lock (s_lock) s_pendingTickets.Add(ticket);
+            try
             {
-                var ticket = s_pendingTickets.Dequeue();
-                if (now - ticket.EnqueuedTickCount <= 30_000)
-                {
-                    temp.Enqueue(ticket);
-                }
-                else
-                {
-                    AtdDiagnostics.Debug(AutoDepthDesignation.s_log, $"Pending allocations: Expired stale pending ticket for proto {ticket.ProtoId.Value} at depot {ticket.DepotId.Value}.");
-                }
+                scheduler.ScheduleInputCmd(command);
             }
-            while (temp.Count > 0)
+            catch
             {
-                s_pendingTickets.Enqueue(temp.Dequeue());
+                lock (s_lock) s_pendingTickets.Remove(ticket);
+                throw;
             }
         }
 
-        public static void ExpireStaleTickets()
+        // The vanilla processor calls the depot synchronously for each unit in the batch.
+        [ThreadStatic] private static AddVehicleToBuildQueueCmd? s_buildCommand;
+
+        public static void BeginBuildCommand(AddVehicleToBuildQueueCmd __0, out AddVehicleToBuildQueueCmd? __state)
         {
+            __state = s_buildCommand;
+            s_buildCommand = __0;
+        }
+
+        // Harmony finalizer runs even on rejection, partial success or an exception.
+        public static void EndBuildCommand(AddVehicleToBuildQueueCmd __0, AddVehicleToBuildQueueCmd? __state)
+        {
+            s_buildCommand = __state;
             lock (s_lock)
             {
-                ExpireStaleTicketsLocked();
+                int index = FindTicket(__0);
+                if (index >= 0) s_pendingTickets.RemoveAt(index);
             }
         }
 
-        public static void Enqueue(EntityId depotId, EntityId towerId, DynamicEntityProto.ID protoId)
+        private static int FindTicket(AddVehicleToBuildQueueCmd command)
         {
-            lock (s_lock)
-            {
-                ExpireStaleTicketsLocked();
-                s_pendingTickets.Enqueue(new Ticket(depotId, towerId, protoId, CurrentTimeMs));
-            }
-        }
-
-        public static void OnVehicleAddFailed(EntityId depotId, DynamicEntityProto.ID protoId)
-        {
-            lock (s_lock)
-            {
-                Ticket? matchedTicket = null;
-                var temp = new Queue<Ticket>();
-
-                while (s_pendingTickets.Count > 0)
-                {
-                    var ticket = s_pendingTickets.Dequeue();
-                    if (matchedTicket == null && ticket.DepotId == depotId && ticket.ProtoId == protoId)
-                    {
-                        matchedTicket = ticket;
-                    }
-                    else
-                    {
-                        temp.Enqueue(ticket);
-                    }
-                }
-
-                while (temp.Count > 0)
-                {
-                    s_pendingTickets.Enqueue(temp.Dequeue());
-                }
-
-                if (matchedTicket != null)
-                {
-                    AtdDiagnostics.Debug(AutoDepthDesignation.s_log, $"Pending allocations: Discarded ticket for {protoId.Value} at depot {depotId.Value} due to AddVehicleToBuildQueue failure.");
-                }
-            }
+            for (int i = 0; i < s_pendingTickets.Count; i++)
+                if (ReferenceEquals(s_pendingTickets[i].Command, command)) return i;
+            return -1;
         }
 
         public static int CancelPendingTickets(EntityId towerId, DynamicEntityProto.ID protoId, int maxToCancel)
@@ -144,22 +112,14 @@ namespace AutoTerrainDesignations
             int cancelled = 0;
             lock (s_lock)
             {
-                var temp = new Queue<Ticket>();
-                while (s_pendingTickets.Count > 0)
+                for (int i = 0; i < s_pendingTickets.Count && cancelled < maxToCancel; i++)
                 {
-                    var ticket = s_pendingTickets.Dequeue();
-                    if (cancelled < maxToCancel && ticket.TowerId == towerId && ticket.ProtoId == protoId)
-                    {
-                        cancelled++;
-                    }
-                    else
-                    {
-                        temp.Enqueue(ticket);
-                    }
-                }
-                while (temp.Count > 0)
-                {
-                    s_pendingTickets.Enqueue(temp.Dequeue());
+                    var ticket = s_pendingTickets[i];
+                    if (ticket.TowerId != towerId || ticket.Command.ProtoId != protoId) continue;
+                    int count = Math.Min(ticket.Remaining, maxToCancel - cancelled);
+                    ticket.Remaining -= count;
+                    cancelled += count;
+                    if (ticket.Remaining == 0) s_pendingTickets.RemoveAt(i--);
                 }
             }
             return cancelled;
@@ -169,27 +129,18 @@ namespace AutoTerrainDesignations
         {
             lock (s_lock)
             {
-                // Find a matching ticket in s_pendingTickets FIFO
-                Ticket? matchedTicket = null;
-                var temp = new Queue<Ticket>();
-
-                while (s_pendingTickets.Count > 0)
+                // A manual order, repeat production or another mod's order still occupies a slot.
+                var command = s_buildCommand;
+                EntityId towerId = EntityId.Invalid;
+                if (command != null && command.VehicleDepotId == depotId && command.ProtoId == protoId)
                 {
-                    var ticket = s_pendingTickets.Dequeue();
-                    if (matchedTicket == null && ticket.DepotId == depotId && ticket.ProtoId == protoId)
+                    int index = FindTicket(command);
+                    if (index >= 0)
                     {
-                        matchedTicket = ticket;
+                        var ticket = s_pendingTickets[index];
+                        towerId = ticket.TowerId;
+                        if (--ticket.Remaining == 0) s_pendingTickets.RemoveAt(index);
                     }
-                    else
-                    {
-                        temp.Enqueue(ticket);
-                    }
-                }
-                
-                // Restore remaining unmatched tickets
-                while (temp.Count > 0)
-                {
-                    s_pendingTickets.Enqueue(temp.Dequeue());
                 }
 
                 if (!s_depotBuildQueues.TryGetValue(depotId, out var queueList))
@@ -197,8 +148,6 @@ namespace AutoTerrainDesignations
                     queueList = new List<BuildQueueItem>();
                     s_depotBuildQueues[depotId] = queueList;
                 }
-
-                var towerId = matchedTicket.HasValue ? matchedTicket.Value.TowerId : EntityId.Invalid;
                 queueList.Add(new BuildQueueItem(protoId, towerId));
             }
         }
@@ -288,7 +237,7 @@ namespace AutoTerrainDesignations
                 // Count tickets
                 foreach (var ticket in s_pendingTickets)
                 {
-                    if (ticket.TowerId == towerId && ticket.ProtoId == protoId) count++;
+                    if (ticket.TowerId == towerId && ticket.Command.ProtoId == protoId) count += ticket.Remaining;
                 }
 
                 // Count items in build queues
@@ -309,7 +258,8 @@ namespace AutoTerrainDesignations
             lock (s_lock)
             {
                 foreach (var ticket in s_pendingTickets)
-                    if (ticket.TowerId == towerId) result.Add(ticket.ProtoId);
+                    if (ticket.TowerId == towerId)
+                        for (int i = 0; i < ticket.Remaining; i++) result.Add(ticket.Command.ProtoId);
                 foreach (var queueList in s_depotBuildQueues.Values)
                     foreach (var item in queueList)
                         if (item.TowerId == towerId) result.Add(item.ProtoId);
@@ -317,45 +267,23 @@ namespace AutoTerrainDesignations
             return result;
         }
 
-        public static int GetQueuedCountForDepot(EntityId depotId)
+        // Keep unassigned positions so the inspector can detect shifts even when the counts stay equal.
+        public static void CopyBuildQueueTowerIds(EntityId depotId, int maxSlots, Lyst<EntityId> destination)
         {
-            int count = 0;
+            destination.Clear();
             lock (s_lock)
             {
-                foreach (var ticket in s_pendingTickets)
-                {
-                    if (ticket.DepotId == depotId) count++;
-                }
-
-                if (s_depotBuildQueues.TryGetValue(depotId, out var queueList))
-                {
-                    foreach (var item in queueList)
-                    {
-                        if (item.TowerId.IsValid) count++;
-                    }
-                }
+                if (!s_depotBuildQueues.TryGetValue(depotId, out var queue)) return;
+                for (int i = 0; i < queue.Count && i < maxSlots; i++)
+                    destination.Add(queue[i].TowerId);
             }
-            return count;
         }
 
         public static void OnTowerDestroyed(EntityId towerId)
         {
             lock (s_lock)
             {
-                // Clear any unmatched tickets
-                var temp = new Queue<Ticket>();
-                while (s_pendingTickets.Count > 0)
-                {
-                    var ticket = s_pendingTickets.Dequeue();
-                    if (ticket.TowerId != towerId)
-                    {
-                        temp.Enqueue(ticket);
-                    }
-                }
-                while (temp.Count > 0)
-                {
-                    s_pendingTickets.Enqueue(temp.Dequeue());
-                }
+                s_pendingTickets.RemoveAll(ticket => ticket.TowerId == towerId);
 
                 // Clear towerId (set to Invalid) from all matching items in build queues
                 foreach (var queueList in s_depotBuildQueues.Values)
@@ -377,20 +305,7 @@ namespace AutoTerrainDesignations
             {
                 s_depotBuildQueues.Remove(depotId);
 
-                // Purge unmatched tickets for this depot
-                var temp = new Queue<Ticket>();
-                while (s_pendingTickets.Count > 0)
-                {
-                    var ticket = s_pendingTickets.Dequeue();
-                    if (ticket.DepotId != depotId)
-                    {
-                        temp.Enqueue(ticket);
-                    }
-                }
-                while (temp.Count > 0)
-                {
-                    s_pendingTickets.Enqueue(temp.Dequeue());
-                }
+                s_pendingTickets.RemoveAll(ticket => ticket.Command.VehicleDepotId == depotId);
             }
         }
 
@@ -449,8 +364,65 @@ namespace AutoTerrainDesignations
             return entity.Prototype.Strings.Name.ToString();
         }
 
-        public static void LoadFromJsonStore(IModStateJsonStore store)
+        // SaveManager runs BeforeSave during sync, before CollectCommands. Vanilla serializes
+        // these lists in order and restores them before mod initialization. Never search by value.
+        private static readonly string[] s_commandLists = { "m_mainCommands", "m_simCommands", "m_commandsToProcess" };
+
+        private static Lyst<IInputCommand>? CommandList(IInputScheduler scheduler, int list)
         {
+            if ((uint)list >= (uint)s_commandLists.Length || !(scheduler is InputScheduler)) return null;
+            return typeof(InputScheduler).GetField(s_commandLists[list], BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.GetValue(scheduler) as Lyst<IInputCommand>;
+        }
+
+        private static void SavePendingTickets(StringBuilder sb, IInputScheduler scheduler)
+        {
+            if (s_pendingTickets.Count == 0) return;
+            bool first = true;
+            for (int list = 0; list < s_commandLists.Length; list++)
+            {
+                var commands = CommandList(scheduler, list);
+                if (commands == null) continue;
+                for (int slot = 0; slot < commands.Count; slot++)
+                {
+                    if (!(commands[slot] is AddVehicleToBuildQueueCmd cmd) || cmd.ResultSet || cmd.IsProcessed) continue;
+                    int index = FindTicket(cmd);
+                    if (index < 0) continue;
+                    var ticket = s_pendingTickets[index];
+                    if (!first) sb.Append(',');
+                    first = false;
+                    sb.Append("{\"list\":").Append(list).Append(",\"slot\":").Append(slot)
+                      .Append(",\"depotId\":").Append(cmd.VehicleDepotId.Value)
+                      .Append(",\"protoId\":\"").Append(JsonWriter.JsonEscapeString(cmd.ProtoId.Value))
+                      .Append("\",\"count\":").Append(cmd.Count)
+                      .Append(",\"towerId\":").Append(ticket.TowerId.Value)
+                      .Append(",\"remaining\":").Append(ticket.Remaining).Append('}');
+                }
+            }
+        }
+
+        private static void RestoreTicket(IInputScheduler scheduler, Dict<string, object> entry)
+        {
+            if (!TryGetInt(entry, "list", out int list) || !TryGetInt(entry, "slot", out int slot) ||
+                !TryGetInt(entry, "depotId", out int depotId) || !TryGetInt(entry, "towerId", out int towerId) ||
+                !TryGetInt(entry, "count", out int count) || !TryGetInt(entry, "remaining", out int remaining) ||
+                !entry.TryGetValue("protoId", out object rawProto) || !(rawProto is string protoId) ||
+                towerId <= 0 || remaining <= 0 || remaining > Math.Min(count, AddVehicleToBuildQueueCmd.MAX_COUNT))
+                return;
+
+            var commands = CommandList(scheduler, list);
+            if (commands == null || (uint)slot >= (uint)commands.Count ||
+                !(commands[slot] is AddVehicleToBuildQueueCmd cmd) || cmd.IsProcessed || cmd.ResultSet ||
+                cmd.VehicleDepotId.Value != depotId || cmd.ProtoId.Value != protoId || cmd.Count != count ||
+                FindTicket(cmd) >= 0)
+                return;
+
+            s_pendingTickets.Add(new Ticket(cmd, new EntityId(towerId), remaining));
+        }
+
+        public static void LoadFromJsonStore(IModStateJsonStore store, IInputScheduler scheduler)
+        {
+            ClearAll();
             string json = store.LoadJson();
             if (string.IsNullOrWhiteSpace(json)) return;
 
@@ -461,11 +433,8 @@ namespace AutoTerrainDesignations
                     object parsed = new JsonParser().Parse(new StringReader(json));
                     if (parsed is Dict<string, object> root)
                     {
-                        if (TryGetInt(root, "schemaVersion", out int schemaVersion) && schemaVersion == 1)
+                        if (TryGetInt(root, "schemaVersion", out int schemaVersion) && (schemaVersion == 1 || schemaVersion == 2))
                         {
-                            s_depotBuildQueues.Clear();
-                            s_pendingTickets.Clear();
-
                             if (root.TryGetValue("queues", out object rawQueues) && rawQueues is object[] queues)
                             {
                                 foreach (object rawQueue in queues)
@@ -490,23 +459,11 @@ namespace AutoTerrainDesignations
                                 }
                             }
 
-                            if (root.TryGetValue("tickets", out object rawTickets) && rawTickets is object[] tickets)
+                            // V1 queue positions are usable, but its loose tickets cannot identify a command.
+                            if (schemaVersion == 2 && root.TryGetValue("tickets", out object rawTickets) && rawTickets is object[] tickets)
                             {
                                 foreach (object rawTicket in tickets)
-                                {
-                                    if (rawTicket is Dict<string, object> ticketEntry &&
-                                        TryGetInt(ticketEntry, "depotId", out int depotIdVal) &&
-                                        TryGetInt(ticketEntry, "towerId", out int towerIdVal) &&
-                                        ticketEntry.TryGetValue("protoId", out object rawProto) && rawProto is string protoStr)
-                                    {
-                                        long ticksVal = CurrentTimeMs;
-                                        if (ticketEntry.TryGetValue("enqueuedTickCount", out object rawTicks) && rawTicks is long lVal)
-                                        {
-                                            ticksVal = lVal;
-                                        }
-                                        s_pendingTickets.Enqueue(new Ticket(new EntityId(depotIdVal), new EntityId(towerIdVal), new DynamicEntityProto.ID(protoStr), ticksVal));
-                                    }
-                                }
+                                    if (rawTicket is Dict<string, object> entry) RestoreTicket(scheduler, entry);
                             }
                         }
                     }
@@ -519,12 +476,12 @@ namespace AutoTerrainDesignations
             }
         }
 
-        public static void SaveToJsonStore(IModStateJsonStore store)
+        public static void SaveToJsonStore(IModStateJsonStore store, IInputScheduler scheduler)
         {
             try
             {
                 var sb = new StringBuilder();
-                sb.Append("{\"schemaVersion\":1,\"queues\":[");
+                sb.Append("{\"schemaVersion\":2,\"queues\":[");
 
                 lock (s_lock)
                 {
@@ -541,22 +498,13 @@ namespace AutoTerrainDesignations
                         {
                             if (!firstItem) sb.Append(',');
                             firstItem = false;
-                            sb.Append("{\"protoId\":\"").Append(item.ProtoId.Value).Append("\",\"towerId\":").Append(item.TowerId.Value).Append("}");
+                            sb.Append("{\"protoId\":\"").Append(JsonWriter.JsonEscapeString(item.ProtoId.Value)).Append("\",\"towerId\":").Append(item.TowerId.Value).Append("}");
                         }
                         sb.Append("]}");
                     }
                     sb.Append("],\"tickets\":[");
 
-                    bool firstTicket = true;
-                    foreach (var ticket in s_pendingTickets)
-                    {
-                        if (!firstTicket) sb.Append(',');
-                        firstTicket = false;
-                        sb.Append("{\"depotId\":").Append(ticket.DepotId.Value)
-                          .Append(",\"towerId\":").Append(ticket.TowerId.Value)
-                          .Append(",\"protoId\":\"").Append(ticket.ProtoId.Value)
-                          .Append("\",\"enqueuedTickCount\":").Append(ticket.EnqueuedTickCount).Append("}");
-                    }
+                    SavePendingTickets(sb, scheduler);
                     sb.Append("]}");
                 }
 
@@ -584,7 +532,13 @@ namespace AutoTerrainDesignations
                     value = intValue;
                     return true;
                 }
-                if (rawValue is double doubleValue)
+                if (rawValue is long longValue && longValue >= int.MinValue && longValue <= int.MaxValue)
+                {
+                    value = (int)longValue;
+                    return true;
+                }
+                if (rawValue is double doubleValue && doubleValue >= int.MinValue && doubleValue <= int.MaxValue &&
+                    doubleValue == Math.Truncate(doubleValue))
                 {
                     value = (int)doubleValue;
                     return true;
@@ -597,7 +551,6 @@ namespace AutoTerrainDesignations
         {
             lock (s_lock)
             {
-                ExpireStaleTicketsLocked();
                 // A depot with only vanilla/other-mod queue entries may not exist in our
                 // saved registry. Seed every live depot first so a later ATD order remains
                 // aligned behind those existing entries instead of becoming index zero.

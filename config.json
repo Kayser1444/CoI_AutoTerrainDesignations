@@ -4,7 +4,7 @@
     "description": "Do not delete — required so the game registers the 'atdTowerSettingsStateJson' parameter, used to persist the mod tower settings within the vanilla save file."
   },
   "atdPendingVehicleAllocations": {
-    "default": "{\"schemaVersion\":1,\"queues\":[],\"tickets\":[]}",
+    "default": "{\"schemaVersion\":2,\"queues\":[],\"tickets\":[]}",
     "description": "Internal saved state for pending ATD vehicle pre-allocation queues."
   },
   "atdOreSorterExports": {
