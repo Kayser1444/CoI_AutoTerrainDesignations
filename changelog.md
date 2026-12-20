@@ -1,4 +1,4 @@
-v0.15.0 [packaged]
+v0.15.0 [released]
 
 - Built from ATD `4d3dcad` and AutoHelpers `3d9aef9`. Verified all 19 ZIP entries against the build inputs, including CRCs, portable paths, both DLLs, manifest, save compatibility flags, public release notes and ten language bundles. The packaged DLL passed all 12 fixture groups. ZIP SHA-256 `1649C157A1B53B0C9A0FAB504E370D3B037ADF10EA09E08AA03C69B9FAB5B178`.
 - Release checks on Captain of Industry 0.8.9 build 638 with AutoHelpers `3d9aef9`. All 20 offline terrain cases, 14 embedded fixture groups, 8 live scenarios and 12 Release DLL groups passed. Vehicle-order reload passed with both mods, ATD alone, AFD alone and neither. All 335 keys match across ten languages. Swedish and French reported no ATD translation errors.
