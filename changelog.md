@@ -1,3 +1,5 @@
+v0.15.2 [unreleased]
+
 v0.15.1 [released]
 
 - Built from ATD `d1fd97a` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, including the Json.NET DLL and notice, load order, save compatibility flags and public notes. The extracted DLL passed 12 fixture groups and four standalone Mono checks. All 11 Tower 56 replays matched the Debug plans cell for cell. ZIP SHA-256 `82EB512EAA4FF6EBD71B613075EA70896EEA2DB383EF6F79FAECDE80FB330E32`.
