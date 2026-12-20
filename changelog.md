@@ -1,3 +1,5 @@
+v0.15.1 [unreleased]
+
 v0.15.0 [released]
 
 - Built from ATD `4d3dcad` and AutoHelpers `3d9aef9`. Verified all 19 ZIP entries against the build inputs, including CRCs, portable paths, both DLLs, manifest, save compatibility flags, public release notes and ten language bundles. The packaged DLL passed all 12 fixture groups. ZIP SHA-256 `1649C157A1B53B0C9A0FAB504E370D3B037ADF10EA09E08AA03C69B9FAB5B178`.
