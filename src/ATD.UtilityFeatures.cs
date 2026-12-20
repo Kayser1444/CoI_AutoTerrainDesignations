@@ -14,6 +14,7 @@ using System.IO;
 using System.Linq;
 using Mafi;
 using Mafi.Core.Terrain;
+using Mafi.Unity.UiStatic;
 using UnityEngine;
 using AutoTerrainDesignations.Access;
 using AutoTerrainDesignations.Access.V2;
@@ -159,7 +160,9 @@ partial class AutoDepthDesignation
 
         Tile2i xy = pos.Xy.Tile2i;
         int z = pos.Z.ToIntRounded();
-        GUI.Box(new Rect(10f, Screen.height - 36f, 190f, 26f),
+        // Match ToolbarHud's left padding in screen pixels to clear the vanilla buttons.
+        float left = 140f * UiScaleHelper.GetCurrentScaleFloat();
+        GUI.Box(new Rect(left, Screen.height - 36f, 190f, 26f),
             $"  ({xy.X}, {xy.Y}, {z})", s_tileOverlayStyle);
     }
 
