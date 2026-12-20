@@ -717,7 +717,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBottomFlatteningTooltip",
-    "바닥 평탄화 강도(0~10)입니다. 0이면 바닥 평탄화 단계를 끕니다."
+    "0은 평탄화를 끕니다. 1~9는 광맥의 형태를 따라 바닥의 작은 요철을 완화합니다. 10은 서로 연결된 각 구역의 바닥을 해당 구역의 가장 깊은 목표 높이에 맞춥니다."
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",

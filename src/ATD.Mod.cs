@@ -261,15 +261,9 @@ public static string Tt(string text) => text;
     }
 
     /// <summary>
-    /// Bottom-flattening aggressiveness (1–10). Controls which depth-percentile of a connected ore
-    /// component is chosen as the flattening target.
-    /// <list type="bullet">
-    ///   <item>1 = mildest — targets the 90th-percentile depth (shallow target; only extreme outliers affected).</item>
-    ///   <item>5 = moderate — targets the 50th-percentile depth (median; default).</item>
-    ///   <item>10 = strongest — targets the deepest tile (all other tiles pulled down to match).</item>
-    /// </list>
-    /// In lower-only mode (purity = Off) tiles are only ever pulled deeper; in leveling mode they are
-    /// set to the target regardless of direction.
+    /// Strengths 1–9 select the number of local smoothing passes (default 5).
+    /// Strength 10 levels each connected area at its deepest target.
+    /// With Ore quality Off, smoothing can only lower the floor.
     /// </summary>
     public static int BottomFlatteningStrength { get; private set; } = 5;
 

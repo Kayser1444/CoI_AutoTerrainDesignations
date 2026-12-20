@@ -717,7 +717,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBottomFlatteningTooltip",
-    "Forza dello spianamento del fondo da 0 a 10. 0 disattiva il passaggio di spianamento."
+    "A 0 il livellamento è disattivato. I livelli da 1 a 9 attenuano le irregolarità locali seguendo il profilo del giacimento. Il livello 10 spiana ogni area contigua alla massima profondità prevista per quell’area."
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",

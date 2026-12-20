@@ -717,7 +717,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBottomFlatteningTooltip",
-    "Intensité de l’aplanissement du fond de 0 à 10. À 0, cette étape est désactivée."
+    "À 0, le lissage est désactivé. Les niveaux 1 à 9 atténuent les irrégularités locales en suivant les contours du gisement. Le niveau 10 aplanit chaque zone continue à la profondeur maximale prévue pour cette zone."
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",

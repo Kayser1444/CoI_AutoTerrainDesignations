@@ -16,10 +16,10 @@ namespace AutoTerrainDesignations
 {
     public static partial class AutoDepthDesignation
     {
-        // Kept separate from the extracted planner: the unchanged legacy helpers
-        // are the oracle during migration, not another invocation of the new core.
+        // Compare the extracted planner with the independent geometry helpers.
         internal static bool ValidateMiningExtractionFixtures(out string failure)
         {
+            if (!MiningFixtures.ValidateBottomFlattening(out failure)) return false;
             var oreProduct = (LooseProductProto)FormatterServices.GetUninitializedObject(typeof(LooseProductProto));
             typeof(Proto).GetField("<Id>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .SetValue(oreProduct, new Proto.ID("ATD_FixtureOre"));
@@ -92,7 +92,8 @@ namespace AutoTerrainDesignations
                 }
                 FilterIsolatedDesignations(depths, targetIds, resources, level);
                 FillRectilinearHull(depths, targetIds, resources, clearance);
-                if (policy.FlattenBottom) FlattenDesignationBottom(depths, level, policy.FlatteningStrength);
+                if (policy.FlattenBottom)
+                    FlattenDesignationBottom(depths, level, policy.FlatteningStrength, policy.MaxHeightDiff);
                 var corners = BuildAndSmoothCornerHeights(depths, policy.MaxHeightDiff, level == 0);
                 var request = new MiningRequest(origins.ToArray(), new[] { oreId }, policy,
                     new Tile2i(100, 100), columns, new HashSet<Tile2i>());

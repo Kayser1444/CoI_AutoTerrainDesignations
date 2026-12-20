@@ -850,84 +850,49 @@ namespace AutoTerrainDesignations
             return true;
         }
 
-        private static int FlattenDesignationBottom(Dict<Tile2i, int> tileDepths, int purityLevel, int strength)
+        // Independent reference for the mining extraction fixtures. Use direct
+        // coordinate lookups here rather than the worker's precomputed indices.
+        private static void FlattenDesignationBottom(Dict<Tile2i, int> depths, int purityLevel, int strength, int maxSlope)
         {
-            if (tileDepths.Count == 0)
-                return 0;
-
-            bool lowerOnly = purityLevel <= 0;
-            int totalAdjusted = 0;
-            var visited = new HashSet<Tile2i>();
-            var components = new List<List<Tile2i>>();
-
-            foreach (Tile2i tile in tileDepths.Keys)
+            if (strength >= 10)
             {
-                if (visited.Contains(tile))
+                var visited = new HashSet<Tile2i>();
+                foreach (var tile in depths.Keys.ToArray())
                 {
-                    continue;
+                    if (visited.Contains(tile)) continue;
+                    var component = new List<Tile2i>();
+                    FloodFill(tile, depths, visited, component);
+                    int lowest = component.Min(t => depths[t]);
+                    foreach (var t in component) depths[t] = lowest;
                 }
-
-                var component = new List<Tile2i>();
-                FloodFill(tile, tileDepths, visited, component);
-                components.Add(component);
+                return;
             }
-
-            var updates = new Dictionary<Tile2i, int>();
-            foreach (List<Tile2i> component in components)
+            var heights = depths.ToDictionary(p => p.Key, p => (double)p.Value);
+            for (int pass = 0; pass < strength; pass++)
             {
-                if (component.Count < 4)
+                var previous = heights;
+                heights = previous.ToDictionary(p => p.Key, p =>
                 {
-                    continue;
-                }
-
-                var depths = new List<int>(component.Count);
-                foreach (Tile2i tile in component)
-                {
-                    depths.Add(tileDepths[tile]);
-                }
-                depths.Sort();
-
-                // strength 1–10: higher = deeper target = more aggressive flattening.
-                // targetIndex maps strength to a percentile from the deep end:
-                //   strength 10 → index 0  (deepest tile)
-                //   strength  5 → index Count/2 (median)
-                //   strength  1 → index 9*Count/10 (90th-percentile, shallow)
-                int clampedStrength = Math.Max(1, Math.Min(10, strength));
-                int targetIndex = Math.Max(0, Math.Min(depths.Count - 1,
-                    depths.Count * (10 - clampedStrength) / 10));
-                int targetDepth = depths[targetIndex];
-
-                foreach (Tile2i tile in component)
-                {
-                    int currentDepth = tileDepths[tile];
-                    int nextDepth = currentDepth;
-
-                    if (lowerOnly)
+                    double Bend(Tile2i a, Tile2i b)
                     {
-                        if (currentDepth > targetDepth)
-                        {
-                            nextDepth = targetDepth;
-                        }
+                        bool first = previous.TryGetValue(a, out double left);
+                        bool second = previous.TryGetValue(b, out double right);
+                        if (first && second) return (left + right) / 2 - p.Value;
+                        if (!first && !second) return 0;
+                        double difference = (first ? left : right) - p.Value;
+                        return Math.Sign(difference) * Math.Max(0, Math.Abs(difference) - maxSlope) / 2;
                     }
-                    else
-                    {
-                        nextDepth = targetDepth;
-                    }
-
-                    if (nextDepth != currentDepth)
-                    {
-                        updates[tile] = nextDepth;
-                    }
-                }
+                    return p.Value + (Bend(p.Key.AddX(-4), p.Key.AddX(4))
+                        + Bend(p.Key.AddY(-4), p.Key.AddY(4))) / 4;
+                });
             }
-
-            foreach (var kvp in updates)
+            foreach (var p in heights)
             {
-                tileDepths[kvp.Key] = kvp.Value;
+                int original = depths[p.Key];
+                double delta = p.Value - original;
+                if (purityLevel > 0 || delta < 0)
+                    depths[p.Key] = original + (int)Math.Round(delta, MidpointRounding.AwayFromZero);
             }
-            totalAdjusted = updates.Count;
-
-            return totalAdjusted;
         }
 
         private static Dict<Tile2i, int> BuildAndSmoothCornerHeights(Dict<Tile2i, int> tileDepths, int maxAllowedDiff = 1, bool preserveDeepestTileBottom = false)

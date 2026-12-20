@@ -324,7 +324,7 @@ public sealed class AtdConsoleCommands
         return $"[ATD] BottomFlattening set to {AutoTerrainDesignationsMod.BottomFlatteningEnabled}.";
     }
 
-    [ConsoleCommand(false, false, "Sets the bottom-flattening strength (1-10). Higher = deeper target = more tiles affected.", null)]
+    [ConsoleCommand(false, false, "Sets mine floor smoothing from 1 to 9. Use 10 to level each connected area at its deepest target.", null)]
     private string atdSetBottomFlatteningStrength(int? value = null)
     {
         if (!value.HasValue)

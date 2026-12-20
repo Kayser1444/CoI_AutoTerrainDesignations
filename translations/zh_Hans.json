@@ -717,7 +717,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBottomFlatteningTooltip",
-    "底部平整强度，范围 0 到 10。0 会禁用底部平整步骤。"
+    "设为 0 时关闭平滑。1–9 级沿矿体轮廓抚平局部起伏。10 级将每个连通区域的底部整平至该区域最深的目标高度。"
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",

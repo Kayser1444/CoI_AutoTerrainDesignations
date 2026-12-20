@@ -717,7 +717,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBottomFlatteningTooltip",
-    "Força do nivelamento do fundo de 0 a 10. 0 desativa a etapa de nivelamento."
+    "O valor 0 desativa a suavização. Os níveis de 1 a 9 suavizam as irregularidades locais seguindo o contorno da jazida. O nível 10 nivela cada área contínua na maior profundidade prevista para ela."
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",

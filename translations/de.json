@@ -717,7 +717,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBottomFlatteningTooltip",
-    "Stärke der Sohlenglättung von 0 bis 10. 0 deaktiviert den Glättungsdurchlauf."
+    "Bei 0 ist die Glättung aus. Die Stufen 1–9 glätten lokale Unebenheiten und folgen dabei dem Erzvorkommen. Stufe 10 ebnet jeden zusammenhängenden Bereich auf seiner tiefsten Zielhöhe ein."
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",

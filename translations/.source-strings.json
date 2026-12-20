@@ -210,7 +210,7 @@
   "AutoTerrainDesignations.SettingsBatchSizeLabel": "Debris requests per frame",
   "AutoTerrainDesignations.SettingsBatchSizeTooltip": "How many requests Remove Debris queues per frame while the game is running (1–200). Pausing removes this limit.",
   "AutoTerrainDesignations.SettingsBottomFlatteningLabel": "Bottom flattening",
-  "AutoTerrainDesignations.SettingsBottomFlatteningTooltip": "Bottom-flattening strength from 0 to 10. 0 disables the bottom-flattening pass.",
+  "AutoTerrainDesignations.SettingsBottomFlatteningTooltip": "At 0, smoothing is off. Levels 1–9 smooth local bumps while following the ore body. At 10, each connected area is leveled at its deepest target.",
   "AutoTerrainDesignations.SettingsCancelReset": "Cancel",
   "AutoTerrainDesignations.SettingsCandidateRayMaxDistanceLabel": "Candidate ray max distance",
   "AutoTerrainDesignations.SettingsCandidateRayMaxDistanceTooltip": "Maximum candidate ray trace distance. Higher values protect and price very large side wedges but cost more search time. Default: 16.",

@@ -149,6 +149,13 @@ values after confirming the change was intentional. Review limits separately.
 Never refresh a checksum to make a failed test green without validating the
 new capture.
 
+The switch to local bottom smoothing changed the maximum cut or access
+measurements in 13 of the 20 terrain cases. The mine counts, input hashes
+and minimum requirements stayed the same. A sloping floor changes which
+edges a ramp can reach. In particular, New Haven bauxite now needs a longer
+two-wide approach. The bottom fixtures also check that a steep corner there
+can soften without pulling the opposite plateau down.
+
 ## Managed game
 
 Use a disposable session. Run these commands from ATD with the game closed

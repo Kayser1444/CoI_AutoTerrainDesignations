@@ -1,6 +1,7 @@
 v0.15.1 | 2026-12-20
 
 * Fixed: The Terrain blueprint library could fail to open on game installations missing Newtonsoft.Json. ATD now includes the required library
+* Fixed: **Bottom flattening** could leave an entire mine at one depth. Strengths 1–9 now smooth local bumps and dips while following the ore body. Strength 10 still levels each connected area at its deepest point
 
 v0.15.0 | 2026-12-20
 

@@ -890,89 +890,89 @@ namespace AutoTerrainDesignations.Mining
             return true;
         }
 
-        private int FlattenDesignationBottom(Dict<Tile2i, int> tileDepths, int purityLevel, int strength)
+        private void FlattenDesignationBottom(Dict<Tile2i, int> depths, int purityLevel, int strength)
         {
-            if (tileDepths.Count == 0)
-                return 0;
+            if (strength <= 0 || depths.Count == 0) return;
 
-            bool lowerOnly = purityLevel <= 0;
-            int totalAdjusted = 0;
-            var visited = new HashSet<Tile2i>();
-            var components = new List<List<Tile2i>>();
-
-            foreach (Tile2i tile in tileDepths.Keys)
+            var tiles = depths.Keys.ToArray();
+            if (strength >= 10)
             {
-                Checkpoint();
-                if (visited.Contains(tile))
-                {
-                    continue;
-                }
-
+                var visited = new HashSet<Tile2i>();
                 var component = new List<Tile2i>();
-                FloodFill(tile, tileDepths, visited, component);
-                components.Add(component);
+                foreach (var tile in tiles)
+                {
+                    Checkpoint();
+                    if (visited.Contains(tile)) continue;
+                    component.Clear();
+                    FloodFill(tile, depths, visited, component);
+                    int floor = component.Min(t => depths[t]);
+                    foreach (var t in component)
+                    {
+                        Checkpoint();
+                        depths[t] = floor;
+                    }
+                }
+                return;
             }
 
-            var updates = new Dictionary<Tile2i, int>();
-            foreach (List<Tile2i> component in components)
+            // Index once. A missing neighbor points back to the center so a
+            // boundary never borrows a height across an opening in the deposit.
+            var index = new Dictionary<Tile2i, int>(tiles.Length);
+            var current = new double[tiles.Length];
+            var next = new double[tiles.Length];
+            for (int i = 0; i < tiles.Length; i++)
             {
                 Checkpoint();
-                if (component.Count < 4)
-                {
-                    continue;
-                }
-
-                var depths = new List<int>(component.Count);
-                foreach (Tile2i tile in component)
-                {
-                Checkpoint();
-                    depths.Add(tileDepths[tile]);
-                }
-                depths.Sort();
-
-                // strength 1–10: higher = deeper target = more aggressive flattening.
-                // targetIndex maps strength to a percentile from the deep end:
-                //   strength 10 → index 0  (deepest tile)
-                //   strength  5 → index Count/2 (median)
-                //   strength  1 → index 9*Count/10 (90th-percentile, shallow)
-                int clampedStrength = Math.Max(1, Math.Min(10, strength));
-                int targetIndex = Math.Max(0, Math.Min(depths.Count - 1,
-                    depths.Count * (10 - clampedStrength) / 10));
-                int targetDepth = depths[targetIndex];
-
-                foreach (Tile2i tile in component)
-                {
-                Checkpoint();
-                    int currentDepth = tileDepths[tile];
-                    int nextDepth = currentDepth;
-
-                    if (lowerOnly)
-                    {
-                        if (currentDepth > targetDepth)
-                        {
-                            nextDepth = targetDepth;
-                        }
-                    }
-                    else
-                    {
-                        nextDepth = targetDepth;
-                    }
-
-                    if (nextDepth != currentDepth)
-                    {
-                        updates[tile] = nextDepth;
-                    }
-                }
+                index.Add(tiles[i], i);
+                current[i] = depths[tiles[i]];
             }
 
-            foreach (var kvp in updates)
+            var neighbors = new (int left, int right, int up, int down)[tiles.Length];
+            for (int i = 0; i < tiles.Length; i++)
             {
                 Checkpoint();
-                tileDepths[kvp.Key] = kvp.Value;
+                var tile = tiles[i];
+                if (!index.TryGetValue(tile.AddX(-4), out int left)) left = i;
+                if (!index.TryGetValue(tile.AddX(4), out int right)) right = i;
+                if (!index.TryGetValue(tile.AddY(-4), out int up)) up = i;
+                if (!index.TryGetValue(tile.AddY(4), out int down)) down = i;
+                neighbors[i] = (left, right, up, down);
             }
-            totalAdjusted = updates.Count;
 
-            return totalAdjusted;
+            // Half the weight stays at the center. Read one complete pass at
+            // a time so results are independent of scan order. Round only once.
+            for (int pass = 0; pass < strength; pass++)
+            {
+                for (int i = 0; i < tiles.Length; i++)
+                {
+                    Checkpoint();
+                    var n = neighbors[i];
+                    next[i] = current[i] + (AxisChange(i, n.left, n.right)
+                        + AxisChange(i, n.up, n.down)) / 8;
+                }
+                (current, next) = (next, current);
+            }
+
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                Checkpoint();
+                int original = depths[tiles[i]];
+                int change = (int)Math.Round(current[i] - original, MidpointRounding.AwayFromZero);
+                // With Ore quality Off the plan must still reach every selected ore bottom.
+                if (change < 0 || (change > 0 && purityLevel > 0))
+                    depths[tiles[i]] = original + change;
+            }
+
+            double AxisChange(int center, int a, int b)
+            {
+                double delta = current[a] + current[b] - 2 * current[center];
+                if (a != center && b != center) return delta;
+                // With only one neighbor, preserve a legal ramp but smooth the
+                // excess of a steep ledge. Otherwise a single low corner can
+                // dictate the whole floor during the later slope clamp.
+                int limit = m_policy.MaxHeightDiff;
+                return delta - Math.Max(-limit, Math.Min(limit, delta));
+            }
         }
 
         private Dict<Tile2i, int> BuildAndSmoothCornerHeights(Dict<Tile2i, int> tileDepths, int maxAllowedDiff = 1, bool preserveDeepestTileBottom = false)

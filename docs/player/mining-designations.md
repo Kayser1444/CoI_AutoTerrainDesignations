@@ -116,6 +116,21 @@ Controls how aggressively the scan rejects poor or contaminated ore.
 - `High` focuses on rich ore columns.
 - `Max` is very selective and targets near-pure ore only.
 
+### `Bottom flattening`
+
+In **ATD settings → Player**, choose how closely the floor follows the deposit.
+This setting applies to newly generated plans across your towers.
+
+- **0** skips the extra smoothing pass. Adjacent corners still follow the slope limit.
+- **1–9** smooth local bumps and dips while keeping the overall shape of the deposit.
+  Start at **5**. Lower it to keep more detail or raise it for a smoother floor.
+- **10** levels each connected area at its deepest planned elevation. This can
+  mean digging through extra rock under the shallower parts of a deposit.
+
+With **Ore quality** set to **Off**, smoothing can dig deeper under bumps
+but never raises a target above the selected ore. To replace a plan made
+with an earlier setting, use **Clear** and then **Create Designations**.
+
 ### `Corridor clearance`
 
 Controls whether ATD connects separated ore regions with passable corridors.
@@ -377,7 +392,7 @@ Useful console commands:
 | `atd_set_max_depth_to_dig_to n` | Sets this world’s default minimum elevation. Use `-` for no limit. |
 | `atd_set_ore_purity_level n` | Sets this world’s default ore purity preset. |
 | `atd_set_bottom_flattening on\|off` | Toggles the extra bottom-flattening pass. |
-| `atd_set_bottom_flattening_strength n` | Sets how aggressively the bottom-flattening pass levels the designation floor (1–10). 1 = mildest (few tiles affected), 5 = median target (default), 10 = strongest (everything pulled to the deepest tile). |
+| `atd_set_bottom_flattening_strength n` | Sets local smoothing strength from 1 to 9 (default 5). Use 10 to level each connected area at its deepest target. |
 | `atd_set_safety_policy MIN\|LOW\|MED\|HIGH\|MAX` | Applies a Pathfinder safety preset. |
 | `atd_set_landslide_predictor_slope_factor n` | Sets the expert slope factor behind **Safety policy**. |
 | `atd_set_landslide_buffer n` | Sets the expert protected-area buffer behind **Safety policy**. |

@@ -717,7 +717,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBottomFlatteningTooltip",
-    "Fuerza del aplanado del fondo de 0 a 10. 0 desactiva la pasada de aplanado."
+    "El valor 0 desactiva el suavizado. Los niveles 1–9 suavizan las irregularidades locales siguiendo la forma del yacimiento. El nivel 10 iguala cada zona continua a la mayor profundidad prevista en esa zona."
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",

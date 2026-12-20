@@ -717,7 +717,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsBottomFlatteningTooltip",
-    "Styrka för bottenutjämning från 0 till 10. 0 stänger av utjämningspasset."
+    "Vid 0 är utjämningen avstängd. Nivå 1–9 jämnar ut lokala ojämnheter och följer malmkroppens form. Nivå 10 jämnar ut varje sammanhängande område till den djupaste planerade nivån i området."
   ],
   [
     "AutoTerrainDesignations.SettingsBatchSizeLabel",

@@ -51,7 +51,7 @@ High-level flow:
    - minimum bottom density
 8. Filter isolated regions.
 9. Fill the rectilinear hull and add corridors according to the clearance setting.
-10. Optionally flatten the bottom when `BottomFlatteningEnabled` is on. The target depth-percentile is controlled by `BottomFlatteningStrength` (1–10, default 5): strength 10 selects the deepest tile (index 0), strength 5 selects the median (index `Count/2`), strength 1 selects the 90th-percentile depth (index `9*Count/10`). In lower-only mode (purity = Off) tiles are only ever pushed deeper; in leveling mode they are set to the target regardless of direction.
+10. When `BottomFlatteningEnabled` is on, strengths 1–9 run that many local smoothing passes (default 5). Each interior cell gives its own elevation half the weight and each edge neighbor one eighth. If only one neighbor exists along an axis, smooth just the part of the height difference above `MaxHeightDiff`. This preserves a steady, traversable slope and avoids sampling across gaps. Each pass reads the previous pass in full. Round the elevation change only after the last pass. With Ore quality Off, discard upward changes so every original target remains covered. Strength 10 instead uses the lowest target in each edge-connected component.
 11. Build and smooth corner heights.
 12. Place mining designations with `TerrainDesignationsManager.AddOrReplaceDesignation`.
 13. Try to generate an access ramp if enabled.

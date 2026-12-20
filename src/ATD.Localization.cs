@@ -569,7 +569,7 @@ namespace AutoTerrainDesignations
         public static LocStr SettingsBottomFlatteningLabel =
             Loc.Str("AutoTerrainDesignations.SettingsBottomFlatteningLabel", "Bottom flattening", "Settings row label for bottom flattening.");
         public static LocStr SettingsBottomFlatteningTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsBottomFlatteningTooltip", "Bottom-flattening strength from 0 to 10. 0 disables the bottom-flattening pass.", "Tooltip for bottom flattening setting.");
+            Loc.Str("AutoTerrainDesignations.SettingsBottomFlatteningTooltip", "At 0, smoothing is off. Levels 1–9 smooth local bumps while following the ore body. At 10, each connected area is leveled at its deepest target.", "Tooltip for bottom flattening setting.");
         public static readonly LocStr SettingsBatchSizeLabel =
             Loc.Str("AutoTerrainDesignations.SettingsBatchSizeLabel", "Debris requests per frame", "Settings row for the Remove Debris action.");
         public static readonly LocStr SettingsBatchSizeTooltip =
