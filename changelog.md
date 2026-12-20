@@ -1,5 +1,6 @@
-v0.15.1 [unreleased]
+v0.15.1 [packaged]
 
+- Built from ATD `d1fd97a` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, including the Json.NET DLL and notice, load order, save compatibility flags and public notes. The extracted DLL passed 12 fixture groups and four standalone Mono checks. All 11 Tower 56 replays matched the Debug plans cell for cell. ZIP SHA-256 `82EB512EAA4FF6EBD71B613075EA70896EEA2DB383EF6F79FAECDE80FB330E32`.
 - Offline run `20261220-215101-716` with AutoHelpers `3d9aef9` and 0.8.9 build 638 passed all 20 terrain cases, 14 embedded fixture groups, 12 staged Release groups and 21 archive entry checks.
 - Fix mine plans that flattened an entire ore body to one elevation at intermediate strengths. Bottom flattening now smooths neighboring cells at 1–9, preserves steady slopes and respects lower-only targets with Ore quality Off. Strength 0 skips smoothing and 10 levels each connected area at its deepest target. Existing designations stay in place until regenerated.
 - On the Tower 56 replay, strength 5 kept all 1,387 cells and produced 17 corner elevations from −14 to +2. The previous default put every corner at −8. Strength 10 produced a single floor at −21. The maintainer confirmed the fix in game.
