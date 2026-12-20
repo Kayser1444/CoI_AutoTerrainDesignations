@@ -1126,5 +1126,217 @@
   [
     "AutoTerrainDesignations.CloudSyncTip",
     "Synchronisiert persönliche Einstellungen und Vorgaben für neue Welten zwischen PCs. Diagnoseeinstellungen und Leistungsgrenzen bleiben lokal. ATD nutzt mit AFD und BDT eine gemeinsame Datei. Beim Erreichen des Dateilimits in der Steam Cloud bleibt ein älterer Spielstand eventuell nur lokal gespeichert. Nach dem erneuten Einschalten beginnt die Synchronisierung beim nächsten Laden einer Welt."
+  ],
+  [
+    "AutoTerrainDesignations.PasteNoBuildingSettings",
+    "Bei Geländemarkierungen gibt es keine Gebäudeeinstellungen zum Ausschließen."
+  ],
+  [
+    "AutoTerrainDesignations.PasteLocked",
+    "Benötigt {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionCount",
+    "{0} ausgewählt"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionTerrainOnly",
+    "Nur Geländemarkierungen erfassen. Ist diese Option aus, haben Gebäude, Oberflächen und Bodenmarkierungen Vorrang. Ist nichts davon ausgewählt, gelten die gespeicherten Filter für Geländemarkierungen."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceMining",
+    "Bergbaugebiete erzwingen"
+  ],
+  [
+    "AutoTerrainDesignations.PasteMiningForced",
+    "Bergbaugebiete erzwungen. Zum Zurücksetzen klicken."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceDumping",
+    "Verkippungsgebiete erzwingen"
+  ],
+  [
+    "AutoTerrainDesignations.PasteDumpingForced",
+    "Verkippungsgebiete erzwungen. Zum Zurücksetzen klicken."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceLeveling",
+    "Planierungsgebiete erzwingen"
+  ],
+  [
+    "AutoTerrainDesignations.PasteLevelingForced",
+    "Planierungsgebiete erzwungen. Zum Zurücksetzen klicken."
+  ],
+  [
+    "AutoTerrainDesignations.PasteToggleSnapping",
+    "Einrasten an benachbarten Markierungen umschalten. Ohne Einrasten gilt für alle Kopien eines Ziehvorgangs die Geländehöhe am Startpunkt zuzüglich der manuellen Höhenanpassung."
+  ],
+  [
+    "AutoTerrainDesignations.PasteGrid",
+    "Beim Ziehen gedrückt halten, um ein rechteckiges Raster zu füllen."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsLabel",
+    "Pfeile bergauf anzeigen"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsTooltip",
+    "Kleine Pfeile zeigen in geneigten Bergbau-, Verkippungs- und Planierungsgebieten bergauf, auch in der Platzierungsvorschau."
+  ],
+  [
+    "AutoTerrainDesignations.BookTerrain",
+    "Gelände"
+  ],
+  [
+    "AutoTerrainDesignations.BookEmpty",
+    "Wähle ein Gebiet in der Spielwelt aus, um eine Geländeblaupause zu erstellen, oder importiere eine geteilte Zeichenfolge."
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensions",
+    "{0} × {1} Zellen  ·  {2} × {3} Felder"
+  ],
+  [
+    "AutoTerrainDesignations.BookRange",
+    "Relative Höhe  {0} bis {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookCount",
+    "{0} Markierungen"
+  ],
+  [
+    "AutoTerrainDesignations.BookVersions",
+    "Spiel {0}  ·  ATD {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookLocked",
+    "Gesperrt"
+  ],
+  [
+    "AutoTerrainDesignations.BookFilters",
+    "Platzierungsfilter"
+  ],
+  [
+    "AutoTerrainDesignations.BookName",
+    "Bezeichnung"
+  ],
+  [
+    "AutoTerrainDesignations.BookSave",
+    "Speichern"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewFolder",
+    "Neuer Ordner"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewPattern",
+    "Neue Geländeblaupause"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdateTooltip",
+    "Die ausgewählte Geländeblaupause mit einem neu markierten Gebiet aktualisieren."
+  ],
+  [
+    "AutoTerrainDesignations.BookMove",
+    "Verschieben"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveHere",
+    "Hierher verschieben"
+  ],
+  [
+    "AutoTerrainDesignations.BookEarlier",
+    "Eine Position nach vorn"
+  ],
+  [
+    "AutoTerrainDesignations.BookLater",
+    "Eine Position nach hinten"
+  ],
+  [
+    "AutoTerrainDesignations.BookRestore",
+    "Wiederherstellen"
+  ],
+  [
+    "AutoTerrainDesignations.BookReload",
+    "Neu laden"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdate",
+    "Aktualisiere ATD, um diese Bibliothek für Geländeblaupausen zu öffnen."
+  ],
+  [
+    "AutoTerrainDesignations.BookProtected",
+    "Die Geländebibliothek ist geschützt. Bearbeiten und Importieren sind nicht möglich."
+  ],
+  [
+    "AutoTerrainDesignations.BookRecovery",
+    "Lokale Sicherung vom {0} wiederherstellen? Sie ersetzt die aktive Bibliothek und kann mit anderen PCs synchronisiert werden."
+  ],
+  [
+    "AutoTerrainDesignations.BookImport",
+    "Importieren"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitch",
+    "Wechseln"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitchPrompt",
+    "Diese Zeichenfolge gehört zum Reiter „{0}“. Reiter wechseln und Zielordner wählen?"
+  ],
+  [
+    "AutoTerrainDesignations.BookPending",
+    "Wähle einen Ordner für den Import."
+  ],
+  [
+    "AutoTerrainDesignations.BookItems",
+    "{0} Einträge"
+  ],
+  [
+    "AutoTerrainDesignations.BookDelete",
+    "„{0}“ mit allen Inhalten aus der Geländebibliothek löschen? Bereits platzierte Markierungen bleiben erhalten."
+  ],
+  [
+    "AutoTerrainDesignations.BookPlacementEmpty",
+    "Aktiviere mindestens einen Markierungstyp in dieser Blaupause."
+  ],
+  [
+    "AutoTerrainDesignations.BookFootprint",
+    "Grundfläche in Feldern (X × Y)"
+  ],
+  [
+    "AutoTerrainDesignations.BookHeight",
+    "Höhenunterschied in Stufen"
+  ],
+  [
+    "AutoTerrainDesignations.BookRequirement",
+    "Schalte {0} frei, um diese Markierung zu verwenden."
+  ],
+  [
+    "AutoTerrainDesignations.BookDesignationsHeading",
+    "Markierungen:"
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensionsHeading",
+    "Abmessungen:"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveTooltip",
+    "In einen anderen Ordner verschieben"
+  ],
+  [
+    "AutoTerrainDesignations.BookNameRequired",
+    "Gib einen Namen ein."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportExpected",
+    "Kopiere zuerst die Zeichenfolge einer Geländeblaupause oder eines Ordners."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportVersion",
+    "Diese ATD-Version kann diese Zeichenfolge nicht importieren."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportFailed",
+    "Geländeimport fehlgeschlagen. {0}"
   ]
 ]

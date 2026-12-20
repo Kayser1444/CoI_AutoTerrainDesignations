@@ -153,11 +153,11 @@ $live = './tools/AccessV2FixtureRunner/test-live.ps1'
 
 | Fixture | What must happen |
 | --- | --- |
-| nh | Fresh New Haven iron and two-lane copper plans. A tower registers demand at displayed priorities 1 and 15 and drops it on Passive. Check [settings reset controls](playerprefs-migration.md#steam-cloud-and-resets-on-2026-12-17) and [farmland replacement, separate farms, a 2×2 grid and a large cache reload](farmland-intent-single-tower.md#large-plots-and-replacement). |
+| nh | Fresh New Haven iron and two-lane copper plans. A tower registers demand at displayed priorities 1 and 15 and drops it on Passive. Check [settings reset controls](playerprefs-migration.md#steam-cloud-and-resets-on-2026-12-17), [terrain clipboard, blueprint book and toolbar](terrain-designation-patterns.md#phase-2f-clipboard-verification) and [farmland replacement, separate farms, a 2×2 grid and a large cache reload](farmland-intent-single-tower.md#large-plots-and-replacement). |
 | dt | A 30-layer gold scenario finds an exit to the specified surface tile. |
 | ys | Low-grade copper generates access. Test active demand again. Check a product-only sorter route, duplicate rejection, product exclusion, a generic route to the same tower, and removal. |
-| plot | Adopt a saved ramp. Set tower 2001 to Help Dumping. Within the 2,500-tick window four cells finish, rim work clears and the original dump rules return. |
-| plot -Ramp | Clear the old intent and paint a deeper 16-cell plot at height −3. Require a new valid access plan and evidence of pending terrain work. This short check ends before the vehicles finish. |
+| plot | Adopt a saved ramp. Set tower 2001 to Help Dumping. Within 2,500 ticks, an idle truck must take at least one dumping job for that tower, four cells must finish, rim work must clear and the original dump rules must return. |
+| plot -Ramp | Clear the old intent and paint a deeper 16-cell plot at height −3. Require a new valid access plan. At the early check, the ramp must be under excavation with the 16 plot cells still waiting and ordinary dump rules active. |
 | farm | Two overlapping towers finish 88 covered cells within the 11,000-tick window. All 39 uncovered cells stay outside coverage. Require rim placement, no remaining rim or shoulder work, and both towers' ordinary dump rules. |
 
 The windows use elapsed simulation ticks, with some overshoot between API
@@ -310,6 +310,29 @@ Lab with `atd_idle_dumping_status 2001` and
 `atd_farmland_shoulder_measure x y -3`. The fleet report includes the
 game's per-excavator reachability cache for up to 20 unfinished cuts.
 A job can be present without any change in terrain.
+
+#### Ramp entrance on 0.8.9 build 638
+
+The direct paint could stall during preparation with 12 or 13 cuts left.
+In the 12-cut stall, excavator 1998 waited at (392,1341) with 20 units of
+mixed material. Both trucks were idle. A paused probe asked the game for
+the pickup tiles and checked the current truck pathability mask. Five
+open positions were inside the pit, all disconnected from both trucks.
+The retry had no open positions. This held over 4,120 ticks, including
+for a truck with no cached refusal. The slope at (384,1343) was at −2.34
+instead of the ramp grade of −3. In the 13-cut stall a ridge at (391,1341)
+stood 0.77 above the preparation floor just inside the plot.
+
+While a tower can excavate its owned preparation ramp, ATD defers the
+connected plot's preparation work. Once the approach opens, ATD checks
+the exposed floor for high spots even where the soil is already farmable.
+It retains owned cuts during excavation so the game can clear material
+that falls back. No vehicle reachability entries are cleared by this logic.
+
+The early ramp check covers this ordering in all three deep scenarios.
+Both completion runs still require every cell to pass the terrain checks
+within the original window. A pending ramp alone previously passed the
+short check even when all 16 cuts were available to the excavator.
 
 #### Verification on 2026-12-16
 

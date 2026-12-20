@@ -14,6 +14,27 @@ The core workflow has five parts:
 4. **Ramp** — Try to add an access ramp from the tower area to the dig.
 5. **Place** — Write the final mining designations into the world.
 
+## Read a slope
+
+Two small chevrons point uphill on each sloped mining, dumping or leveling designation. They follow the planned heights, so you can check a ramp in the placement preview before any digging starts. Flat cells have no arrows.
+
+Arrows are on by default. To hide them across your saves, turn off **Mod Settings → Auto Terrain Designations → Player → Show uphill arrows**.
+
+## Remove designations
+
+Choose Mining, Dumping, Leveling, Farmland or Forestry. Hold the keys **before** starting a right-click or right-drag. Only matching cells turn red. Releasing a modifier during the drag keeps the original filter.
+
+| Gesture | What it clears |
+|---|---|
+| Right-drag or the vanilla Ctrl + left-drag | All designation types |
+| Shift + right-drag | Completed work across types |
+| Ctrl + right-drag | Only the active tool's type |
+| Ctrl + Shift + right-drag | Only completed work of that type |
+
+During a filtered drag, small icons appear beside the vanilla broom cursor. Ctrl adds the active tool's icon and Shift adds a green checkmark. For example, in Mining, Ctrl + Shift shows the down arrow and checkmark beside the broom. This clears finished cuts while keeping unfinished cuts and all dumping orders.
+
+Completed work includes fulfilled mining, dumping and leveling orders and ready farmland with no queued farm. Farm preparation and its temporary access work count as farmland. Forestry stays active through repeated harvests, so Ctrl + Shift in Forestry clears nothing. Use Ctrl + right-drag to remove forestry alone.
+
 ## How to use it
 
 1. Select a mine tower.
@@ -188,7 +209,7 @@ your edits locally and tries again when you load a world with Steam online.
 
 | Tab | What changes |
 | --- | --- |
-| **Player** | Steam Cloud sync, initial panel state, landslide estimates, notifications, debris requests per frame and bottom flattening. |
+| **Player** | Steam Cloud sync, initial panel state, uphill arrows, landslide estimates, notifications, debris requests per frame and bottom flattening. |
 | **Defaults** | Rules and tower defaults for future worlds. |
 | **This World** | Rules and tower defaults in the current save. Save the game to keep changes. |
 | **Ore quality** | The thresholds used by each quality level across worlds. Each tower keeps its chosen level. |

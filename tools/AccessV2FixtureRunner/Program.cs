@@ -37,6 +37,7 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                 && string.Equals(args[0], "audit-case", StringComparison.OrdinalIgnoreCase);
             bool reviewFixture = args.Length == 5 && args[0] == "review-fixture";
             bool captureFixture = args.Length == 3 && args[0] == "capture-fixture";
+            bool clipboardFixture = args.Length == 3 && args[0] == "clipboard-fixture";
             bool reductionFixture = args.Length == 3
                 && string.Equals(args[0], "reduction-fixture", StringComparison.OrdinalIgnoreCase);
             bool globalFixture = args.Length == 3
@@ -45,7 +46,8 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
             bool terrain = args.Length == 5 && args[0] == "terrain";
             bool caseMode = terrain || globalProfile || replay || benchmarkCodec || candidateReplay || reviewFixture
                 || compatibleReplay || traceCandidate || benchmark || auditCase
-                || captureFixture || reductionFixture || globalFixture || corridorExperiment || corridorOverlay || bandTraining || neuralExperiment || miningTerrain;
+                || captureFixture || clipboardFixture || reductionFixture || globalFixture
+                || corridorExperiment || corridorOverlay || bandTraining || neuralExperiment || miningTerrain;
             if (!caseMode && args.Length != 2)
             {
                 Console.Error.WriteLine(
@@ -59,6 +61,7 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                     + "  AccessV2FixtureRunner audit-case <ATD assembly> <CoI Managed directory> <case directory>\n"
                     + "  AccessV2FixtureRunner review-fixture <ATD assembly> <CoI Managed directory> <case directory or .mine> <accept|refine|cancel>\n"
                     + "  AccessV2FixtureRunner capture-fixture <ATD assembly> <CoI Managed directory>\n"
+                    + "  AccessV2FixtureRunner clipboard-fixture <Replay Lab ATD assembly> <CoI Managed directory>\n"
                     + "  AccessV2FixtureRunner reduction-fixture <ATD assembly> <CoI Managed directory>\n"
                     + "  AccessV2FixtureRunner global-fixture <Replay Lab ATD assembly> <CoI Managed directory>\n"
                     + "  AccessV2FixtureRunner trace-candidate <ATD assembly> <CoI Managed directory> <case directory> <trace.csv>\n"
@@ -89,8 +92,11 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                     Console.WriteLine(routes.Invoke(null, null));
                     return 0;
                 }
-                if (reductionFixture || captureFixture)
-                    return RunIsolatedFixture(assembly, captureFixture);
+                if (captureFixture)
+                    return RunIsolatedFixture(assembly, "AutoTerrainDesignations.Access.AccessCaptureFixtures",
+                        "ValidateCaptureLifecycleAndProjection");
+                if (reductionFixture)
+                    return RunIsolatedFixture(assembly, "AutoTerrainDesignations.Access.Reduction.ReducedAccessDomainFixtures");
                 Type? replayFixtures = assembly.GetType(
                     "AutoTerrainDesignations.Access.AccessSearchReplayFixtures");
                 if (caseMode && replayFixtures == null)
@@ -100,6 +106,9 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                         + "Build it with .\\build.ps1 -ReplayLab.");
                     return 2;
                 }
+                const string patternFixtures = "AutoTerrainDesignations.Clipboard.TerrainDesignationPatternFixtures";
+                if (clipboardFixture)
+                    return RunIsolatedFixture(assembly, patternFixtures);
                 if (terrain)
                 {
                     PrintAssemblyIdentity(assembly);
@@ -219,6 +228,7 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
                 }
                 if (replayFixtures != null)
                 {
+                    if (RunIsolatedFixture(assembly, patternFixtures) != 0) return 1;
                     MethodInfo validateReplay = replayFixtures.GetMethod(
                         "ValidateAll",
                         BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
@@ -454,14 +464,10 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
             }
         }
 
-        private static int RunIsolatedFixture(Assembly assembly, bool capture)
+        private static int RunIsolatedFixture(Assembly assembly, string typeName, string method = "ValidateAll")
         {
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            Type fixtures = assembly.GetType(
-                capture ? "AutoTerrainDesignations.Access.AccessCaptureFixtures"
-                    : "AutoTerrainDesignations.Access.Reduction.ReducedAccessDomainFixtures",
-                true);
-            string method = capture ? "ValidateCaptureLifecycleAndProjection" : "ValidateAll";
+            Type fixtures = assembly.GetType(typeName, true);
             MethodInfo validate = fixtures.GetMethod(
                 method, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
                 ?? throw new MissingMethodException(fixtures.FullName, method);

@@ -46,36 +46,60 @@ public static partial class AutoDepthDesignation
         public readonly List<Loop> Loops = new();
         public readonly List<Vector2> Anchors = new();
 
+        // Scratch belongs to one rebuild iterator at a time. A published rim
+        // owns its loops and posts, never the temporary tile index.
+        public sealed class Workspace
+        {
+            public readonly Dictionary<Tile2i, int> Covered = new();
+            public bool[] Visited = Array.Empty<bool>();
+            public readonly Stack<(Tile2i Tile, int Index)> Stack = new();
+            public readonly Dictionary<(Tile2i, int), Edge> Sides = new();
+        }
+
         public IEnumerable<bool> Trace(HashSet<Tile2i> cuts, HashSet<Tile2i>? fills, HashSet<Tile2i>? conflicts,
-            IEnumerable<Tile2i> designationOrigins)
+            IEnumerable<Tile2i> designationOrigins, Workspace? workspace = null)
         {
             if (cuts.Count == 0 && (fills == null || fills.Count == 0)) yield break;
-            var work = new HashSet<Tile2i>();
+            workspace ??= new Workspace();
+            var covered = workspace.Covered;
+            var stack = workspace.Stack;
+            var sides = workspace.Sides;
+            // A cancelled trace may have stopped at any yield, including mid-island.
+            covered.Clear();
+            stack.Clear();
+            sides.Clear();
+            // Index designation tiles first. Overlapping cuts and fills retain
+            // the designation's index and therefore its neutral tape pattern.
+            void Cover(Tile2i tile)
+            {
+                if (!covered.ContainsKey(tile)) covered.Add(tile, covered.Count);
+            }
             int visits = 0;
             foreach (var origin in designationOrigins)
             {
                 for (int y = 0; y < TerrainDesignation.SIZE_TILES; y++)
                 for (int x = 0; x < TerrainDesignation.SIZE_TILES; x++)
-                    work.Add(origin + new RelTile2i(x, y));
+                    Cover(origin + new RelTile2i(x, y));
                 if (++visits % 64 == 0) yield return true;
             }
-            var covered = new HashSet<Tile2i>(work);
+            int workCount = covered.Count;
             foreach (var tile in cuts)
             {
-                covered.Add(tile);
+                Cover(tile);
                 if (++visits % 512 == 0) yield return true;
             }
             if (fills != null)
                 foreach (var tile in fills)
                 {
-                    covered.Add(tile);
+                    Cover(tile);
                     if (++visits % 512 == 0) yield return true;
                 }
-            var pending = new HashSet<Tile2i>(covered);
-            // Iterate a stable source while removing visited tiles from pending.
-            var stack = new Stack<Tile2i>();
-            var sides = new Dictionary<(Tile2i, int), Edge>();
-            bool Covered(Tile2i p) => covered.Contains(p);
+            if (workspace.Visited.Length < covered.Count)
+                workspace.Visited = new bool[Math.Max(covered.Count, workspace.Visited.Length * 2)];
+            else
+                Array.Clear(workspace.Visited, 0, covered.Count);
+            var visited = workspace.Visited;
+            bool Covered(Tile2i p) => covered.ContainsKey(p);
             bool DiagonalContact(Tile2i vertex)
             {
                 bool ne = Covered(vertex);
@@ -88,24 +112,30 @@ public static partial class AutoDepthDesignation
             foreach (var seed in covered)
             {
                 if (++visits % 512 == 0) yield return true;
-                if (!pending.Remove(seed)) continue;
-                stack.Push(seed);
+                if (visited[seed.Value]) continue;
+                visited[seed.Value] = true;
+                stack.Push((seed.Key, seed.Value));
                 sides.Clear();
-                var exterior = seed;
+                var exterior = seed.Key;
                 while (stack.Count != 0)
                 {
-                    var tile = stack.Pop();
+                    var (tile, index) = stack.Pop();
                     if (++visits % 512 == 0) yield return true;
                     if (tile.X < exterior.X || (tile.X == exterior.X && tile.Y < exterior.Y))
                         exterior = tile;
-                    DisturbancePattern? pattern = work.Contains(tile) ? null : !cuts.Contains(tile) ? DisturbancePattern.Fill
+                    DisturbancePattern? pattern = index < workCount ? null : !cuts.Contains(tile) ? DisturbancePattern.Fill
                         : fills?.Contains(tile) != true ? DisturbancePattern.Cut
                         : conflicts?.Contains(tile) == true ? DisturbancePattern.Conflict : DisturbancePattern.Shared;
                     for (int d = 0; d < 4; d++)
                     {
                         var neighbor = tile + Steps[(d + 3) % 4];
-                        if (pending.Remove(neighbor)) stack.Push(neighbor);
-                        else if (!Covered(neighbor))
+                        if (covered.TryGetValue(neighbor, out int adjacent))
+                        {
+                            if (visited[adjacent]) continue;
+                            visited[adjacent] = true;
+                            stack.Push((neighbor, adjacent));
+                        }
+                        else
                         {
                             var start = tile + Starts[d];
                             sides.Add((start, d), new Edge(start, d, pattern));

@@ -263,6 +263,7 @@ namespace AutoTerrainDesignations
                 .Tooltip(AtdLocalization.CloudSyncTip.AsFormatted));
             page.Toggle("terrainDesignationsPanelCollapsed", AtdLocalization.SettingsMiningPanelCollapsedLabel, AtdLocalization.SettingsMiningPanelCollapsedTooltip);
             page.Toggle("oreCompositionPanelCollapsed", AtdLocalization.SettingsOrePanelCollapsedLabel, AtdLocalization.SettingsOrePanelCollapsedTooltip);
+            page.Toggle("showSlopeChevrons", AtdLocalization.SettingsSlopeChevronsLabel, AtdLocalization.SettingsSlopeChevronsTooltip);
             page.Toggle("includeLandslides", AtdLocalization.OreSlides, AtdLocalization.OreSlidesTip);
             page.AddBottomFlattening();
             page.Integer("batchSize", AtdLocalization.SettingsBatchSizeLabel, AtdLocalization.SettingsBatchSizeTooltip);

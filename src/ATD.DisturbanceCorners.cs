@@ -7,11 +7,56 @@ using System.Threading;
 using AutoTerrainDesignations.Access;
 using Mafi;
 using Mafi.Collections.ReadonlyCollections;
+using Mafi.Core.Terrain;
 
 namespace AutoTerrainDesignations;
 
 public static partial class AutoDepthDesignation
 {
+    // Rays need the interfaces and slopes, without product IDs, resource
+    // depths or a planning snapshot per tile. Only offsets survive a resize.
+    private sealed class DisturbanceColumns
+    {
+        private readonly Dictionary<Tile2i, (int First, int Count)> m_ranges = new();
+        private AccessTerrainLayer[] m_layers = Array.Empty<AccessTerrainLayer>();
+        private int m_length;
+
+        public void Clear()
+        {
+            m_ranges.Clear();
+            m_length = 0;
+        }
+
+        public ArraySegment<AccessTerrainLayer> Get(TerrainManager terrain, Tile2i tile, DisturbanceTiming? timing)
+        {
+            if (!m_ranges.TryGetValue(tile, out var range))
+            {
+                long start = timing == null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
+                int first = m_length;
+                float top = terrain.GetHeight(tile).Value.ToFloat();
+                var layers = terrain.EnumerateLayers(terrain.GetTileIndex(tile));
+                while (layers.MoveNext())
+                {
+                    var layer = layers.Current;
+                    float bottom = top - layer.Thickness.Value.ToFloat();
+                    if (m_length == m_layers.Length)
+                        Array.Resize(ref m_layers, Math.Max(256, m_length * 2));
+                    m_layers[m_length++] = new AccessTerrainLayer(top, bottom,
+                        GetCutMaterialSlope(layer.SlimId.ToFull(terrain)), string.Empty);
+                    top = bottom;
+                }
+                range = (first, m_length - first);
+                m_ranges.Add(tile, range);
+                if (timing != null)
+                {
+                    timing.SamplingTicks += System.Diagnostics.Stopwatch.GetTimestamp() - start;
+                    timing.Columns++;
+                }
+            }
+            return new ArraySegment<AccessTerrainLayer>(m_layers, range.First, range.Count);
+        }
+    }
+
     // Keep each terrain sample stable across render slices. Nearby rays
     // share compact pages, so a sparse overlay needs no map-sized copy.
     private sealed class DisturbanceHeights

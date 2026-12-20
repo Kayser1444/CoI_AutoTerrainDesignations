@@ -34,11 +34,13 @@ public static partial class AutoDepthDesignation
         public readonly int Height = height;
     }
 
-    private readonly struct FarmlandEdit(Tile2i start, Tile2i end, int? height)
+    private readonly struct TerrainEdit(Tile2i start, Tile2i end, int? height)
     {
         public readonly Tile2i Start = start;
         public readonly Tile2i End = end;
         public readonly int? Height = height;
+        public readonly ITerrainClipboardEdit? Clipboard;
+        public TerrainEdit(ITerrainClipboardEdit clipboard) : this(default, default, null) => Clipboard = clipboard;
     }
 
     private readonly struct FarmlandPlan(FarmlandIntent intent, FarmlandWork? work, string status, bool ready = false,
@@ -57,9 +59,9 @@ public static partial class AutoDepthDesignation
         public readonly List<FarmlandPlan> Plans = new();
     }
 
-    // The simulation owns the intent and ledger. The editor sends whole rectangles
-    // and the renderer reads a published snapshot.
-    private static readonly ConcurrentQueue<FarmlandEdit> s_farmlandEdits = new();
+    // One FIFO orders rectangular Farmland edits, Cut and Paste.
+    // Only the simulation mutates live designations and the ownership ledger.
+    private static readonly ConcurrentQueue<TerrainEdit> s_terrainEdits = new();
     private static readonly Dictionary<Tile2i, int> s_farmlandIntent = new();
     private static readonly Dictionary<Tile2i, FarmlandWork> s_farmlandWork = new();
     private static Dictionary<Tile2i, int> s_farmlandSnapshot = new();
@@ -164,7 +166,7 @@ public static partial class AutoDepthDesignation
         s_farmlandOriginalDumpRules.Clear();
         s_farmlandFillTowers = Array.Empty<MineTower>();
         s_farmlandOccupancy = null;
-        while (s_farmlandEdits.TryDequeue(out _)) { }
+        while (s_terrainEdits.TryDequeue(out _)) { }
         s_farmlandIntent.Clear();
         s_farmlandWork.Clear();
         s_farmlandAccessSessions.Clear();
@@ -197,7 +199,7 @@ public static partial class AutoDepthDesignation
             return "Use 4×4-aligned origins on the map.";
         if (height.HasValue && !IsFarmlandHeightRepresentable(height.Value))
             return "The target is outside the game's representable terrain heights.";
-        s_farmlandEdits.Enqueue(new FarmlandEdit(start, end, height));
+        s_terrainEdits.Enqueue(new TerrainEdit(start, end, height));
         return height.HasValue ? "Queued farmland intent paint." : "Queued farmland intent clear.";
     }
 
@@ -211,13 +213,22 @@ public static partial class AutoDepthDesignation
                 yield return new Tile2i(x, y);
     }
 
-    internal static void ApplyQueuedFarmlandEdits()
+    internal static void ApplyQueuedTerrainEdits()
     {
-        if (s_farmlandSaveSuspended || s_farmlandEdits.IsEmpty)
+        if (s_farmlandSaveSuspended || s_terrainEdits.IsEmpty)
             return;
 
-        while (s_farmlandEdits.TryDequeue(out FarmlandEdit edit))
+        bool painted = false;
+        while (s_terrainEdits.TryDequeue(out TerrainEdit edit))
         {
+            if (edit.Clipboard is { } clipboard)
+            {
+                if (painted) FinishFarmlandIntentEdits();
+                painted = false;
+                clipboard.Apply();
+                continue;
+            }
+            painted = true;
             foreach (Tile2i origin in FarmlandRectangle(edit.Start, edit.End))
             {
                 if (edit.Height is int height)
@@ -234,7 +245,7 @@ public static partial class AutoDepthDesignation
                 }
             }
         }
-        FinishFarmlandIntentEdits();
+        if (painted) FinishFarmlandIntentEdits();
     }
 
     // Only an explicit paint can displace other work. Match vanilla's replacement
@@ -442,9 +453,8 @@ public static partial class AutoDepthDesignation
                     ? new FarmlandPlan(cell, null, "Blocked by a building")
                     : live.HasValue && !s_farmlandWork.ContainsKey(cell.Origin)
                         ? new FarmlandPlan(cell, null, "Blocked by existing vanilla work")
-                        : PlanFarmlandCell(cell, s_desigManager,
-                            rampPlots?.Contains(cell.Origin) == true && role == FarmlandWork.Prepare
-                            && live.HasValue && live.Value.IsMiningNotFulfilled);
+                        : PlanFarmlandCell(cell, s_desigManager, live.ValueOrNull,
+                            rampPlots?.Contains(cell.Origin) == true);
             cohort.Plans.Add(plan);
             if (plan.Ready)
                 ready.Add(cell.Origin, cell.Height);
@@ -458,7 +468,7 @@ public static partial class AutoDepthDesignation
         var accessWork = new Dictionary<MineTower, (bool IsFilling, List<FarmingOriginSession> Origins)>();
         foreach (FarmlandCohort cohort in cohorts)
             ProcessFarmlandCohort(cohort, towers, towerCohorts, coverage, shoulders, retainedRim,
-                fillTowers, clearingTowers, accessWork, status);
+                fillTowers, clearingTowers, rampPlots, accessWork, status);
         foreach (Tile2i origin in s_farmlandRim.Keys.ToArray())
             if (!retainedRim.Contains(origin))
                 RemoveFarmlandRimAt(origin);
@@ -476,7 +486,7 @@ public static partial class AutoDepthDesignation
     private static void ProcessFarmlandCohort(FarmlandCohort cohort, MineTower[] towers,
         Dictionary<MineTower, FarmlandCohort> towerCohorts, Dictionary<Tile2i, MineTower[]> coverage,
         Dictionary<Tile2i, FarmlandCohort> shoulders, HashSet<Tile2i> retainedRim,
-        HashSet<MineTower> fillTowers, HashSet<MineTower> clearingTowers,
+        HashSet<MineTower> fillTowers, HashSet<MineTower> clearingTowers, HashSet<Tile2i>? rampPlots,
         Dictionary<MineTower, (bool IsFilling, List<FarmingOriginSession> Origins)> accessWork, StringBuilder status)
     {
         var plans = cohort.Plans;
@@ -495,6 +505,9 @@ public static partial class AutoDepthDesignation
             }
         }
         bool excavate = plans.Any(plan => plan.Work is FarmlandWork.Level or FarmlandWork.Prepare);
+        var cuttingRamps = excavate && rampPlots != null
+            ? cohort.Towers.Where(HasFarmlandRampToExcavate).ToArray()
+            : Array.Empty<MineTower>();
         bool roughFill = plans.Any(plan => plan.Work == FarmlandWork.RoughFill);
         bool prepare = excavate || roughFill;
         var cohortShoulders = shoulders.Where(pair => pair.Value == cohort).Select(pair => pair.Key).ToArray();
@@ -537,8 +550,14 @@ public static partial class AutoDepthDesignation
         // painted cells need preparation.
         foreach (FarmlandPlan plan in plans)
         {
-            if (s_farmlandWork.TryGetValue(plan.Intent.Origin, out var role)
-                && (role != plan.Work || (role == FarmlandWork.Fill && !fill)))
+            if (!s_farmlandWork.TryGetValue(plan.Intent.Origin, out var role))
+                continue;
+            // Soil from the next cut can fall onto a finished floor and close
+            // the entrance. Leave that cut active until excavation finishes.
+            if (excavate && role == FarmlandWork.Prepare && plan.Work == FarmlandWork.Fill
+                && rampPlots?.Contains(plan.Intent.Origin) == true)
+                continue;
+            if (role != plan.Work || (role == FarmlandWork.Fill && !fill))
                 RemoveOwnedFarmlandWork(plan.Intent.Origin, plan.Intent.Height);
         }
 
@@ -547,7 +566,18 @@ public static partial class AutoDepthDesignation
         {
             var cell = plan.Intent;
             string description = plan.Status;
-            if (plan.Work is FarmlandWork.Level or FarmlandWork.Prepare or FarmlandWork.RoughFill
+            // Keep the excavator on the approach until trucks can follow it.
+            // The access session still owns the ramp while the plot waits.
+            if (plan.Work == FarmlandWork.Prepare && cuttingRamps.Length != 0
+                && rampPlots?.Contains(cell.Origin) == true && cuttingRamps.Any(coverage[cell.Origin].Contains))
+            {
+                RemoveOwnedFarmlandWork(cell.Origin, cell.Height);
+                foreach (var tower in cuttingRamps)
+                    if (coverage[cell.Origin].Contains(tower) && !accessWork.ContainsKey(tower))
+                        accessWork.Add(tower, (false, new List<FarmingOriginSession>()));
+                description = "Waiting for ramp excavation";
+            }
+            else if (plan.Work is FarmlandWork.Level or FarmlandWork.Prepare or FarmlandWork.RoughFill
                 || (plan.Work == FarmlandWork.Fill && fill))
             {
                 if (!TryMaterializeFarmlandWork(cell, plan.Work.Value))
@@ -580,15 +610,22 @@ public static partial class AutoDepthDesignation
         }
     }
 
-    private static FarmlandPlan PlanFarmlandCell(FarmlandIntent cell, TerrainDesignationsManager manager, bool finishRampCut)
+    private static FarmlandPlan PlanFarmlandCell(FarmlandIntent cell, TerrainDesignationsManager manager,
+        TerrainDesignation? live, bool onRampPlot)
     {
         var analysis = AnalyzeFarmingDesignation(cell.Origin, cell.Height, manager.TerrainManager);
         int baseHeight = cell.Height - 1;
-        // Removing the last rock can leave ridges of farmable soil across the
-        // ramp entrance. Finish the cut we started, including shared vertices,
-        // before withdrawing it in favour of a deferred topsoil delivery.
-        if (finishRampCut && analysis.State == FarmingAnalysisState.ReadyForFilling)
-            return new FarmlandPlan(cell, FarmlandWork.Prepare, "Preparing");
+        if (onRampPlot && analysis.State == FarmingAnalysisState.ReadyForFilling)
+        {
+            // A deferred cut can have a ridge of farmable soil after the ramp
+            // is dug. Once placed, use native fulfillment including shared edges.
+            bool needsCut = live == null
+                ? analysis.MaxSurfaceHeight > baseHeight + FARMING_HEIGHT_EPSILON
+                : s_farmlandWork.TryGetValue(cell.Origin, out var role)
+                    && role == FarmlandWork.Prepare && live.IsMiningNotFulfilled;
+            if (needsCut)
+                return new FarmlandPlan(cell, FarmlandWork.Prepare, "Preparing");
+        }
 
         if (analysis.State == FarmingAnalysisState.NeedsPreparation
             && analysis.MinSurfaceHeight < baseHeight - FARMING_HEIGHT_EPSILON

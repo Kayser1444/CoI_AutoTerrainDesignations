@@ -3,6 +3,157 @@
 AutoTerrainDesignations plans and evaluates terrain work needed to keep
 Captain of Industry structures accessible.
 
+## Terrain designation patterns
+
+**Unified clipboard history**:
+One chronological sequence of up to 50 distinct building selections and
+terrain designation patterns combined. Each entry contains exactly one
+kind of selection.
+_Avoid_: Hybrid clipboard entry, separate terrain history
+
+**Terrain designation pattern**:
+A reusable arrangement of terrain designations. Each cell has a relative
+position, target heights and an original designation type. A Farmland cell
+represents farmland intent at a single target elevation.
+_Avoid_: Terrain snapshot, heightmap
+
+**Designation selection filter**:
+A choice of which original designation types to capture during Copy, Cut
+or terrain blueprint creation. Farmland counts as its intent throughout
+preparation.
+_Avoid_: Paste override, work phase filter
+
+**Blueprint placement filter**:
+A choice of which original designation types to include when placing a
+terrain blueprint, applied before any designation type override. Excluded
+cells are transparent while the full pattern retains its bounds, center,
+reference elevation and drag spacing.
+_Avoid_: Selection filter, type override
+
+**Filtered blueprint snapshot**:
+The terrain clipboard entry captured when a blueprint opens for placement.
+It retains the included cells and their alignment within the complete
+blueprint, independently of later changes to the filters or blueprint.
+_Avoid_: Live blueprint link, placement result
+
+**Designation type override**:
+Mining, Dumping or Leveling applied to all included cells in the paste
+preview. Farmland can appear only as a cell's original type.
+_Avoid_: Pattern conversion
+
+**Pattern footprint**:
+The set of cells that carry a designation in a terrain pattern. Gaps and
+enclosed holes lie outside the footprint even when the pattern surrounds them.
+_Avoid_: Bounding rectangle, selection area
+
+**Terrain drag placement**:
+A single drag that repeats a terrain designation pattern in a line or
+rectangular grid. A free-angle line follows the drag direction while each
+copy keeps its orientation and stays on the designation grid.
+_Avoid_: Drag selection, stretching a pattern
+
+**Drag placement limit**:
+The maximum number of complete pattern copies previewed in one drag,
+based on the included designation cells per copy. At least one complete
+copy is allowed, even if it exceeds the budget.
+_Avoid_: Selection size, limit on successful placements
+
+**Drag spacing**:
+The extra gap between the bounding rectangles of repeated patterns,
+measured in whole designation cells. At zero spacing the rectangles touch.
+_Avoid_: Center-to-center distance, pattern overlap
+
+**Terrain designation cut**:
+An immediate transfer of the selected designation pattern from the world
+to the clipboard. Cancelling the paste preview leaves the source cleared.
+_Avoid_: Deferred move
+
+**Identical designation**:
+An existing designation at the destination with the same effective type
+and all four target corner heights as the preview. For Farmland, identity
+requires farmland intent at the same final elevation regardless of work phase.
+_Avoid_: Compatible corner, fulfilled work
+
+**Blocked pattern cell**:
+A cell in the pattern footprint whose designation cannot be placed at its
+destination. A height conflict with a neighbor alone does not block a cell.
+_Avoid_: Occupied cell, incompatible corner
+
+**Pattern center**:
+The midpoint of the bounds captured before placement filters, including
+any gaps between designation cells. On each axis it lies at a cell
+center for an odd cell count or on a grid line for an even cell count.
+_Avoid_: Selection center, first selected cell
+
+**Pattern perimeter**:
+The outer edges of each disconnected island of designation cells in a
+pattern. Enclosed holes contribute no edges.
+_Avoid_: Selection rectangle, bounding box
+
+**Pattern reference elevation**:
+The most frequent target height across both endpoints of every pattern
+perimeter edge, including repeated endpoints. The lowest tied height is
+the reference for the whole pattern.
+_Avoid_: Source terrain height, lowest corner
+
+**Terrain-relative placement**:
+Placement that aligns the pattern reference elevation with the rounded
+terrain elevation under the cursor or, for a later disconnected copy in
+a drag, under that copy's center.
+_Avoid_: Terrain following, per-cell height adjustment
+
+**Shared corner compatibility**:
+Two terrain designations are incompatible at a shared corner if and only
+if the designation with the higher target can dump and the one with the
+lower target can mine. Leveling and Farmland count as capable of both
+operations, with Farmland evaluated at its intended final elevation.
+_Avoid_: Simultaneous fulfillment, guaranteed stability
+
+**Neighbor snapping**:
+A single vertical shift of a pattern copy to align its placeable cells
+with surviving world designations at shared corners, including diagonal
+contacts. During a drag, placeable cells of earlier copies also count as
+neighbors.
+_Avoid_: Per-cell snapping, reshaping
+
+**Continuous elevation**:
+The alignment of successive copies in a drag through their shared target
+heights. Connections between copies take priority over connections to
+existing world designations.
+_Avoid_: Fixed elevation
+
+**Disconnected copy**:
+A later copy in a drag whose placeable cells share no corner with any
+placeable cell of an earlier copy. It can still touch world designations.
+_Avoid_: Disconnected island
+
+**Manual height offset**:
+The player's vertical adjustment to the whole preview after neighbor
+snapping. The same offset applies to terrain-relative placement while
+snapping is suppressed or no neighbors touch the pattern.
+_Avoid_: Absolute paste elevation, snap distance
+
+**Blueprint book**:
+The window that brings together the Library, Hub and, when available,
+Terrain tabs. Each tab has its own entries and actions.
+_Avoid_: Using Library to mean the whole book
+
+**Building blueprint**:
+A blueprint in the game's Library format. It can contain buildings,
+transports, surfaces and decals, including layouts with no buildings.
+_Avoid_: Building-only selection
+
+**Terrain blueprint**:
+A terrain designation pattern saved for reuse across worlds and saves.
+The blueprint book's Terrain tab organizes these patterns separately
+from building blueprints.
+_Avoid_: Hybrid blueprint, terrain save
+
+**Terrain share string**:
+A portable text representation of one complete terrain blueprint or a
+terrain folder and all its descendants. Placement filters leave it unchanged.
+_Avoid_: Clipboard history entry, library backup
+
 ## Mining planning
 
 **Predicted mining-hazard area**:

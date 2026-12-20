@@ -1,0 +1,1342 @@
+[
+  [
+    "AutoTerrainDesignations.MinePassProgress",
+    "Passe minière {0} · {1}"
+  ],
+  [
+    "AutoTerrainDesignations.MineTotalElapsed",
+    "Temps écoulé {0:0.0} s"
+  ],
+  [
+    "AutoTerrainDesignations.MineCaptureTerrain",
+    "Relevé du terrain de la mine"
+  ],
+  [
+    "AutoTerrainDesignations.MineDraft",
+    "Ébauche du plan de la mine"
+  ],
+  [
+    "AutoTerrainDesignations.MineRefine",
+    "Affinage du plan de la mine"
+  ],
+  [
+    "AutoTerrainDesignations.MineCaptureSafety",
+    "Relevé du terrain environnant"
+  ],
+  [
+    "AutoTerrainDesignations.MineScanOre",
+    "Recherche de minerai"
+  ],
+  [
+    "AutoTerrainDesignations.MineFilterOre",
+    "Filtrage des gisements"
+  ],
+  [
+    "AutoTerrainDesignations.MineShape",
+    "Délimitation de la mine"
+  ],
+  [
+    "AutoTerrainDesignations.MineCheckProtected",
+    "Vérification des zones protégées"
+  ],
+  [
+    "AutoTerrainDesignations.MineSmoothCorners",
+    "Adoucissement des angles de la mine"
+  ],
+  [
+    "AutoTerrainDesignations.MineCheckSlopes",
+    "Vérification des pentes d’excavation"
+  ],
+  [
+    "AutoTerrainDesignations.MineCheckAccess",
+    "Vérification des accès existants"
+  ],
+  [
+    "AutoTerrainDesignations.ShowUnownedVehicles",
+    "Afficher les types de véhicules débloqués que vous ne possédez pas pour pouvoir les commander depuis cette tour. Les véhicules que vous possédez et les commandes en attente de cette tour restent visibles."
+  ],
+  [
+    "AutoTerrainDesignations.HideUnownedVehicles",
+    "Masquer les types de véhicules que vous ne possédez pas. Vos véhicules et les commandes en attente de cette tour restent visibles."
+  ],
+  [
+    "AutoTerrainDesignations.FreeExcavationLabel",
+    "Excavation libre"
+  ],
+  [
+    "AutoTerrainDesignations.FreeExcavationTooltip",
+    "Les excavatrices non assignées travaillent sur les désignations admissibles hors des zones des tours de contrôle des mines. Elles appellent le camion compatible non assigné le plus proche parmi ceux disponibles. Les camions livrent leur chargement à un entrepôt ou à une station de tri, le déversent ou posent un revêtement selon les règles habituelles, puis redeviennent disponibles."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingAdditionalFeatures",
+    "FONCTIONNALITÉS SUPPLÉMENTAIRES"
+  ],
+  [
+    "AutoTerrainDesignations.LevelOff",
+    "Désactivé"
+  ],
+  [
+    "AutoTerrainDesignations.LevelLow",
+    "Faible"
+  ],
+  [
+    "AutoTerrainDesignations.LevelMed",
+    "Moy."
+  ],
+  [
+    "AutoTerrainDesignations.LevelHigh",
+    "Élevé"
+  ],
+  [
+    "AutoTerrainDesignations.LevelMax",
+    "Max."
+  ],
+  [
+    "AutoTerrainDesignations.DesigTitle",
+    "Désignations minières"
+  ],
+  [
+    "AutoTerrainDesignations.DesigDescription",
+    "Créer automatiquement des désignations de terrain pour cette tour."
+  ],
+  [
+    "AutoTerrainDesignations.DesigCreateBtn",
+    "Créer des désignations"
+  ],
+  [
+    "AutoTerrainDesignations.DesigCreateTip",
+    "Rechercher du minerai ou planifier des voies d’accès. Si la recherche d’itinéraire globale est activée, l’option Aucun permet de créer des accès hors de la zone de la tour."
+  ],
+  [
+    "AutoTerrainDesignations.DesigDebrisTip",
+    "Demander aux excavatrices d’enlever les débris accessibles. ATD suspend les désignations existantes puis les rétablit après le nettoyage. Ce bouton respecte le réglage de terrassement pour le déblaiement et ne dépense jamais d’Unité pour un retrait rapide. Ctrl+clic inclut les débris inaccessibles."
+  ],
+  [
+    "AutoTerrainDesignations.DesigClearTip",
+    "Effacer les désignations de terrain et de coupe d’arbres créées par ATD pour cette tour. Maj+clic efface toutes les désignations de terrain et de terres agricoles de la zone ainsi que les désignations de coupe créées par cette tour."
+  ],
+  [
+    "AutoTerrainDesignations.DesigClearTipWithShiftClick",
+    "Effacer les désignations de terrain et de coupe d’arbres créées par ATD pour cette tour. Maj+clic efface toutes les désignations de terrain et de terres agricoles de la zone ainsi que les désignations de coupe créées par cette tour."
+  ],
+  [
+    "AutoTerrainDesignations.DesigAccesswayModeLabel",
+    "Mode d’accès"
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityLabel",
+    "Priorité de déversement"
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityDescription",
+    "Le déversement actif utilise les priorités d’importation du jeu de 1 à 15. Plus le nombre est bas, plus la tâche est urgente. Le mode passif, sélectionné par défaut, ne reçoit des matériaux que des exportateurs actifs. Le déversement de terre végétale sur les terres agricoles est toujours actif."
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityPassiveLabel",
+    "Passif"
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityPassiveTooltip",
+    "Importer uniquement depuis les exportateurs actifs."
+  ],
+  [
+    "AutoTerrainDesignations.DumpingPriorityFarmlandTooltip",
+    "Priorité temporairement fixée à 15 pendant le remblayage des terres agricoles."
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeLegacy3",
+    "Classique 3"
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeLegacy4",
+    "Classique 4"
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeLegacy5",
+    "Classique 5"
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeOffTip",
+    "Désactiver la création des voies d’accès et des rampes."
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeAutoTip",
+    "Utiliser la plus grande excavatrice assignée ou préassignée à cette tour, à défaut la plus grande de la carte. Sans excavatrice, AUTO équivaut au mode désactivé."
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeT1Tip",
+    "Tracer des accès praticables par les excavatrices de niveau 1."
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeT2Tip",
+    "Tracer des accès praticables par les excavatrices de niveau 2."
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeT3Tip",
+    "Tracer des accès à deux voies praticables par les excavatrices de niveau 3 ou les méga-excavatrices."
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeLegacy3Tip",
+    "Créer uniquement une rampe droite classique de trois cellules de désignation de large, praticable par les excavatrices de niveau 3 ou les méga-excavatrices."
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeLegacy4Tip",
+    "Créer uniquement une rampe droite classique de quatre cellules de désignation de large, praticable par les excavatrices de niveau 3 ou les méga-excavatrices."
+  ],
+  [
+    "AutoTerrainDesignations.AccesswayModeLegacy5Tip",
+    "Créer uniquement une rampe droite classique de cinq cellules de désignation de large, praticable par les excavatrices de niveau 3 ou les méga-excavatrices."
+  ],
+  [
+    "AutoTerrainDesignations.DesigMaxLayersLabel",
+    "Couches à creuser au maximum"
+  ],
+  [
+    "AutoTerrainDesignations.DesigMaxLayersTip",
+    "Nombre maximal de couches à creuser depuis la surface (∞ = aucune limite)."
+  ],
+  [
+    "AutoTerrainDesignations.DesigElevLimitLabel",
+    "Limite de profondeur absolue"
+  ],
+  [
+    "AutoTerrainDesignations.TowerSettingsButton",
+    "Paramètres de la tour"
+  ],
+  [
+    "AutoTerrainDesignations.TowerMiningHeading",
+    "LIMITES DE PROSPECTION"
+  ],
+  [
+    "AutoTerrainDesignations.TowerVehiclesHeading",
+    "COMPORTEMENT DES VÉHICULES"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayHeading",
+    "AFFICHAGE"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayTip",
+    "Par défaut, le réglage du monde s’applique. Le choix concerne les dangers dus aux désignations de cette tour, même hors de sa zone. Un danger commun reste visible si au moins une des tours concernées l’affiche."
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayDefault",
+    "Par défaut"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayYes",
+    "Oui"
+  ],
+  [
+    "AutoTerrainDesignations.TowerOverlayNo",
+    "Non"
+  ],
+  [
+    "AutoTerrainDesignations.DesigElevLimitTip",
+    "Profondeur absolue maximale d’excavation (-∞ = aucune limite)."
+  ],
+  [
+    "AutoTerrainDesignations.DesigOrePurityLabel",
+    "Qualité du minerai"
+  ],
+  [
+    "AutoTerrainDesignations.DesigOrePurityTip",
+    "Rigueur du filtrage des colonnes de terrain selon la qualité du minerai. Ce réglage ne prédit pas le mélange de matériaux extrait.\nDésactivé : inclure toutes les cases et creuser jusqu’au fond.\nFaible : exclure les cases très pauvres et les fines couches résiduelles au fond.\nMoyenne : écarter les cases avec beaucoup de roche à retirer en surface ou peu de minerai.\nÉlevée : ne retenir que les cases riches avec une colonne de minerai pur.\nMaximale : filtrer très strictement la couverture, la profondeur et la densité de minerai."
+  ],
+  [
+    "AutoTerrainDesignations.OreQualityValueTooltip",
+    "{0} : hauteur minimale de minerai de {1:0.##} cases de terrain, densité minimale au fond de {2:P0}, pureté minimale de {3:P0} et groupe minimal de {4} cases contiguës."
+  ],
+  [
+    "AutoTerrainDesignations.OreQualityOff",
+    "Désactivé"
+  ],
+  [
+    "AutoTerrainDesignations.OreQualityLow",
+    "Faible"
+  ],
+  [
+    "AutoTerrainDesignations.OreQualityMedium",
+    "Moyenne"
+  ],
+  [
+    "AutoTerrainDesignations.OreQualityHigh",
+    "Élevée"
+  ],
+  [
+    "AutoTerrainDesignations.OreQualityMaximum",
+    "Maximale"
+  ],
+  [
+    "AutoTerrainDesignations.DesigCorridorClearanceLabel",
+    "Largeur de passage"
+  ],
+  [
+    "AutoTerrainDesignations.DesigCorridorClearanceTip",
+    "Largeur minimale des couloirs reliant les zones de minerai pour permettre le passage.\n0 = désactivé (zones séparées, sans couloirs ni comblement des trous).\n1 = couloirs d’une case (petits et moyens véhicules).\n2 = couloirs de deux cases (méga-véhicules).\n"
+  ],
+  [
+    "AutoTerrainDesignations.DesigScanningFilterLabel",
+    "Filtre de prospection :"
+  ],
+  [
+    "AutoTerrainDesignations.DesigScanningFilterTip",
+    "Le filtre Matériaux extraits mélangés recherche les produits utiles, même s’il existe déjà des désignations. Aucun trace des accès aux travaux existants, à une future tour de contrôle des mines ou, si la recherche d’itinéraire globale est activée, à une zone vide éloignée. Sélectionnez un produit pour le rechercher."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsModName",
+    "Désignations automatiques de terrain"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabPlayer",
+    "Joueur"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFactoryReset",
+    "Rétablir la valeur d’origine"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsResetGroup",
+    "Réinitialiser cet onglet"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsConfirmReset",
+    "Confirmer la réinitialisation"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCancelReset",
+    "Annuler"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFutureWorlds",
+    "Valeurs par défaut des nouveaux mondes"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCurrentWorld",
+    "Règles et paramètres par défaut des tours de ce monde"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveColors",
+    "Enregistrer les couleurs"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabDefaults",
+    "Valeurs par défaut"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabWorldSettings",
+    "Ce monde"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabOreQuality",
+    "Qualité du minerai"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingMiningDefaults",
+    "Réglages par défaut des tours de contrôle des mines"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingPanelDefaults",
+    "Réglages par défaut des panneaux"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingDesignations",
+    "Désignations"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingScanPerformance",
+    "Performances de prospection"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingPerformance",
+    "PERFORMANCES"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingKeyboardShortcuts",
+    "Raccourcis clavier"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingNotifications",
+    "Notifications"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingExperimentalAccess",
+    "Voies d’accès"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingWorldSafety",
+    "Sécurité du terrain"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingMiningVisualization",
+    "Mouvements de terrain"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMiningHazardOverlayLabel",
+    "Afficher les effondrements prévus"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMiningHazardOverlayTooltip",
+    "Lorsque les désignations sont visibles, des bandes noires et jaunes signalent les risques d’effondrement pendant l’extraction ou le nivellement. Activez les deux calques pour voir les conflits en rouge et jaune."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayLabel",
+    "Afficher l’étalement prévu des remblais"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceLabel",
+    "Afficher la barrière de sécurité"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHazardFenceTooltip",
+    "Placer des poteaux et du ruban de signalisation autour des zones d’effondrement et d’étalement prévues. La barrière reste visible quand les désignations sont masquées."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDumpingHazardOverlayTooltip",
+    "Lorsque les désignations sont visibles, des bandes brunes et jaunes indiquent où les matériaux risquent de s’étaler pendant le déversement ou le nivellement. Activez les deux calques pour voir les conflits en rouge et jaune."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHeadingVanillaIssueCorrection",
+    "Correctifs du jeu de base"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFilterOreSpikesLabel",
+    "Filtrer les pointes de minerai"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFilterOreSpikesTooltip",
+    "Ignorer les pointes isolées et très fines qui descendent bien plus bas que le reste du gisement lors de la création des désignations minières. Ce filtre précède le contrôle de qualité et l’aplanissement du fond. Le terrain et les désignations existantes restent intacts."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAvoidOceanLabel",
+    "Éviter l’océan"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAvoidOceanTooltip",
+    "Éviter l’océan lors du tracé des accès et des mines de ce monde. Exclure les cellules d’extraction qui chevauchent l’océan et éviter les excavations prévues sous le niveau de la mer. Le déversement en mer reste possible. Désactivez cette option pour autoriser les travaux côtiers à risque."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAvoidBuildingsLabel",
+    "Éviter les bâtiments"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAvoidBuildingsTooltip",
+    "Éviter les bâtiments lors du tracé des accès et des mines de ce monde. Exclure les cellules d’extraction qui empiètent sur un bâtiment ou son périmètre de sécurité. Éviter aussi les mouvements de terrain prévus près des bâtiments."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessLabel",
+    "Recherche hybride d’accès (expérimentale)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHybridAccessTooltip",
+    "Prévisualisez les tracés étroits et larges dans Créer des désignations, y compris en mode AUTO. Acceptez ou annulez pendant qu’ATD affine le tracé. À la fin de la recherche, le meilleur tracé est appliqué automatiquement. Nécessite le calcul en arrière-plan dans Ce monde. La préparation automatique des terres agricoles reste inchangée."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsGlobalPathfinderLabel",
+    "Recherche d’itinéraire globale (expérimentale)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsGlobalPathfinderTooltip",
+    "Délimitez une zone loin de la tour de contrôle des mines, sans travaux de terrain ni tours planifiées. Choisissez Aucun comme filtre de prospection et cliquez sur Créer des désignations. Les véhicules peuvent traverser les plantations d’arbres praticables. ATD peut placer des travaux hors de la zone de la tour."
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessLegend",
+    "Or · Tracé approximatif     Violet · Limite de recherche des travaux"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStage",
+    "{0} · Acceptation automatique à la fin"
+  ],
+  [
+    "AutoTerrainDesignations.AccessGuidedSearch",
+    "Recherche guidée"
+  ],
+  [
+    "AutoTerrainDesignations.AccessWiderSearch",
+    "Recherche guidée élargie"
+  ],
+  [
+    "AutoTerrainDesignations.AccessLocalRefinement",
+    "Affinage local"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullAStar",
+    "Recherche complète (A*)"
+  ],
+  [
+    "AutoTerrainDesignations.AccessFullDijkstra",
+    "Recherche complète (Dijkstra)"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessStats",
+    "Coût {0:N0}   Trajet {1:N0}   Terrassement {2:N0}"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessLegend",
+    "La ligne cyan indique le tracé. Les carrés jaunes indiquent les travaux de terrassement et de déblaiement proposés. Le coût total inclut aussi les frais fixes."
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessAccept",
+    "Accepter le tracé"
+  ],
+  [
+    "AutoTerrainDesignations.HybridAccessCancel",
+    "Annuler la recherche"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsUseWorkerThreadLabel",
+    "Calcul en arrière-plan"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsUseWorkerThreadTooltip",
+    "Planifier les accès et les mines en arrière-plan. Activé par défaut. Désactivez cette option pour diagnostiquer les problèmes de compatibilité. Le calcul se fera alors sur le fil principal du jeu, avec des pauses possibles, surtout pour les grandes mines. S’applique aux nouvelles demandes."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsReduceOversizedAreasLabel",
+    "Réduire les zones trop grandes"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsReduceOversizedAreasTooltip",
+    "Si le relevé complet dépasse la limite de mémoire, essayer un couloir plus étroit autour des points de départ et d’arrivée en ne tenant compte que de la géométrie. Le tracé peut différer de celui de la zone complète. Un échec ne prouve pas qu’aucun trajet n’existe."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHarvestDisruptedTreesLabel",
+    "Couper les arbres touchés"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsHarvestDisruptedTreesTooltip",
+    "Marquer les arbres à couper dans les zones affectées par le tracé définitif des accès et des mines. Si cette option est désactivée, ATD ne demande aucune coupe. Les deux modes d’effacement retirent les ordres de coupe d’ATD et conservent ceux du joueur."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAllowDigToRemoveDebrisLabel",
+    "Terrassement pour le déblaiement"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAllowDigToRemoveDebrisTooltip",
+    "Autoriser une modification minimale du terrain lorsqu’une excavatrice ne peut pas retirer un obstacle autrement. Si cette option est désactivée, la demande échoue et la tâche qui l’a émise en est informée."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsQuickRemoveDebrisLabel",
+    "Retrait rapide des débris"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsQuickRemoveDebrisTooltip",
+    "Définir quand ATD utilise le retrait rapide du jeu pour dégager les accès. Le retrait rapide ne consomme de l’Unité que lorsque le jeu tourne. Ce réglage ne concerne pas le bouton de déblaiement de la tour."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsQuickRemoveDebrisAlways",
+    "Toujours"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsQuickRemoveDebrisAlwaysTooltip",
+    "Utiliser le retrait rapide pour tous les débris des accès sauf ceux que le remblai prévu enfouira suffisamment. Accélère le terrassement mais coûte de l’Unité."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsQuickRemoveDebrisRestrictive",
+    "Avec restrictions"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsQuickRemoveDebrisRestrictiveTooltip",
+    "Privilégier l’excavation normale et recourir au retrait rapide si elle ne garantit pas le passage après les travaux."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsQuickRemoveDebrisNever",
+    "Jamais"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsQuickRemoveDebrisNeverTooltip",
+    "Ne jamais dépenser d’Unité pour dégager rapidement les accès. Le déblaiement dépend des excavatrices et du réglage de terrassement pour le déblaiement. Un retrait rapide manuel peut être nécessaire."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSafetyPolicyLabel",
+    "Niveau de sécurité"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAllowRampsOutsideTowerAreasLabel",
+    "Autoriser les rampes hors des zones des tours"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAllowRampsOutsideTowerAreasTooltip",
+    "Si toutes les possibilités d’accès dans la zone de la tour sont épuisées, réessayer jusqu’à 16 cases au-delà de sa limite. Cela concerne les accès étroits et ceux de niveau 3 ou méga. Aucun nouvel essai après expiration du délai ou interruption. L’alerte habituelle de travaux hors zone peut se déclencher. Activé par défaut."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSafetyPolicyTooltip",
+    "Règle la prudence des prévisions de glissement de terrain et la distance aux océans et bâtiments protégés. Plus le niveau est élevé, plus la marge est large. Un niveau bas autorise les travaux plus près du danger. Valeur par défaut : BAL."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSafetyPolicyValueTooltip",
+    "{0} : facteur de pente pour les glissements de terrain {1}, marge des zones protégées de {2} cases."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSafetyPolicyMinimum",
+    "Minimal"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSafetyPolicyLow",
+    "Faible"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSafetyPolicyBalanced",
+    "Équilibré"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSafetyPolicyHigh",
+    "Élevé"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSafetyPolicyMaximum",
+    "Maximal"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTabPathfinder",
+    "Recherche d’itinéraire"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsPathfinderCostsHeading",
+    "Coûts du trajet"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTerrainDesignationCostLabel",
+    "Coût par désignation de terrain"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsTerrainDesignationCostTooltip",
+    "Coût fixe pour chaque désignation de terrain créée. Un coût élevé favorise les tracés nécessitant moins de désignations, même si le trajet est plus long et le terrassement plus coûteux."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDirectTerrainWorkWeightLabel",
+    "Poids du terrassement direct"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsDirectTerrainWorkWeightTooltip",
+    "Pondération de l’excavation ou du remblayage directement au-dessus ou au-dessous des désignations créées."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSideRayWorkWeightLabel",
+    "Poids des travaux latéraux"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSideRayWorkWeightTooltip",
+    "Pondération des rayons de calcul du terrassement sur les côtés et dans les virages."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCandidateRayMaxDistanceLabel",
+    "Portée maximale des rayons"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCandidateRayMaxDistanceTooltip",
+    "Distance maximale de calcul pour chaque rayon envisagé. Une grande portée protège et évalue les très grands talus latéraux mais ralentit la recherche. Valeur par défaut : 16."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsPathfinderLimitsHeading",
+    "Limites de recherche"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMaximumVisitedNodesLabel",
+    "Nombre maximal de nœuds visités"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMaximumVisitedNodesTooltip",
+    "Nombre maximal d’états examinés. Une limite plus élevée permet de trouver des tracés plus complexes, mais exige plus de temps et de mémoire."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSearchTimeoutLabel",
+    "Délai de recherche (secondes)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSearchTimeoutTooltip",
+    "Durée réelle maximale d’une recherche d’accès."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFrameBudgetLabel",
+    "Temps par image (ms)"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsFrameBudgetTooltip",
+    "Temps approximatif consacré à la recherche à chaque image. Une valeur élevée accélère le calcul mais allonge les saccades."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsRayMaximumCostLabel",
+    "Coût maximal par rayon"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsRayMaximumCostTooltip",
+    "Limite le coût de terrassement imputé à un rayon qui ne rencontre pas le terrain."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsUnresolvedRayPenaltyLabel",
+    "Pénalité par rayon sans intersection"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsUnresolvedRayPenaltyTooltip",
+    "Pénalité si un rayon ne rencontre pas le terrain sur toute sa portée."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSuppressLegacyRampsLabel",
+    "Désactiver les rampes classiques"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSuppressLegacyRampsTooltip",
+    "Désactiver la création des rampes droites classiques pour tester directement les tracés d’accès et les échecs de recherche. Laissez cette option décochée pour conserver la solution de secours habituelle."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAccessLandscapingCostScaleLabel",
+    "Coût du terrassement par rapport à la distance"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAccessLandscapingCostScaleTooltip",
+    "Distance en cases équivalant à une unité de coût de terrassement. Une unité représente l’extraction ou le déversement d’une unité de pierre. De 0 à 100, par défaut 1. Une valeur élevée favorise les tracés avec moins de terrassement."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAccessPropCleanupLandscapingCostLabel",
+    "Coût de déblaiement des obstacles"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAccessPropCleanupLandscapingCostTooltip",
+    "Coût compté une fois par point de déblaiement dans la recherche d’accès. Une unité équivaut à une unité de pierre extraite ou déversée. La valeur par défaut de 8 correspond à l’effort observé des excavatrices. Une valeur élevée défavorise les tracés à déblayer."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAccessLandslideRunLabel",
+    "Facteur de pente contre les glissements de terrain"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsAccessLandslideRunTooltip",
+    "Distance horizontale exclue par niveau de hauteur. 1 correspond à une pente de 45°. Augmentez la valeur pour élargir la zone, par exemple dans du sable pur, ou réduisez-la pour la resserrer. De 0,05 à 2, par défaut 1."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMaxSlopeLabel",
+    "Pente maximale"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMaxSlopeTooltip",
+    "Écart de hauteur maximal autorisé entre deux coins adjacents d’une désignation. De 1 à 3."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsBottomFlatteningLabel",
+    "Aplanissement du fond"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsBottomFlatteningTooltip",
+    "Intensité de l’aplanissement du fond de 0 à 10. À 0, cette étape est désactivée."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsBatchSizeLabel",
+    "Demandes de déblaiement par image"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsBatchSizeTooltip",
+    "Nombre de demandes mises en attente par image pour retirer les débris lorsque le jeu tourne (1 à 200). La pause supprime cette limite."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMiningPanelCollapsedLabel",
+    "Panneau d’extraction réduit"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMiningPanelCollapsedTooltip",
+    "Réduire par défaut le panneau des désignations minières."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsOrePanelCollapsedLabel",
+    "Panneau de minerai réduit"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip",
+    "Réduire par défaut le panneau de composition du minerai."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsExcavatorNotificationsLabel",
+    "Notifications de fin de construction des excavatrices"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsExcavatorNotificationsTooltip",
+    "Afficher une notification verte quand un dépôt de véhicules termine la construction d’une excavatrice non assignée."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsRampNotificationsLabel",
+    "Alertes de rampe"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
+    "Afficher les alertes d’accès aux rampes sur les tours de contrôle des mines."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMinOreHeightLabel",
+    "Hauteur minimale de minerai"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMinOreHeightTooltip",
+    "Épaisseur minimale de minerai en cases de terrain pour ce niveau de qualité."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMinBottomDensityLabel",
+    "Densité minimale au fond"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMinBottomDensityTooltip",
+    "Densité minimale de minerai entre le fond de la couche précédente et celui de cette couche. Valeur limitée entre 0 et 1."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMinOrePurityLabel",
+    "Pureté minimale du minerai"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMinOrePurityTooltip",
+    "Proportion minimale de minerai dans la colonne pour ce niveau de qualité. Valeur limitée entre 0 et 1."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMinComponentSizeLabel",
+    "Taille minimale du groupe"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsMinComponentSizeTooltip",
+    "Nombre minimal de cases de désignation contiguës pour qu’un groupe passe le filtre d’isolement."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCornerModeLabel",
+    "Mode de désignation des angles"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCornerModeTooltip",
+    "Touche pour activer le mode de désignation des angles et en changer la forme lorsqu’un outil de désignation du terrain est actif."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsCornerModeInvalidTooltip",
+    "Utilisez une seule touche, par exemple K, 1, F1, Espace ou Échap."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsApplied",
+    "Appliqué"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsInvalidKey",
+    "Touche non valide"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveAsGlobal",
+    "Utiliser pour les nouveaux mondes"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveAsGlobalTooltip",
+    "Copier les règles et les paramètres par défaut des tours de ce monde vers les prochains mondes. L’excavation libre reste propre à ce monde."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsRestoreDefaults",
+    "Rétablir les réglages des nouveaux mondes"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSavedToFile",
+    "Préférences enregistrées."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSaveFailed",
+    "Échec de l’enregistrement. Consultez le journal."
+  ],
+  [
+    "AutoTerrainDesignations.OreSlides",
+    "Inclure les glissements de terrain"
+  ],
+  [
+    "AutoTerrainDesignations.OreSlidesTip",
+    "Inclure les matériaux susceptibles de glisser dans l’excavation, même depuis l’extérieur de la zone gérée. Chaque tour fait sa propre estimation. Les prévisions qui se chevauchent peuvent compter plusieurs fois les mêmes matériaux."
+  ],
+  [
+    "AutoTerrainDesignations.OreScanning",
+    "Prospection…"
+  ],
+  [
+    "AutoTerrainDesignations.OreCalculating",
+    "Calcul de la composition…"
+  ],
+  [
+    "AutoTerrainDesignations.OreFailed",
+    "Composition indisponible. Essayez d’actualiser."
+  ],
+  [
+    "AutoTerrainDesignations.OreTotal",
+    "Débit total d’extraction estimé : {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreMissing",
+    "Attention, excavatrices non prises en charge exclues du calcul : {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OreRateTip",
+    "Estimation des unités extraites par minute par les excavatrices assignées, avec une capacité de transport et de tri suffisante. De plus gros camions améliorent le rendement des excavatrices. La priorité d’extraction n’a pas d’effet."
+  ],
+  [
+    "AutoTerrainDesignations.OreTitle",
+    "Composition du minerai"
+  ],
+  [
+    "AutoTerrainDesignations.OreDescription",
+    "Estimation des quantités restantes dans les désignations minières de cette tour et du débit d’extraction par matériau."
+  ],
+  [
+    "AutoTerrainDesignations.OrePromptScan",
+    "Appuyez sur ↺ pour analyser la composition du minerai."
+  ],
+  [
+    "AutoTerrainDesignations.OreScanTip",
+    "Analyser à nouveau la composition du minerai"
+  ],
+  [
+    "AutoTerrainDesignations.OreNoTower",
+    "Aucune tour sélectionnée."
+  ],
+  [
+    "AutoTerrainDesignations.OreNoMinableDesig",
+    "Aucune désignation exploitable trouvée."
+  ],
+  [
+    "AutoTerrainDesignations.OrePrioritySelectedTipFmt",
+    "Priorité d’extraction de la tour définie sur {0}. Cliquez pour la retirer."
+  ],
+  [
+    "AutoTerrainDesignations.OrePrioritySetTipFmt",
+    "Donner la priorité à {0} pour l’extraction de cette tour."
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterMove",
+    "Déplacer"
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterCopy",
+    "Copier"
+  ],
+  [
+    "AutoTerrainDesignations.OreSorterAssignedTrucksEnforceTip",
+    "Seuls les camions assignés ici ou aux tours de contrôle des mines participantes peuvent charger ou livrer des marchandises ici."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandTool",
+    "Désignations de terres agricoles"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandToolResearchDescription",
+    "Délimitez une zone plane à l’altitude choisie. Une tour de contrôle des mines prépare le terrain et le remblaie avec de la terre cultivable."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandColors",
+    "Couleurs des terres agricoles"
+  ],
+  [
+    "AutoTerrainDesignations.PendingFarmlandColor",
+    "Terres en préparation"
+  ],
+  [
+    "AutoTerrainDesignations.ReadyFarmlandColor",
+    "Terres prêtes"
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandFootprintConflict",
+    "L’emprise de la ferme chevauche un bâtiment ou entre en conflit avec des terres agricoles déjà délimitées."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandSiteOccupied",
+    "Un bâtiment occupe désormais l’emplacement de la ferme."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementUnconfirmed",
+    "Le jeu n’a pas confirmé le placement."
+  ],
+  [
+    "AutoTerrainDesignations.FarmlandPlacementFailed",
+    "Placement de la ferme annulé"
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdlePolicyLabel",
+    "Comportement des excavatrices inactives"
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdlePolicyTip",
+    "Choisissez où les excavatrices assignées attendent. La libération temporaire fonctionne mieux si l’excavation libre est activée dans Ce monde."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleParkTip",
+    "Garder les excavatrices assignées et les renvoyer stationner à la tour lorsqu’elles sont inactives."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleStayPutTip",
+    "Laisser les excavatrices assignées sur place lorsqu’elles sont inactives."
+  ],
+  [
+    "AutoTerrainDesignations.ExcavatorIdleSoftReleaseTip",
+    "Libérer temporairement les excavatrices quand la tour est en pause ou n’a plus rien à creuser. Elles sont réassignées à la reprise des travaux. Activez l’excavation libre dans Ce monde pour qu’elles puissent travailler hors des zones des tours pendant ce temps."
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyLabel",
+    "Comportement des camions inactifs"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyTip",
+    "Choisissez ce que font les camions assignés quand cette tour n’a plus de travaux d’excavation en attente ou qu’elle est en pause."
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyParkAtTower",
+    "Stationner à la tour"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyParkAtTowerTip",
+    "Comportement du jeu de base : garder les camions assignés et les renvoyer à la tour lorsqu’ils sont inactifs.\nAvantage : ils restent à proximité, prêts à repartir.\nInconvénient : ils peuvent encombrer la zone de la tour et faire des retours inutiles."
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyStayPut",
+    "Rester sur place"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyStayPutTip",
+    "Garder les camions assignés sans les renvoyer à la tour lorsqu’ils sont inactifs.\nAvantage : les camions restent près de leur dernier chantier sans trajet de retour inutile.\nInconvénient : ils peuvent se disperser sur le chantier."
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicySoftRelease",
+    "Libération temporaire"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumping",
+    "Aider au déversement"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicyHelpDumpingTip",
+    "Participer aux déversements possibles dans la zone de la tour.\nSi aucun chantier ne peut recevoir le chargement restant, les camions cherchent une autre destination compatible et y attendent après déchargement.\nAvantage : le remblayage se termine plus vite.\nInconvénient : les camions peuvent mettre plus de temps à revenir à l’excavation."
+  ],
+  [
+    "AutoTerrainDesignations.FarmingTruckIdlePolicySoftReleaseTip",
+    "Libérer temporairement les camions inactifs pour le transport général et les chantiers. Ils sont réassignés à la tour quand l’excavation reprend.\nAvantage : les camions disponibles contribuent au transport et à la construction.\nInconvénient : s’ils sont assignés à une autre tour, surtout si elle n’utilise pas la libération temporaire, ils risquent de manquer à la reprise des travaux."
+  ],
+  [
+    "AutoTerrainDesignations.FarmingSoftReleasedExcavatorsLabel",
+    "Excavatrices temporairement libérées : "
+  ],
+  [
+    "AutoTerrainDesignations.FarmingVehicleStatusAssigned",
+    "Affectation : {0}"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingVehicleStatusNone",
+    "aucune"
+  ],
+  [
+    "AutoTerrainDesignations.FarmingSoftReleasedTrucksLabel",
+    "Camions temporairement libérés : "
+  ],
+  [
+    "AutoTerrainDesignations.FarmingVehicleStatusReleased",
+    "Libérés par ATD : "
+  ],
+  [
+    "AutoTerrainDesignations.FarmingVehicleStatusDestroyed",
+    "<détruit>"
+  ],
+  [
+    "AutoTerrainDesignations.CornerOuterTip",
+    "Angle extérieur : placer des rampes d’angle convexes."
+  ],
+  [
+    "AutoTerrainDesignations.CornerInnerTip",
+    "Angle intérieur : placer des rampes d’angle concaves."
+  ],
+  [
+    "AutoTerrainDesignations.CornerPlanarTip",
+    "Angle plan : placer une rampe plane en diagonale."
+  ],
+  [
+    "AutoTerrainDesignations.CornerSaddleTip",
+    "Angle en selle : relever deux angles opposés."
+  ],
+  [
+    "AutoTerrainDesignations.NotifRampFailed",
+    "[ATD] {entity} n’a pas pu amorcer une rampe d’accès"
+  ],
+  [
+    "AutoTerrainDesignations.NotifRampTruncated",
+    "[ATD] {entity} manque de place pour une rampe d’accès complète"
+  ],
+  [
+    "AutoTerrainDesignations.NotifRampNotAccessible",
+    "[ATD] {entity} n’a pas trouvé de chemin vers la rampe"
+  ],
+  [
+    "AutoTerrainDesignations.NotifRampSnapshotTooLarge",
+    "[ATD] {entity} : zone d’accès trop vaste pour rechercher une rampe avec virages"
+  ],
+  [
+    "AutoTerrainDesignations.NotifFarmingComplete",
+    "[ATD] {entity} : préparation et remblayage des terres agricoles terminés"
+  ],
+  [
+    "AutoTerrainDesignations.NotifExcavatorCompleted",
+    "[ATD] {entity} a terminé la construction d’un véhicule sans affectation ({0})"
+  ],
+  [
+    "AutoTerrainDesignations.NotifDebrisCleanupNoneFound",
+    "[ATD] {entity} n’a trouvé aucun débris à retirer"
+  ],
+  [
+    "AutoTerrainDesignations.NotifDebrisCleanupNoneReachable",
+    "[ATD] {entity} n’a trouvé aucun débris accessible. Ctrl+clic pour inclure les débris inaccessibles"
+  ],
+  [
+    "AutoTerrainDesignations.EnqueueConfirmPromptSingular",
+    "Commander un véhicule de type {0} pour {2} auprès de {1} ?"
+  ],
+  [
+    "AutoTerrainDesignations.EnqueueConfirmPromptPlural",
+    "Commander {0} véhicules de type {1} pour {3} auprès de {2} ?"
+  ],
+  [
+    "AutoTerrainDesignations.EnqueueConfirmBtnText",
+    "Commander"
+  ],
+  [
+    "AutoTerrainDesignations.ZoomToDepotTooltip",
+    "Zoomer sur {0}"
+  ],
+  [
+    "AutoTerrainDesignations.ZoomToAccessActionTooltip",
+    "Zoomer sur les travaux d’accès"
+  ],
+  [
+    "AutoTerrainDesignations.PreAssignedTooltipFmt",
+    "Préassigné à {0}"
+  ],
+  [
+    "AutoTerrainDesignations.OrderConstructionShortcutHint",
+    "Maj+Alt+clic pour commander un véhicule de type {0} pour {2} auprès de {1}"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__tooltip",
+    "Ouvre ou ferme l’outil de désignation des terres agricoles"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_FarmlandDesignationTool__label",
+    "Désignations de terres agricoles"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__label",
+    "Mode de désignation des angles"
+  ],
+  [
+    "AutoTerrainDesignations.Kb_Atd_CornerDesignationMode__tooltip",
+    "Active le mode de désignation des angles et change de forme"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSync",
+    "Synchroniser via Steam Cloud"
+  ],
+  [
+    "AutoTerrainDesignations.CloudSyncTip",
+    "Synchroniser les paramètres personnels et les valeurs par défaut des nouveaux mondes entre ordinateurs. Les diagnostics et les limites de performances restent locaux. ATD partage un fichier avec AFD et BDT. À la limite de fichiers du Cloud, une ancienne sauvegarde peut devenir locale. La réactivation prend effet au prochain chargement d’un monde."
+  ],
+  [
+    "AutoTerrainDesignations.PasteNoBuildingSettings",
+    "Les désignations de terrain n’ont aucun paramètre de bâtiment à exclure."
+  ],
+  [
+    "AutoTerrainDesignations.PasteLocked",
+    "Nécessite {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionCount",
+    "Sélection : {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionTerrainOnly",
+    "Ne sélectionner que les désignations de terrain. Si cette option est désactivée, les bâtiments, les revêtements et les marquages sont prioritaires. Si aucun de ces éléments n’est sélectionné, les filtres enregistrés s’appliquent aux désignations de terrain."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceMining",
+    "Imposer les désignations minières"
+  ],
+  [
+    "AutoTerrainDesignations.PasteMiningForced",
+    "Extraction imposée. Cliquez pour annuler."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceDumping",
+    "Imposer les désignations de déversement"
+  ],
+  [
+    "AutoTerrainDesignations.PasteDumpingForced",
+    "Déversement imposé. Cliquez pour annuler."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceLeveling",
+    "Imposer les désignations de nivellement"
+  ],
+  [
+    "AutoTerrainDesignations.PasteLevelingForced",
+    "Nivellement imposé. Cliquez pour annuler."
+  ],
+  [
+    "AutoTerrainDesignations.PasteToggleSnapping",
+    "Activer ou désactiver l’alignement sur les désignations voisines. Sans alignement, toutes les copies d’un même glissement utilisent l’altitude du terrain au départ, corrigée du décalage manuel."
+  ],
+  [
+    "AutoTerrainDesignations.PasteGrid",
+    "Maintenez la touche enfoncée en faisant glisser la souris pour remplir une grille rectangulaire."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsLabel",
+    "Afficher le sens de la montée"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsTooltip",
+    "Afficher de petits chevrons pointant vers le haut de la pente sur les désignations minières, de déversement et de nivellement, y compris dans l’aperçu."
+  ],
+  [
+    "AutoTerrainDesignations.BookTerrain",
+    "Terrain"
+  ],
+  [
+    "AutoTerrainDesignations.BookEmpty",
+    "Sélectionnez une zone dans le monde pour créer un plan de terrain ou importez une chaîne partagée."
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensions",
+    "{0} × {1} cellules  ·  {2} × {3} cases"
+  ],
+  [
+    "AutoTerrainDesignations.BookRange",
+    "Altitude relative  de {0} à {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookCount",
+    "Désignations : {0}"
+  ],
+  [
+    "AutoTerrainDesignations.BookVersions",
+    "Jeu {0}  ·  ATD {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookLocked",
+    "Verrouillé"
+  ],
+  [
+    "AutoTerrainDesignations.BookFilters",
+    "Filtres de placement"
+  ],
+  [
+    "AutoTerrainDesignations.BookName",
+    "Nom"
+  ],
+  [
+    "AutoTerrainDesignations.BookSave",
+    "Enregistrer"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewFolder",
+    "Nouveau dossier"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewPattern",
+    "Nouveau plan de terrain"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdateTooltip",
+    "Mettre à jour le plan de terrain sélectionné à partir d’une nouvelle zone."
+  ],
+  [
+    "AutoTerrainDesignations.BookMove",
+    "Déplacer"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveHere",
+    "Déplacer ici"
+  ],
+  [
+    "AutoTerrainDesignations.BookEarlier",
+    "Reculer d’une place"
+  ],
+  [
+    "AutoTerrainDesignations.BookLater",
+    "Avancer d’une place"
+  ],
+  [
+    "AutoTerrainDesignations.BookRestore",
+    "Restaurer"
+  ],
+  [
+    "AutoTerrainDesignations.BookReload",
+    "Recharger"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdate",
+    "Mettez ATD à jour pour ouvrir cette bibliothèque de plans de terrain."
+  ],
+  [
+    "AutoTerrainDesignations.BookProtected",
+    "La bibliothèque de terrain est protégée. La modification et l’importation sont indisponibles."
+  ],
+  [
+    "AutoTerrainDesignations.BookRecovery",
+    "Restaurer la sauvegarde locale du {0} ? Elle remplacera la bibliothèque active et pourra être synchronisée sur d’autres ordinateurs."
+  ],
+  [
+    "AutoTerrainDesignations.BookImport",
+    "Importer"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitch",
+    "Changer d’onglet"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitchPrompt",
+    "Cette chaîne relève de l’onglet {0}. Changer d’onglet et choisir un dossier de destination ?"
+  ],
+  [
+    "AutoTerrainDesignations.BookPending",
+    "Choisissez un dossier pour l’importation."
+  ],
+  [
+    "AutoTerrainDesignations.BookItems",
+    "{0} éléments"
+  ],
+  [
+    "AutoTerrainDesignations.BookDelete",
+    "Supprimer « {0} » et tout son contenu de la bibliothèque de terrain ? Les désignations déjà placées seront conservées."
+  ],
+  [
+    "AutoTerrainDesignations.BookPlacementEmpty",
+    "Activez au moins un type de désignation dans ce plan."
+  ],
+  [
+    "AutoTerrainDesignations.BookFootprint",
+    "Emprise en cases (X × Y)"
+  ],
+  [
+    "AutoTerrainDesignations.BookHeight",
+    "Dénivelé en niveaux"
+  ],
+  [
+    "AutoTerrainDesignations.BookRequirement",
+    "Débloquez {0} pour utiliser cette désignation."
+  ],
+  [
+    "AutoTerrainDesignations.BookDesignationsHeading",
+    "Désignations :"
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensionsHeading",
+    "Dimensions :"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveTooltip",
+    "Déplacer vers un autre dossier"
+  ],
+  [
+    "AutoTerrainDesignations.BookNameRequired",
+    "Saisissez un nom."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportExpected",
+    "Copiez d’abord la chaîne d’un plan de terrain ou d’un dossier."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportVersion",
+    "Cette version d’ATD ne peut pas importer cette chaîne."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportFailed",
+    "Échec de l’importation du terrain. {0}"
+  ]
+]

@@ -7,7 +7,8 @@ namespace AutoTerrainDesignations.Access
     internal sealed class MiningCutProjection
     {
         private const float Diagonal = 1.41421356f;
-        private readonly Func<Tile2i, float, AccessTerrainColumn?> m_columnAt;
+        private readonly Func<Tile2i, float, AccessTerrainColumn?>? m_columnAt;
+        private readonly Func<Tile2i, float, ArraySegment<AccessTerrainLayer>>? m_markerLayers;
         private readonly float m_fallbackSlope;
         private readonly bool m_integrateLayers;
 
@@ -18,6 +19,13 @@ namespace AutoTerrainDesignations.Access
             m_columnAt = columnAt;
             m_fallbackSlope = fallbackSlope;
             m_integrateLayers = integrateLayers;
+        }
+
+        internal MiningCutProjection(float fallbackSlope,
+            Func<Tile2i, float, ArraySegment<AccessTerrainLayer>> markerLayers)
+        {
+            m_fallbackSlope = fallbackSlope;
+            m_markerLayers = markerLayers;
         }
 
         // The fallback is the minimum slope over all terrain materials.
@@ -34,7 +42,9 @@ namespace AutoTerrainDesignations.Access
 
         internal float Advance(Tile2i tile, float height, float distance = 1f)
         {
-            AccessTerrainColumn? column = m_columnAt(tile, height);
+            if (m_markerLayers != null)
+                return AccessTerrainColumn.AdvanceCutMarker(m_markerLayers(tile, height), height, distance, m_fallbackSlope);
+            AccessTerrainColumn? column = m_columnAt!(tile, height);
             if (m_integrateLayers && column != null)
                 return column.AdvanceCutMarker(height, distance, m_fallbackSlope);
             float slope = column != null

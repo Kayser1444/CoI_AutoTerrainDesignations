@@ -94,6 +94,7 @@ public static partial class AutoDepthDesignation
         private OriginTrace? m_current;
         public readonly ProjectionHistory Next;
         public readonly DisturbanceCutBounds? Bounds;
+        public readonly DisturbanceColumns? Columns;
         public readonly HashSet<Tile2i> ChangedTiles = new();
         public bool IsUpdate => m_previous != null;
         public readonly bool RulesOnly;
@@ -102,9 +103,11 @@ public static partial class AutoDepthDesignation
         public int Retraced { get; private set; }
 
         public ProjectionPass(Dictionary<Tile2i, TerrainDesignation> layout, ProjectionHistory? previous,
-            DisturbanceCutBounds? bounds = null, bool refreshTerrain = false, HashSet<Tile2i>? fulfilled = null)
+            DisturbanceCutBounds? bounds = null, bool refreshTerrain = false, HashSet<Tile2i>? fulfilled = null,
+            DisturbanceColumns? columns = null)
         {
             Bounds = bounds;
+            Columns = columns;
             if (previous?.Conservatism == AutoTerrainDesignationsMod.AccessRaySlopeConservatism)
                 m_previous = previous;
             RulesOnly = !refreshTerrain && m_previous != null && ReferenceEquals(layout, m_previous.Layout)

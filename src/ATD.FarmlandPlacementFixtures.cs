@@ -12,9 +12,12 @@ using Mafi.Core;
 using Mafi.Core.Buildings.Farms;
 using Mafi.Core.Entities;
 using Mafi.Core.Entities.Static.Commands;
+using Mafi.Core.Input;
 using Mafi.Core.Terrain;
 using Mafi.Core.Terrain.Designation;
 using Mafi.Serialization;
+using Mafi.Unity.InputControl;
+using UnityEngine;
 
 namespace AutoTerrainDesignations;
 
@@ -38,7 +41,7 @@ public static partial class AutoDepthDesignation
     {
         const string prefix = "[ATD Regression] farmland-placement ";
         if (!s_regressionPaused || !FarmlandPlacementAvailable || s_farmlandIntent.Count != 0
-            || !s_farmlandEdits.IsEmpty || GetPendingFarmPlacementBatchCount() != 0
+            || !s_terrainEdits.IsEmpty || GetPendingFarmPlacementBatchCount() != 0
             || s_desigManager is not { } manager || s_farmlandSaveSuspended)
         {
             s_log.Warning(prefix + "FAIL use a fresh, paused world with Terrain Leveling and no farmland");
@@ -77,9 +80,10 @@ public static partial class AutoDepthDesignation
             void Paint(int? target)
             {
                 QueueFarmlandIntent(origin.X, origin.Y, origin.X, origin.Y, target);
-                ApplyQueuedFarmlandEdits();
+                ApplyQueuedTerrainEdits();
             }
             var forestry = s_protosDb.All<TerrainDesignationProto>().First(p => p.Id.Value == "ForestryDesignator");
+            TestRemovalFilters(manager, origin, height, forestry, failures);
             foreach (var proto in new[] { s_miningProto!, s_dumpingProto!, s_levelingProto!, forestry })
             {
                 if (!manager.AddOrReplaceDesignation(proto, BuildFlatLevelDesignationData(origin, height)))
@@ -99,6 +103,9 @@ public static partial class AutoDepthDesignation
             if (!TryMaterializeFarmlandWork(new FarmlandIntent(origin, height), FarmlandWork.Level))
                 throw new InvalidOperationException("Cannot create owned leveling.");
             var owned = manager.GetDesignationAt(origin).Value;
+            if (new RemovalFilter(RemovalType.Leveling, false).Allows(manager, origin, owned, true)
+                || !new RemovalFilter(RemovalType.Farmland, false).Allows(manager, origin, owned, true))
+                failures.Add("temporary leveling did not follow farmland");
             Paint(height);
             if (manager.GetDesignationAt(origin).ValueOrNull != owned) failures.Add("repaint interrupted active work");
             Paint(null);
@@ -117,6 +124,15 @@ public static partial class AutoDepthDesignation
             if (manager.HasDesignationAt(origin)) failures.Add("confirmed farm left mining");
             if (s_pendingFarmlandPlacements.Count != 2 || !cells.SetEquals(s_farmlandIntent.Keys))
                 failures.Add($"queued={s_pendingFarmlandPlacements.Count}/2 cells={s_farmlandIntent.Count}/{cells.Count}");
+            var readyOnly = new RemovalFilter(RemovalType.Farmland, true);
+            s_readyFarmlandSnapshot[origin] = s_farmlandIntent[origin];
+            if (readyOnly.Allows(manager, origin, null, true)) failures.Add("ready preview included queued farm");
+            var clear = new RemoveDesignationsCmd(ImmutableArray.Create(origin));
+            s_removalGuards.Add(clear, readyOnly);
+            ((IAction<RemoveDesignationsCmd>)manager).Invoke(clear);
+            if (!clear.ResultSet || !s_farmlandIntent.ContainsKey(origin) || s_pendingFarmlandPlacements.Count != 2)
+                failures.Add("completed removal cancelled queued farm");
+            PublishFarmlandIntent();
             if (!TryDescribeFarmPlacementBatch(ImmutableArray.Create(sites[0], sites[1]), out var combined)
                 || !cells.SetEquals(combined.Keys)) failures.Add("two-farm batch rejected");
             int largePlot = TestLargeFarmlandPaint(manager, marked);
@@ -149,7 +165,7 @@ public static partial class AutoDepthDesignation
             FinishFarmlandIntentEdits();
             int gridCells = TestFarmlandDragGrid(manager, farm, marked);
             if (failures.Count != 0) throw new InvalidOperationException(string.Join(", ", failures));
-            s_log.Info(prefix + $"OK farms=2 cells={cells.Count} extraCells={largePlot} gridFarms=4 gridCells={gridCells}");
+            s_log.Info(prefix + $"OK farms=2 cells={cells.Count} extraCells={largePlot} gridFarms=4 gridCells={gridCells} removalFilters=OK");
         }
         catch (Exception ex) { s_log.Warning(prefix + "FAIL " + ex); }
         finally
@@ -165,6 +181,44 @@ public static partial class AutoDepthDesignation
             s_farmlandIntent.Clear();
             FinishFarmlandIntentEdits();
         }
+    }
+
+    private static void TestRemovalFilters(TerrainDesignationsManager manager, Tile2i origin, int height,
+        TerrainDesignationProto forestry, List<string> failures)
+    {
+        var tools = new[] { RemovalType.Mining, RemovalType.Dumping, RemovalType.Leveling,
+            RemovalType.Forestry, RemovalType.Farmland };
+        foreach (var tool in tools)
+        {
+            if (CaptureRemovalFilter(KeyCode.Mouse0, KbModifiers.LeftCtrl, tool) != null
+                || CaptureRemovalFilter(KeyCode.Mouse1, KbModifiers.None, tool) != null)
+                failures.Add($"unexpected filter on vanilla clear for {tool}");
+        }
+        bool sawComplete = false, sawPending = false;
+        foreach (var proto in new[] { s_miningProto!, s_dumpingProto!, s_levelingProto!, forestry })
+        foreach (int target in new[] { height - 4, height + 4 })
+        {
+            if (!manager.AddOrReplaceDesignation(proto, BuildFlatLevelDesignationData(origin, target)))
+                throw new InvalidOperationException($"Cannot create {proto.Id} for removal test.");
+            var live = manager.GetDesignationAt(origin).Value;
+            bool done = live.IsFulfilled && !live.IsForestry;
+            sawComplete |= done;
+            sawPending |= !live.IsForestry && !done;
+            foreach (var tool in tools)
+            {
+                bool same = tool == RemovalTool(proto);
+                foreach (var keys in new[] { KbModifiers.RightCtrl, KbModifiers.LeftShift, KbModifiers.LeftCtrl | KbModifiers.RightShift })
+                {
+                    var filter = CaptureRemovalFilter(KeyCode.Mouse1, keys, tool)!;
+                    bool expected = keys == KbModifiers.RightCtrl ? same : keys == KbModifiers.LeftShift ? done : same && done;
+                    if (filter.Allows(manager, origin, live, true) != expected
+                        || filter.Allows(manager, origin, live, false) != expected)
+                        failures.Add($"filter {tool} {keys} on {proto.Id} done={done}");
+                }
+            }
+            manager.RemoveDesignation(origin);
+        }
+        if (!sawComplete || !sawPending) failures.Add("missing completed or pending terrain coverage");
     }
 
     // Vanilla Shift-drag submits one batch at a common height with layout-sized steps.
@@ -214,7 +268,7 @@ public static partial class AutoDepthDesignation
                 || !manager.IsDesignationAllowed(BuildFlatLevelDesignationData(t, 2), out _))) continue;
             elapsed.Start();
             QueueFarmlandIntent(start.X, start.Y, end.X, end.Y, 2);
-            ApplyQueuedFarmlandEdits();
+            ApplyQueuedTerrainEdits();
             elapsed.Stop();
             plots++;
             if (s_farmlandIntent.Count != before + plots * 1024)

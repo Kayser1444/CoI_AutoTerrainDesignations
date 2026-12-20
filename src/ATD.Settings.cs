@@ -61,6 +61,7 @@ namespace AutoTerrainDesignations
             AutoTerrainDesignationsMod.ResetGlobalDefaults();
             AtdDiagnostics.ResetToBuildDefault();
             ShowCursorOverlay = false;
+            SlopeChevrons.Enabled = true;
             ShowExperimentalAccessSearchOverlay = false;
             ShowExperimentalAccessPotentialOverlay = false;
             ShowAccessClusterOverlay = false;

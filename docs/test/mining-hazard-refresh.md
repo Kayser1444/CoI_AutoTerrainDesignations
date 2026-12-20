@@ -4,6 +4,8 @@ See the [combined benchmark](terrain-disturbance-benchmark.md) for phase
 timings, per-view coverage, repeatable inputs and Mining-only comparisons.
 The [coverage checks](terrain-disturbance-coverage.md) compare projected
 heights and tile identities and test actual shoreline deposition.
+The [memory checks for issue #42](terrain-refresh-memory.md) compare
+automatic refresh on and off and track objects across fence replacements.
 
 ## Excavated ramp and terrain refresh
 

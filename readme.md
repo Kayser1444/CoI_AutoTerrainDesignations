@@ -5,6 +5,8 @@ One Mine — One Click.
 Kayser’s Automatic Terrain Designations is a quality-of-life mod for Captain of Industry that **generates tailored mining designations for your mine towers**. Instead of manually creating designations across complex ore deposits, the mod analyzes terrain depth and places connected mining orders that follow the contours of the deposit. **Once you play with it, you do not want to go back**.
 
 ## :gear: Features
+- **Terrain clipboard** — Copy, cut and paste mining, dumping, leveling and farmland designations. In a mixed selection, turn on the terrain toggle to capture only designations. Rotate or flip a pattern, adjust its height and drag to repeat it in a line or grid.
+- **Terrain blueprints** — Open **Blueprints → Terrain → New** and select existing designations to save a pattern for other worlds. Use **Update** to replace the pattern while keeping its name, description and folder. Export and import individual blueprints or whole folders as strings.
 - **Create Designations** — Scan and plan on a dedicated worker thread, then place the complete mine in one fast batch
 - **Excavation without a Mine Tower** — Free excavation is on by default in new worlds and lets unassigned excavators work eligible Mining designations outside tower areas using compatible global trucks
 - **Terrain disturbance** — Predicted collapse (black and yellow) and dumping spread (brown and yellow) are enabled by default. Open the terrain designation overlay to see the predictions. Toggle either layer in This World. Leveling can contribute to either layer. With both enabled, checks mark overlap and red-and-yellow checks warn where dumping and digging may undo each other. Farm work is excluded. Nearby terrain changes refresh the predictions. Completed work and isolated hazard patches smaller than 16 terrain tiles are excluded.
@@ -35,6 +37,7 @@ Leave a :heart: if you found this mod useful.
 ## Documentation
 
 ### Player guides
+- [Copy, cut and save terrain designations](docs/player/terrain-blueprints.md)
 - [Excavation without a Mine Tower](docs/player/default-mine.md)
 - [Corner Designations](docs/player/corner-designations.md)
 - [Mining Designations](docs/player/mining-designations.md)

@@ -1126,5 +1126,217 @@
   [
     "AutoTerrainDesignations.CloudSyncTip",
     "Синхронизация личных настроек и параметров по умолчанию для новых миров между компьютерами. Настройки диагностики и ограничения производительности остаются на этом ПК. ATD, AFD и BDT используют один файл. При достижении лимита файлов Steam Cloud старое сохранение может остаться только на этом ПК. После повторного включения синхронизация начнётся при следующей загрузке мира."
+  ],
+  [
+    "AutoTerrainDesignations.PasteNoBuildingSettings",
+    "У разметки рельефа нет настроек зданий, которые можно исключить."
+  ],
+  [
+    "AutoTerrainDesignations.PasteLocked",
+    "Требуется {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionCount",
+    "Выбрано: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionTerrainOnly",
+    "Выбирать только разметку рельефа. Если параметр отключён, приоритет имеют здания, покрытия и декали. Если ничего из этого не выбрано, разметка рельефа выбирается с учётом сохранённых фильтров."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceMining",
+    "Заменить всю разметку на разметку карьеров"
+  ],
+  [
+    "AutoTerrainDesignations.PasteMiningForced",
+    "Выбрана разметка карьеров. Нажмите, чтобы сбросить."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceDumping",
+    "Заменить всю разметку на разметку отвалов"
+  ],
+  [
+    "AutoTerrainDesignations.PasteDumpingForced",
+    "Выбрана разметка отвалов. Нажмите, чтобы сбросить."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceLeveling",
+    "Заменить всю разметку на планировку ландшафта"
+  ],
+  [
+    "AutoTerrainDesignations.PasteLevelingForced",
+    "Выбрана планировка ландшафта. Нажмите, чтобы сбросить."
+  ],
+  [
+    "AutoTerrainDesignations.PasteToggleSnapping",
+    "Включить или отключить привязку к соседней разметке. Без привязки все копии за одно перетаскивание используют высоту рельефа в начальной точке с учётом ручной поправки."
+  ],
+  [
+    "AutoTerrainDesignations.PasteGrid",
+    "Удерживайте при перетаскивании, чтобы заполнить прямоугольную сетку."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsLabel",
+    "Показывать направление подъёма"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsTooltip",
+    "Показывать стрелки в сторону подъёма на наклонной разметке карьеров, отвалов и планировки ландшафта, в том числе при предпросмотре."
+  ],
+  [
+    "AutoTerrainDesignations.BookTerrain",
+    "Рельеф"
+  ],
+  [
+    "AutoTerrainDesignations.BookEmpty",
+    "Выделите участок на карте, чтобы создать чертёж рельефа, или импортируйте полученную строку."
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensions",
+    "Ячейки: {0} × {1}  ·  Клетки: {2} × {3}"
+  ],
+  [
+    "AutoTerrainDesignations.BookRange",
+    "Относительная высота  от {0} до {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookCount",
+    "Ячеек разметки: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.BookVersions",
+    "Игра {0}  ·  ATD {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookLocked",
+    "Заблокировано"
+  ],
+  [
+    "AutoTerrainDesignations.BookFilters",
+    "Фильтры размещения"
+  ],
+  [
+    "AutoTerrainDesignations.BookName",
+    "Название"
+  ],
+  [
+    "AutoTerrainDesignations.BookSave",
+    "Сохранить"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewFolder",
+    "Новая папка"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewPattern",
+    "Новый чертёж рельефа"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdateTooltip",
+    "Обновить выбранный чертёж рельефа по заново выделенному участку."
+  ],
+  [
+    "AutoTerrainDesignations.BookMove",
+    "Переместить"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveHere",
+    "Переместить сюда"
+  ],
+  [
+    "AutoTerrainDesignations.BookEarlier",
+    "На одну позицию к началу"
+  ],
+  [
+    "AutoTerrainDesignations.BookLater",
+    "На одну позицию к концу"
+  ],
+  [
+    "AutoTerrainDesignations.BookRestore",
+    "Восстановить"
+  ],
+  [
+    "AutoTerrainDesignations.BookReload",
+    "Загрузить заново"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdate",
+    "Обновите ATD, чтобы открыть эту библиотеку чертежей рельефа."
+  ],
+  [
+    "AutoTerrainDesignations.BookProtected",
+    "Библиотека рельефа защищена. Редактирование и импорт недоступны."
+  ],
+  [
+    "AutoTerrainDesignations.BookRecovery",
+    "Восстановить локальную резервную копию от {0}? Она заменит текущую библиотеку и может быть синхронизирована с другими компьютерами."
+  ],
+  [
+    "AutoTerrainDesignations.BookImport",
+    "Импортировать"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitch",
+    "Перейти"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitchPrompt",
+    "Эта строка относится к вкладке «{0}». Перейти на неё и выбрать папку назначения?"
+  ],
+  [
+    "AutoTerrainDesignations.BookPending",
+    "Выберите папку для импорта."
+  ],
+  [
+    "AutoTerrainDesignations.BookItems",
+    "Объектов: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.BookDelete",
+    "Удалить «{0}» со всем содержимым из библиотеки рельефа? Уже размещённая разметка сохранится."
+  ],
+  [
+    "AutoTerrainDesignations.BookPlacementEmpty",
+    "Включите хотя бы один тип разметки в этом чертеже."
+  ],
+  [
+    "AutoTerrainDesignations.BookFootprint",
+    "Размер в клетках (X × Y)"
+  ],
+  [
+    "AutoTerrainDesignations.BookHeight",
+    "Перепад высот в уровнях"
+  ],
+  [
+    "AutoTerrainDesignations.BookRequirement",
+    "Чтобы использовать эту разметку, разблокируйте {0}."
+  ],
+  [
+    "AutoTerrainDesignations.BookDesignationsHeading",
+    "Разметка:"
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensionsHeading",
+    "Размеры:"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveTooltip",
+    "Переместить в другую папку"
+  ],
+  [
+    "AutoTerrainDesignations.BookNameRequired",
+    "Введите название."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportExpected",
+    "Сначала скопируйте строку чертежа рельефа или папки."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportVersion",
+    "Эта версия ATD не поддерживает импорт такой строки."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportFailed",
+    "Не удалось импортировать рельеф. {0}"
   ]
 ]

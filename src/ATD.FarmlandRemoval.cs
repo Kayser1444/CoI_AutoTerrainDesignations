@@ -26,6 +26,8 @@ public static partial class AutoDepthDesignation
 
     internal static void ApplyFarmlandRemovalPatches(Harmony harmony)
     {
+        PatchController("handleInitialState", nameof(BeginNativeRemoval), prefix: false);
+        PatchController("sync", nameof(PreviewFilteredRemoval), prefix: true);
         PatchController("handleUndesignation", nameof(IncludeFarmlandInNativeRemoval), prefix: true);
         PatchController("sync", nameof(PreviewFarmlandInNativeRemoval), prefix: false);
         PatchController("clearPreview", nameof(ClearNativeFarmlandRemovalPreview), prefix: false);
@@ -108,8 +110,17 @@ public static partial class AutoDepthDesignation
     private static bool IncludeFarmlandInNativeRemoval(TerrainDesignationController __instance,
         ref TerrainDesignationController.State? __result)
     {
-        if (!s_farmlandEnabled || !__instance.m_shortcutsManager.IsUp(Shortcuts.ClearDesignation))
+        if (!__instance.m_shortcutsManager.IsUp(Shortcuts.ClearDesignation))
             return true;
+        if (__instance == s_filteredController)
+        {
+            __instance.m_ongoingCommand = s_filteredRemoval!.Submit(__instance.m_inputScheduler);
+            __instance.m_uiSounds.Play(__instance.m_ongoingCommand.HasValue ? UiSound.DesignationRemove : UiSound.InvalidOp);
+            EndFilteredRemoval(__instance);
+            __result = TerrainDesignationController.State.Initial;
+            return false;
+        }
+        if (!s_farmlandEnabled) return true;
 
         Tile2i start = __instance.m_areaStart;
         Tile2i end = __instance.m_terrainCursor.HasValue
@@ -131,6 +142,7 @@ public static partial class AutoDepthDesignation
 
     private static void PreviewFarmlandInNativeRemoval(TerrainDesignationController __instance)
     {
+        if (__instance == s_filteredController) return;
         if (!s_farmlandEnabled || __instance.m_state != TerrainDesignationController.State.Undesignation)
         {
             ClearNativeFarmlandRemovalPreview(__instance);
@@ -143,17 +155,20 @@ public static partial class AutoDepthDesignation
 
     private static void ClearNativeFarmlandRemovalPreview(TerrainDesignationController __instance)
     {
+        EndFilteredRemoval(__instance);
         if (s_farmlandRemovalPreviewController != __instance)
             return;
         s_farmlandRemovalPreviewController = null;
         ClearFarmlandBrushPreview();
     }
 
-    private static void CaptureFarmlandBeforeNativeRemoval(RemoveDesignationsCmd __0, out List<Tile2i>? __state)
+    private static bool CaptureFarmlandBeforeNativeRemoval(TerrainDesignationsManager __instance,
+        RemoveDesignationsCmd __0, out List<Tile2i>? __state)
     {
         __state = null;
+        if (!RecheckRemoval(__instance, __0)) return false;
         if (!s_farmlandEnabled || s_farmlandIntent.Count == 0 || s_desigManager is not { } manager)
-            return;
+            return true;
 
         foreach (Tile2i origin in __0.Origins)
         {
@@ -163,6 +178,7 @@ public static partial class AutoDepthDesignation
                     || (s_farmlandRim.TryGetValue(origin, out int rim) && FarmlandRimMatches(origin, rim)))))
                 (__state ??= new List<Tile2i>()).Add(origin);
         }
+        return true;
     }
 
     private static void ClearFarmlandAfterNativeRemoval(List<Tile2i>? __state)
@@ -171,20 +187,26 @@ public static partial class AutoDepthDesignation
             return;
 
         foreach (Tile2i origin in __state)
-        {
-            s_farmlandClearedSupportOrigins.Add(origin);
-            s_farmlandRim.Remove(origin);
-            s_farmlandShoulders.Remove(origin);
-            RemoveFarmlandAccessRampAt(origin);
-            if (!s_farmlandIntent.TryGetValue(origin, out int height))
-                continue;
-
-            CancelFarmlandPlacementsAt(origin);
-            RemoveOwnedFarmlandWork(origin, height);
-            s_farmlandIntent.Remove(origin);
-        }
+            RetireDisplacedFarmland(origin);
 
         FinishFarmlandIntentEdits();
+    }
+
+    // Vanilla already removed the old order. The new one can have exactly
+    // the same shape as the old preparation or ramp. Only retire ownership.
+    private static bool RetireDisplacedFarmland(Tile2i origin)
+    {
+        bool displaced = s_farmlandRim.Remove(origin);
+        displaced |= s_farmlandShoulders.Remove(origin);
+        displaced |= ForgetFarmlandAccessRamp(origin);
+        displaced |= s_farmlandWork.Remove(origin);
+        if (s_farmlandIntent.Remove(origin))
+        {
+            CancelFarmlandPlacementsAt(origin);
+            displaced = true;
+        }
+        if (displaced) s_farmlandClearedSupportOrigins.Add(origin);
+        return displaced;
     }
 
     private static void AllowFarmlandSupportNear(Tile2i origin)

@@ -67,6 +67,14 @@ public static partial class AutoDepthDesignation
             }
             var session = entry.Session;
             session.Tower = tower;
+            // An empty preparation list keeps the owned ramp alive while its
+            // cut is the only work offered to this tower.
+            if (pair.Value.Origins.Count == 0)
+            {
+                int count = GetOwnedFarmingAccessRamps(session, isFilling: false).Count;
+                status.AppendLine($"Tower {tower.Id}: Accessway terrain work is pending at {count} designation(s).");
+                continue;
+            }
             session.Origins.Clear();
             foreach (var origin in pair.Value.Origins)
                 session.Origins[origin.Origin] = origin;
@@ -124,6 +132,23 @@ public static partial class AutoDepthDesignation
     private static bool FarmlandAccessRampMatches(TerrainDesignation live) =>
         s_farmlandAccessRamps.TryGetValue(live.OriginTileCoord, out var expected)
         && live.Prototype == expected.Prototype && live.Data.Equals(expected.Data);
+
+    private static bool HasFarmlandRampToExcavate(MineTower tower)
+    {
+        if (!tower.IsEnabled || !s_farmlandAccessSessions.TryGetValue(tower.Id, out var entry) || entry.IsFilling)
+            return false;
+
+        foreach (var origin in GetOwnedFarmingAccessRamps(entry.Session, isFilling: false))
+        {
+            var live = s_desigManager!.GetDesignationAt(origin);
+            if (!live.HasValue || !FarmlandAccessRampMatches(live.Value) || live.Value.IsMiningFulfilled)
+                continue;
+            foreach (var excavator in tower.AllAssignedExcavators)
+                if (live.Value.IsReadyToBeMined(excavator.Prototype))
+                    return true;
+        }
+        return false;
+    }
 
     // Sharing a tower does not mean sharing a ramp. Only a contiguous plot
     // at the same grade needs a clear floor all the way from its entrance.
@@ -183,14 +208,22 @@ public static partial class AutoDepthDesignation
 
     private static void RemoveFarmlandAccessRampAt(Tile2i origin)
     {
-        if (!s_farmlandAccessRamps.TryGetValue(origin, out var ramp))
+        if (!s_farmlandAccessRamps.ContainsKey(origin))
             return;
         var live = s_desigManager!.GetDesignationAt(origin);
         if (live.HasValue && FarmlandAccessRampMatches(live.Value))
             s_desigManager.RemoveDesignation(origin);
+        ForgetFarmlandAccessRamp(origin);
+    }
+
+    private static bool ForgetFarmlandAccessRamp(Tile2i origin)
+    {
+        if (!s_farmlandAccessRamps.TryGetValue(origin, out var ramp))
+            return false;
         s_farmlandAccessRamps.Remove(origin);
         if (s_farmlandAccessSessions.TryGetValue(ramp.Tower, out var entry))
             GetOwnedFarmingAccessRamps(entry.Session, entry.IsFilling).Remove(origin);
+        return true;
     }
 
     private static void SaveFarmlandAccessRamps(StringBuilder json)

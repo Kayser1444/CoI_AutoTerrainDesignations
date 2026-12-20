@@ -1126,5 +1126,217 @@
   [
     "AutoTerrainDesignations.CloudSyncTip",
     "개인 설정과 새 월드의 기본값을 여러 PC 간에 동기화합니다. 진단 설정과 성능 제한은 이 PC에만 저장됩니다. ATD는 AFD 및 BDT와 파일 하나를 공유합니다. Steam Cloud의 파일 수 제한에 도달하면 이전 저장 파일이 이 PC에만 남을 수 있습니다. 동기화를 다시 켜면 다음에 월드를 불러올 때 적용됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.PasteNoBuildingSettings",
+    "지형 지정에는 제외할 건물 설정이 없습니다."
+  ],
+  [
+    "AutoTerrainDesignations.PasteLocked",
+    "{0} 필요"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionCount",
+    "{0}개 선택됨"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionTerrainOnly",
+    "지형 지정만 선택합니다. 끄면 건물, 바닥, 데칼을 우선 선택합니다. 이 중 선택한 항목이 없으면 저장된 필터에 따라 지형 지정을 선택합니다."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceMining",
+    "모두 채굴 구역으로 지정"
+  ],
+  [
+    "AutoTerrainDesignations.PasteMiningForced",
+    "채굴 구역으로 고정했습니다. 클릭하면 해제됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceDumping",
+    "모두 매립 구역으로 지정"
+  ],
+  [
+    "AutoTerrainDesignations.PasteDumpingForced",
+    "매립 구역으로 고정했습니다. 클릭하면 해제됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceLeveling",
+    "모두 평준화 구역으로 지정"
+  ],
+  [
+    "AutoTerrainDesignations.PasteLevelingForced",
+    "평준화 구역으로 고정했습니다. 클릭하면 해제됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.PasteToggleSnapping",
+    "인접 지정 구역에 높이를 맞추는 기능을 켜거나 끕니다. 끄면 한 번에 드래그한 모든 사본에 시작 지점의 지형 높이와 수동 높이 조정값을 더한 높이를 적용합니다."
+  ],
+  [
+    "AutoTerrainDesignations.PasteGrid",
+    "드래그하는 동안 누르고 있으면 직사각형 격자를 채웁니다."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsLabel",
+    "오르막 화살표 표시"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsTooltip",
+    "경사진 채굴, 매립, 평준화 지정 구역에 오르막 방향을 가리키는 작은 화살표를 표시합니다. 배치 미리보기에도 표시됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.BookTerrain",
+    "지형"
+  ],
+  [
+    "AutoTerrainDesignations.BookEmpty",
+    "지도에서 구역을 선택해 지형 블루프린트를 만들거나 공유받은 문자열을 가져오세요."
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensions",
+    "{0} × {1}칸  ·  {2} × {3}타일"
+  ],
+  [
+    "AutoTerrainDesignations.BookRange",
+    "상대 높이  {0} ~ {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookCount",
+    "지정 구역 {0}개"
+  ],
+  [
+    "AutoTerrainDesignations.BookVersions",
+    "게임 {0}  ·  ATD {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookLocked",
+    "잠김"
+  ],
+  [
+    "AutoTerrainDesignations.BookFilters",
+    "배치 필터"
+  ],
+  [
+    "AutoTerrainDesignations.BookName",
+    "이름"
+  ],
+  [
+    "AutoTerrainDesignations.BookSave",
+    "저장"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewFolder",
+    "새 폴더"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewPattern",
+    "새 지형 블루프린트"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdateTooltip",
+    "새로 선택한 구역으로 선택한 지형 블루프린트를 업데이트합니다."
+  ],
+  [
+    "AutoTerrainDesignations.BookMove",
+    "이동"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveHere",
+    "여기로 이동"
+  ],
+  [
+    "AutoTerrainDesignations.BookEarlier",
+    "한 칸 앞으로 이동"
+  ],
+  [
+    "AutoTerrainDesignations.BookLater",
+    "한 칸 뒤로 이동"
+  ],
+  [
+    "AutoTerrainDesignations.BookRestore",
+    "복원"
+  ],
+  [
+    "AutoTerrainDesignations.BookReload",
+    "다시 불러오기"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdate",
+    "이 지형 블루프린트 보관함을 열려면 ATD를 업데이트하세요."
+  ],
+  [
+    "AutoTerrainDesignations.BookProtected",
+    "지형 보관함이 보호되어 있습니다. 편집하거나 가져올 수 없습니다."
+  ],
+  [
+    "AutoTerrainDesignations.BookRecovery",
+    "{0}에 저장한 로컬 백업을 복원할까요? 현재 보관함을 덮어쓰며 복원된 사본이 다른 PC와 동기화될 수 있습니다."
+  ],
+  [
+    "AutoTerrainDesignations.BookImport",
+    "가져오기"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitch",
+    "전환"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitchPrompt",
+    "이 문자열은 {0} 탭에 해당합니다. 탭을 전환하고 대상 폴더를 선택할까요?"
+  ],
+  [
+    "AutoTerrainDesignations.BookPending",
+    "가져올 항목을 저장할 폴더를 선택하세요."
+  ],
+  [
+    "AutoTerrainDesignations.BookItems",
+    "항목 {0}개"
+  ],
+  [
+    "AutoTerrainDesignations.BookDelete",
+    "지형 보관함에서 ‘{0}’ 및 모든 내용을 삭제할까요? 이미 배치한 지정 구역은 그대로 유지됩니다."
+  ],
+  [
+    "AutoTerrainDesignations.BookPlacementEmpty",
+    "이 블루프린트에서 지정 유형을 하나 이상 활성화하세요."
+  ],
+  [
+    "AutoTerrainDesignations.BookFootprint",
+    "차지하는 타일 수(X × Y)"
+  ],
+  [
+    "AutoTerrainDesignations.BookHeight",
+    "높이 차이(단계)"
+  ],
+  [
+    "AutoTerrainDesignations.BookRequirement",
+    "이 지정을 사용하려면 {0} 해제가 필요합니다."
+  ],
+  [
+    "AutoTerrainDesignations.BookDesignationsHeading",
+    "지정 구역:"
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensionsHeading",
+    "크기:"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveTooltip",
+    "다른 폴더로 이동"
+  ],
+  [
+    "AutoTerrainDesignations.BookNameRequired",
+    "이름을 입력하세요."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportExpected",
+    "먼저 지형 블루프린트나 폴더의 문자열을 복사하세요."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportVersion",
+    "이 버전의 ATD에서는 이 문자열을 가져올 수 없습니다."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportFailed",
+    "지형 가져오기에 실패했습니다. {0}"
   ]
 ]

@@ -46,6 +46,8 @@ Corner mode also exits automatically if you switch back to one of the vanilla fl
 - **Planar** corners keep two diagonal corners at the baseline, raise one of the other diagonal corners by one level, and lower the opposite corner by one level.
 - **Saddle** corners raise two opposite corners by one level and keep the other two at the baseline.
 
+With [Show uphill arrows](mining-designations.md#read-a-slope) enabled, the chevrons point diagonally uphill. On a saddle they point away from the center, one toward each raised corner.
+
 ### Planar shape
 
 The default Planar orientation has corner heights like this, relative to its baseline:

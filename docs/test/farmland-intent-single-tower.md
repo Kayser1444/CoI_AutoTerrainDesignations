@@ -89,10 +89,11 @@ return. Use `atd_farmland_intent_status` to see which phase a cell is in if
 work stalls.
 
 For a ramp check, use a plot the tower's vehicles cannot reach by their normal
-route and enable ramp generation on the tower. Check that the excavation work
-and any required access designations appear. While a ramp is pending, save and
-reload and check that ATD adopts the existing work. Clear the intent and check
-that ATD removes its matching unfinished access designations.
+route and enable ramp generation on the tower. While the excavator cuts the
+ramp, check that the connected plot reports `Waiting for ramp excavation`.
+Save and reload during this wait. Check that ATD adopts the ramp and resumes
+the plot cuts once the approach is open. Clear the intent during a second
+run and check that ATD removes only its matching unfinished access work.
 
 For a rim check, paint a plot at the surrounding ground's height and let
 excavation dig out the topsoil band. At the start of filling, check for dumping

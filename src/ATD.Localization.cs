@@ -16,6 +16,163 @@ namespace AutoTerrainDesignations
     /// </summary>
     internal static class AtdLocalization
     {
+        internal static readonly LocStr SelectionTerrainOnly = Loc.Str(
+            "AutoTerrainDesignations.SelectionTerrainOnly",
+            "Force terrain designations only. When off, buildings, surfaces and decals take priority. If none are selected, capture terrain designations using the saved filters.",
+            "Tooltip for the terrain-only toggle in Copy and Cut.");
+        internal static readonly LocStr SelectionCount = Loc.Str(
+            "AutoTerrainDesignations.SelectionCount", "{0} selected",
+            "The number of eligible terrain designation cells in Copy or Cut.");
+        internal static readonly LocStr PasteForceMining = Loc.Str(
+            "AutoTerrainDesignations.PasteForceMining", "Force Mining designations",
+            "Paste every copied terrain designation as Mining.");
+        internal static readonly LocStr PasteMiningForced = Loc.Str(
+            "AutoTerrainDesignations.PasteMiningForced", "Mining designations forced. Click to unset.",
+            "Click the active Mining button to restore the copied designation types.");
+        internal static readonly LocStr PasteForceDumping = Loc.Str(
+            "AutoTerrainDesignations.PasteForceDumping", "Force Dumping designations",
+            "Paste every copied terrain designation as Dumping.");
+        internal static readonly LocStr PasteDumpingForced = Loc.Str(
+            "AutoTerrainDesignations.PasteDumpingForced", "Dumping designations forced. Click to unset.",
+            "Click the active Dumping button to restore the copied designation types.");
+        internal static readonly LocStr PasteForceLeveling = Loc.Str(
+            "AutoTerrainDesignations.PasteForceLeveling", "Force Leveling designations",
+            "Paste every copied terrain designation as Leveling.");
+        internal static readonly LocStr PasteLevelingForced = Loc.Str(
+            "AutoTerrainDesignations.PasteLevelingForced", "Leveling designations forced. Click to unset.",
+            "Click the active Leveling button to restore the copied designation types.");
+        internal static readonly LocStr PasteToggleSnapping = Loc.Str(
+            "AutoTerrainDesignations.PasteToggleSnapping",
+            "Toggle neighbor snapping. When disabled, all copies in a drag use the starting terrain elevation plus the manual offset.",
+            "Terrain paste. The selected No Snap button turns off alignment with adjacent designations.");
+        internal static readonly LocStr BookTerrain = Loc.Str(
+            "AutoTerrainDesignations.BookTerrain", "Terrain",
+            "Terrain blueprint book. Terrain.");
+        internal static readonly LocStr BookEmpty = Loc.Str(
+            "AutoTerrainDesignations.BookEmpty", "Select an area in the world to create a terrain blueprint, or import a shared string.",
+            "Terrain blueprint book. Empty.");
+        internal static readonly LocStr BookDesignationsHeading = Loc.Str(
+            "AutoTerrainDesignations.BookDesignationsHeading", "Designations:",
+            "Terrain blueprint detail heading above the designation counts.");
+        internal static readonly LocStr BookDimensionsHeading = Loc.Str(
+            "AutoTerrainDesignations.BookDimensionsHeading", "Dimensions:",
+            "Terrain blueprint detail heading above the footprint and height.");
+        internal static readonly LocStr BookFootprint = Loc.Str(
+            "AutoTerrainDesignations.BookFootprint", "Footprint in tiles (X × Y)",
+            "Terrain blueprint book. Map bounds icon tooltip.");
+        internal static readonly LocStr BookHeight = Loc.Str(
+            "AutoTerrainDesignations.BookHeight", "Vertical span in height levels",
+            "Terrain blueprint book. Height clearance icon tooltip.");
+        internal static readonly LocStr BookRequirement = Loc.Str(
+            "AutoTerrainDesignations.BookRequirement", "Unlock {0} to use this designation.",
+            "Locked terrain designation tooltip. {0} is the building or research unlock.");
+        internal static readonly LocStr BookDimensions = Loc.Str(
+            "AutoTerrainDesignations.BookDimensions", "{0} × {1} cells  ·  {2} × {3} tiles",
+            "Terrain blueprint book. Dimensions.");
+        internal static readonly LocStr BookRange = Loc.Str(
+            "AutoTerrainDesignations.BookRange", "Relative elevation  {0} to {1}",
+            "Terrain blueprint book. Range.");
+        internal static readonly LocStr BookCount = Loc.Str(
+            "AutoTerrainDesignations.BookCount", "{0} designations",
+            "Terrain blueprint book. Count.");
+        internal static readonly LocStr BookVersions = Loc.Str(
+            "AutoTerrainDesignations.BookVersions", "Game {0}  ·  ATD {1}",
+            "Terrain blueprint book. Versions.");
+        internal static readonly LocStr BookLocked = Loc.Str(
+            "AutoTerrainDesignations.BookLocked", "Locked",
+            "Terrain blueprint book. Locked.");
+        internal static readonly LocStr BookFilters = Loc.Str(
+            "AutoTerrainDesignations.BookFilters", "Placement filters",
+            "Terrain blueprint book. Filters.");
+        internal static readonly LocStr BookName = Loc.Str(
+            "AutoTerrainDesignations.BookName", "Name",
+            "Terrain blueprint book. Name.");
+        internal static readonly LocStr BookSave = Loc.Str(
+            "AutoTerrainDesignations.BookSave", "Save",
+            "Terrain blueprint book. Save.");
+        internal static readonly LocStr BookNewFolder = Loc.Str(
+            "AutoTerrainDesignations.BookNewFolder", "New folder",
+            "Terrain blueprint book. New Folder.");
+        internal static readonly LocStr BookNewPattern = Loc.Str(
+            "AutoTerrainDesignations.BookNewPattern", "New terrain blueprint",
+            "Terrain blueprint book. New Pattern.");
+        internal static readonly LocStr BookUpdateTooltip = Loc.Str(
+            "AutoTerrainDesignations.BookUpdateTooltip", "Update the selected terrain blueprint from a new area selection.",
+            "Tooltip for replacing the pattern of a saved terrain blueprint.");
+        internal static readonly LocStr BookMove = Loc.Str(
+            "AutoTerrainDesignations.BookMove", "Move",
+            "Blueprint folder picker title.");
+        internal static readonly LocStr BookNameRequired = Loc.Str(
+            "AutoTerrainDesignations.BookNameRequired", "Enter a name.",
+            "Validation message for an empty blueprint or folder name.");
+        internal static readonly LocStr BookImportExpected = Loc.Str(
+            "AutoTerrainDesignations.BookImportExpected", "Copy a terrain blueprint or folder string first.",
+            "The clipboard does not contain a blueprint string.");
+        internal static readonly LocStr BookImportVersion = Loc.Str(
+            "AutoTerrainDesignations.BookImportVersion", "This version of ATD cannot import this string.",
+            "Unsupported terrain blueprint sharing format.");
+        internal static readonly LocStr BookImportFailed = Loc.Str(
+            "AutoTerrainDesignations.BookImportFailed", "Terrain import failed. {0}",
+            "Import error followed by the item path and validation or file error.");
+        internal static readonly LocStr BookMoveTooltip = Loc.Str(
+            "AutoTerrainDesignations.BookMoveTooltip", "Move to another folder",
+            "Blueprint book. Move the selected blueprint or folder.");
+        internal static readonly LocStr BookMoveHere = Loc.Str(
+            "AutoTerrainDesignations.BookMoveHere", "Move here",
+            "Blueprint folder picker. Confirm the destination.");
+        internal static readonly LocStr BookEarlier = Loc.Str(
+            "AutoTerrainDesignations.BookEarlier", "Move earlier",
+            "Blueprint book. Move one position earlier.");
+        internal static readonly LocStr BookLater = Loc.Str(
+            "AutoTerrainDesignations.BookLater", "Move later",
+            "Blueprint book. Move one position later.");
+        internal static readonly LocStr BookRestore = Loc.Str(
+            "AutoTerrainDesignations.BookRestore", "Restore",
+            "Terrain blueprint book. Restore.");
+        internal static readonly LocStr BookReload = Loc.Str(
+            "AutoTerrainDesignations.BookReload", "Reload",
+            "Terrain blueprint book. Reload.");
+        internal static readonly LocStr BookUpdate = Loc.Str(
+            "AutoTerrainDesignations.BookUpdate", "Update ATD to open this terrain blueprint library.",
+            "Terrain blueprint book. Update.");
+        internal static readonly LocStr BookProtected = Loc.Str(
+            "AutoTerrainDesignations.BookProtected", "The terrain library is protected. Editing and importing are unavailable.",
+            "Terrain blueprint book. Protected.");
+        internal static readonly LocStr BookRecovery = Loc.Str(
+            "AutoTerrainDesignations.BookRecovery", "Restore the local backup from {0}? This replaces the active library and may sync the restored copy to other PCs.",
+            "Terrain blueprint book. Recovery.");
+        internal static readonly LocStr BookImport = Loc.Str(
+            "AutoTerrainDesignations.BookImport", "Import",
+            "Terrain blueprint book. Import.");
+        internal static readonly LocStr BookSwitch = Loc.Str(
+            "AutoTerrainDesignations.BookSwitch", "Switch",
+            "Terrain blueprint book. Switch.");
+        internal static readonly LocStr BookSwitchPrompt = Loc.Str(
+            "AutoTerrainDesignations.BookSwitchPrompt", "This string belongs in {0}. Switch tabs and choose a destination folder?",
+            "Terrain blueprint book. Switch Prompt.");
+        internal static readonly LocStr BookPending = Loc.Str(
+            "AutoTerrainDesignations.BookPending", "Choose a folder for the import.",
+            "Terrain blueprint book. Pending.");
+        internal static readonly LocStr BookItems = Loc.Str(
+            "AutoTerrainDesignations.BookItems", "{0} items",
+            "Terrain blueprint book. Items.");
+        internal static readonly LocStr BookDelete = Loc.Str(
+            "AutoTerrainDesignations.BookDelete", "Delete “{0}” and all its contents from the terrain library? Placed designations will remain.",
+            "Terrain blueprint book. Delete.");
+        internal static readonly LocStr BookPlacementEmpty = Loc.Str(
+            "AutoTerrainDesignations.BookPlacementEmpty", "Enable at least one designation type in this blueprint.",
+            "Terrain blueprint book. Placement Empty.");
+
+        internal static readonly LocStr PasteGrid = Loc.Str(
+            "AutoTerrainDesignations.PasteGrid",
+            "Hold while dragging to fill a rectangular grid.",
+            "Terrain paste. The displayed key is the remappable Drag fill grid action.");
+        internal static readonly LocStr PasteNoBuildingSettings = Loc.Str(
+            "AutoTerrainDesignations.PasteNoBuildingSettings", "Terrain designations have no building settings to exclude.",
+            "Disabled building settings shortcut in the terrain paste toolbar.");
+        internal static readonly LocStr PasteLocked = Loc.Str(
+            "AutoTerrainDesignations.PasteLocked", "Requires {0}", "Missing unlock for a terrain paste override.");
+
         public static readonly LocStr MinePassProgress =
             Loc.Str("AutoTerrainDesignations.MinePassProgress", "Mine pass {0} · {1}", "Progress toast. {0} is the mining pass number, {1} is the current action.");
         public static readonly LocStr MineTotalElapsed =
@@ -425,6 +582,10 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.SettingsOrePanelCollapsedLabel", "Ore panel collapsed", "Settings toggle label for default ore panel collapsed state.");
         public static LocStr SettingsOrePanelCollapsedTooltip =
             Loc.Str("AutoTerrainDesignations.SettingsOrePanelCollapsedTooltip", "Whether the Ore composition panel starts collapsed by default.", "Tooltip for default ore panel collapsed state.");
+        public static LocStr SettingsSlopeChevronsLabel =
+            Loc.Str("AutoTerrainDesignations.SettingsSlopeChevronsLabel", "Show uphill arrows", "Player setting for sloped terrain designations.");
+        public static LocStr SettingsSlopeChevronsTooltip =
+            Loc.Str("AutoTerrainDesignations.SettingsSlopeChevronsTooltip", "Show small chevrons pointing uphill on sloped mining, dumping and leveling designations, including placement previews.", "The arrows point toward the higher planned edge.");
         public static LocStr SettingsExcavatorNotificationsLabel =
             Loc.Str("AutoTerrainDesignations.SettingsExcavatorNotificationsLabel", "Excavator completion notifications", "Settings toggle label for excavator completion notifications.");
         public static LocStr SettingsExcavatorNotificationsTooltip =

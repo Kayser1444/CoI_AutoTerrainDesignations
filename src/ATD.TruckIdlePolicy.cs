@@ -50,7 +50,12 @@ internal static class TruckIdlePolicyPatches
 
             var mineProvider = typeof(MineTowerTruckJobProvider);
             MethodInfo? getJob = AccessTools.Method(mineProvider, nameof(MineTowerTruckJobProvider.TryGetJobFor));
-            MethodInfo? deliverCargo = AccessTools.Method(mineProvider, "tryGetExcavatorDeliveryJob", new[] { typeof(Truck) });
+            // 0.8.9 reports when a truck must keep its cargo for an assigned tower.
+            const string deliveryMethod = "tryGetExcavatorDeliveryJob";
+            MethodInfo? deliveryWithWait = AccessTools.DeclaredMethod(mineProvider, deliveryMethod,
+                new[] { typeof(Truck), typeof(bool).MakeByRefType() });
+            MethodInfo? deliverCargo = deliveryWithWait
+                ?? AccessTools.DeclaredMethod(mineProvider, deliveryMethod, new[] { typeof(Truck) });
             MethodInfo? findDump = AccessTools.Method(typeof(TerrainDumpingManager),
                 nameof(TerrainDumpingManager.TryFindClosestReadyToDump), new[]
                 {
@@ -64,8 +69,10 @@ internal static class TruckIdlePolicyPatches
                 return;
             }
             harmony.Patch(deliverCargo,
-                prefix: new HarmonyMethod(typeof(TruckIdlePolicyPatches), nameof(IdleDumpingCargoPrefix)),
-                postfix: new HarmonyMethod(typeof(TruckIdlePolicyPatches), nameof(IdleDumpingCargoPostfix)));
+                prefix: new HarmonyMethod(typeof(TruckIdlePolicyPatches),
+                    deliveryWithWait != null ? nameof(IdleDumpingCargoWithWaitPrefix) : nameof(IdleDumpingCargoPrefix)),
+                postfix: new HarmonyMethod(typeof(TruckIdlePolicyPatches),
+                    deliveryWithWait != null ? nameof(IdleDumpingCargoWithWaitPostfix) : nameof(IdleDumpingCargoPostfix)));
             harmony.Patch(findDump, prefix: new HarmonyMethod(typeof(TruckIdlePolicyPatches), nameof(IdleDumpingContinuationPrefix)));
             harmony.Patch(getJob, postfix: new HarmonyMethod(typeof(TruckIdlePolicyPatches), nameof(TryGetMineTowerJobPostfix)));
         }
@@ -108,6 +115,20 @@ internal static class TruckIdlePolicyPatches
     {
         if (!__result)
             __result = AutoDepthDesignation.TryRouteSurplusDumpingCargo(__instance, truck);
+    }
+
+    private static bool IdleDumpingCargoWithWaitPrefix(Truck truck, out bool waitsForAssignedTowers, ref bool __result)
+    {
+        // A successful ATD continuation skips the original method, including its out assignment.
+        waitsForAssignedTowers = false;
+        return IdleDumpingCargoPrefix(truck, ref __result);
+    }
+
+    private static void IdleDumpingCargoWithWaitPostfix(MineTowerTruckJobProvider __instance, Truck truck,
+        bool waitsForAssignedTowers, ref bool __result)
+    {
+        if (!waitsForAssignedTowers)
+            IdleDumpingCargoPostfix(__instance, truck, ref __result);
     }
 
     private static bool IdleDumpingContinuationPrefix(TerrainDumpingManager __instance, Tile2i position,

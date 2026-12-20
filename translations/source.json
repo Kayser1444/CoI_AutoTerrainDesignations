@@ -1,8 +1,8 @@
 {
 "metadata":{
-	"generator":"Captain of Industry v0.8.8d b633",
-	"export_time_utc":"2026-12-17 21:51:00Z",
-	"count":290
+	"generator":"Captain of Industry v0.8.9 b638",
+	"export_time_utc":"2026-12-20 18:34:24Z",
+	"count":343
 },
 "strings":{
 	"ATD_DebrisCleanupNoneFound__name":{
@@ -100,6 +100,162 @@
 	"AutoTerrainDesignations.AccesswayModeT3Tip":{
 		"translation":["Generate two-lane routed accessways using T3/Mega excavator pathability."],
 		"description":"Tooltip for the T3 accessway mode."
+	},
+	"AutoTerrainDesignations.BookCount":{
+		"translation":["{0} designations"],
+		"description":"Terrain blueprint book. Count."
+	},
+	"AutoTerrainDesignations.BookDelete":{
+		"translation":["Delete “{0}” and all its contents from the terrain library? Placed designations will remain."],
+		"description":"Terrain blueprint book. Delete."
+	},
+	"AutoTerrainDesignations.BookDesignationsHeading":{
+		"translation":["Designations:"],
+		"description":"Terrain blueprint detail heading above the designation counts."
+	},
+	"AutoTerrainDesignations.BookDimensions":{
+		"translation":["{0} × {1} cells  ·  {2} × {3} tiles"],
+		"description":"Terrain blueprint book. Dimensions."
+	},
+	"AutoTerrainDesignations.BookDimensionsHeading":{
+		"translation":["Dimensions:"],
+		"description":"Terrain blueprint detail heading above the footprint and height."
+	},
+	"AutoTerrainDesignations.BookEarlier":{
+		"translation":["Move earlier"],
+		"description":"Blueprint book. Move one position earlier."
+	},
+	"AutoTerrainDesignations.BookEmpty":{
+		"translation":["Select an area in the world to create a terrain blueprint, or import a shared string."],
+		"description":"Terrain blueprint book. Empty."
+	},
+	"AutoTerrainDesignations.BookFilters":{
+		"translation":["Placement filters"],
+		"description":"Terrain blueprint book. Filters."
+	},
+	"AutoTerrainDesignations.BookFootprint":{
+		"translation":["Footprint in tiles (X × Y)"],
+		"description":"Terrain blueprint book. Map bounds icon tooltip."
+	},
+	"AutoTerrainDesignations.BookHeight":{
+		"translation":["Vertical span in height levels"],
+		"description":"Terrain blueprint book. Height clearance icon tooltip."
+	},
+	"AutoTerrainDesignations.BookImport":{
+		"translation":["Import"],
+		"description":"Terrain blueprint book. Import."
+	},
+	"AutoTerrainDesignations.BookImportExpected":{
+		"translation":["Copy a terrain blueprint or folder string first."],
+		"description":"The clipboard does not contain a blueprint string."
+	},
+	"AutoTerrainDesignations.BookImportFailed":{
+		"translation":["Terrain import failed. {0}"],
+		"description":"Import error followed by the item path and validation or file error."
+	},
+	"AutoTerrainDesignations.BookImportVersion":{
+		"translation":["This version of ATD cannot import this string."],
+		"description":"Unsupported terrain blueprint sharing format."
+	},
+	"AutoTerrainDesignations.BookItems":{
+		"translation":["{0} items"],
+		"description":"Terrain blueprint book. Items."
+	},
+	"AutoTerrainDesignations.BookLater":{
+		"translation":["Move later"],
+		"description":"Blueprint book. Move one position later."
+	},
+	"AutoTerrainDesignations.BookLocked":{
+		"translation":["Locked"],
+		"description":"Terrain blueprint book. Locked."
+	},
+	"AutoTerrainDesignations.BookMove":{
+		"translation":["Move"],
+		"description":"Blueprint folder picker title."
+	},
+	"AutoTerrainDesignations.BookMoveHere":{
+		"translation":["Move here"],
+		"description":"Blueprint folder picker. Confirm the destination."
+	},
+	"AutoTerrainDesignations.BookMoveTooltip":{
+		"translation":["Move to another folder"],
+		"description":"Blueprint book. Move the selected blueprint or folder."
+	},
+	"AutoTerrainDesignations.BookName":{
+		"translation":["Name"],
+		"description":"Terrain blueprint book. Name."
+	},
+	"AutoTerrainDesignations.BookNameRequired":{
+		"translation":["Enter a name."],
+		"description":"Validation message for an empty blueprint or folder name."
+	},
+	"AutoTerrainDesignations.BookNewFolder":{
+		"translation":["New folder"],
+		"description":"Terrain blueprint book. New Folder."
+	},
+	"AutoTerrainDesignations.BookNewPattern":{
+		"translation":["New terrain blueprint"],
+		"description":"Terrain blueprint book. New Pattern."
+	},
+	"AutoTerrainDesignations.BookPending":{
+		"translation":["Choose a folder for the import."],
+		"description":"Terrain blueprint book. Pending."
+	},
+	"AutoTerrainDesignations.BookPlacementEmpty":{
+		"translation":["Enable at least one designation type in this blueprint."],
+		"description":"Terrain blueprint book. Placement Empty."
+	},
+	"AutoTerrainDesignations.BookProtected":{
+		"translation":["The terrain library is protected. Editing and importing are unavailable."],
+		"description":"Terrain blueprint book. Protected."
+	},
+	"AutoTerrainDesignations.BookRange":{
+		"translation":["Relative elevation  {0} to {1}"],
+		"description":"Terrain blueprint book. Range."
+	},
+	"AutoTerrainDesignations.BookRecovery":{
+		"translation":["Restore the local backup from {0}? This replaces the active library and may sync the restored copy to other PCs."],
+		"description":"Terrain blueprint book. Recovery."
+	},
+	"AutoTerrainDesignations.BookReload":{
+		"translation":["Reload"],
+		"description":"Terrain blueprint book. Reload."
+	},
+	"AutoTerrainDesignations.BookRequirement":{
+		"translation":["Unlock {0} to use this designation."],
+		"description":"Locked terrain designation tooltip. {0} is the building or research unlock."
+	},
+	"AutoTerrainDesignations.BookRestore":{
+		"translation":["Restore"],
+		"description":"Terrain blueprint book. Restore."
+	},
+	"AutoTerrainDesignations.BookSave":{
+		"translation":["Save"],
+		"description":"Terrain blueprint book. Save."
+	},
+	"AutoTerrainDesignations.BookSwitch":{
+		"translation":["Switch"],
+		"description":"Terrain blueprint book. Switch."
+	},
+	"AutoTerrainDesignations.BookSwitchPrompt":{
+		"translation":["This string belongs in {0}. Switch tabs and choose a destination folder?"],
+		"description":"Terrain blueprint book. Switch Prompt."
+	},
+	"AutoTerrainDesignations.BookTerrain":{
+		"translation":["Terrain"],
+		"description":"Terrain blueprint book. Terrain."
+	},
+	"AutoTerrainDesignations.BookUpdate":{
+		"translation":["Update ATD to open this terrain blueprint library."],
+		"description":"Terrain blueprint book. Update."
+	},
+	"AutoTerrainDesignations.BookUpdateTooltip":{
+		"translation":["Update the selected terrain blueprint from a new area selection."],
+		"description":"Tooltip for replacing the pattern of a saved terrain blueprint."
+	},
+	"AutoTerrainDesignations.BookVersions":{
+		"translation":["Game {0}  ·  ATD {1}"],
+		"description":"Terrain blueprint book. Versions."
 	},
 	"AutoTerrainDesignations.CloudSync":{
 		"translation":["Sync via Steam Cloud"],
@@ -601,6 +757,46 @@
 		"translation":["Total estimated excavation rate: {0}"],
 		"description":"Ore composition forecast."
 	},
+	"AutoTerrainDesignations.PasteDumpingForced":{
+		"translation":["Dumping designations forced. Click to unset."],
+		"description":"Click the active Dumping button to restore the copied designation types."
+	},
+	"AutoTerrainDesignations.PasteForceDumping":{
+		"translation":["Force Dumping designations"],
+		"description":"Paste every copied terrain designation as Dumping."
+	},
+	"AutoTerrainDesignations.PasteForceLeveling":{
+		"translation":["Force Leveling designations"],
+		"description":"Paste every copied terrain designation as Leveling."
+	},
+	"AutoTerrainDesignations.PasteForceMining":{
+		"translation":["Force Mining designations"],
+		"description":"Paste every copied terrain designation as Mining."
+	},
+	"AutoTerrainDesignations.PasteGrid":{
+		"translation":["Hold while dragging to fill a rectangular grid."],
+		"description":"Terrain paste. The displayed key is the remappable Drag fill grid action."
+	},
+	"AutoTerrainDesignations.PasteLevelingForced":{
+		"translation":["Leveling designations forced. Click to unset."],
+		"description":"Click the active Leveling button to restore the copied designation types."
+	},
+	"AutoTerrainDesignations.PasteLocked":{
+		"translation":["Requires {0}"],
+		"description":"Missing unlock for a terrain paste override."
+	},
+	"AutoTerrainDesignations.PasteMiningForced":{
+		"translation":["Mining designations forced. Click to unset."],
+		"description":"Click the active Mining button to restore the copied designation types."
+	},
+	"AutoTerrainDesignations.PasteNoBuildingSettings":{
+		"translation":["Terrain designations have no building settings to exclude."],
+		"description":"Disabled building settings shortcut in the terrain paste toolbar."
+	},
+	"AutoTerrainDesignations.PasteToggleSnapping":{
+		"translation":["Toggle neighbor snapping. When disabled, all copies in a drag use the starting terrain elevation plus the manual offset."],
+		"description":"Terrain paste. The selected No Snap button turns off alignment with adjacent designations."
+	},
 	"AutoTerrainDesignations.PendingFarmlandColor":{
 		"translation":["Pending farmland"],
 		"description":"Color for farmland intent that still needs work."
@@ -612,6 +808,14 @@
 	"AutoTerrainDesignations.ReadyFarmlandColor":{
 		"translation":["Ready farmland"],
 		"description":"Color for farmland intent that is ready to build on."
+	},
+	"AutoTerrainDesignations.SelectionCount":{
+		"translation":["{0} selected"],
+		"description":"The number of eligible terrain designation cells in Copy or Cut."
+	},
+	"AutoTerrainDesignations.SelectionTerrainOnly":{
+		"translation":["Force terrain designations only. When off, buildings, surfaces and decals take priority. If none are selected, capture terrain designations using the saved filters."],
+		"description":"Tooltip for the terrain-only toggle in Copy and Cut."
 	},
 	"AutoTerrainDesignations.SettingsAccessLandscapingCostScaleLabel":{
 		"translation":["Landscaping cost vs. distance"],
@@ -1068,6 +1272,14 @@
 	"AutoTerrainDesignations.SettingsSideRayWorkWeightTooltip":{
 		"translation":["Weight applied to lateral and turn-corner landscaping rays."],
 		"description":"Pathfinder cost setting tooltip for lateral and turn-corner landscaping rays."
+	},
+	"AutoTerrainDesignations.SettingsSlopeChevronsLabel":{
+		"translation":["Show uphill arrows"],
+		"description":"Player setting for sloped terrain designations."
+	},
+	"AutoTerrainDesignations.SettingsSlopeChevronsTooltip":{
+		"translation":["Show small chevrons pointing uphill on sloped mining, dumping and leveling designations, including placement previews."],
+		"description":"The arrows point toward the higher planned edge."
 	},
 	"AutoTerrainDesignations.SettingsSuppressLegacyRampsLabel":{
 		"translation":["Suppress legacy ramps"],

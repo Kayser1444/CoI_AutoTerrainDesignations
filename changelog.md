@@ -1,7 +1,19 @@
-v0.14.2 [unreleased]
+v0.15.0 [unreleased]
 
+- Release checks on Captain of Industry 0.8.9 build 638 with AutoHelpers `3d9aef9`. All 20 offline terrain cases, 14 embedded fixture groups, 8 live scenarios and 12 Release DLL groups passed. Vehicle-order reload passed with both mods, ATD alone, AFD alone and neither. All 335 keys match across ten languages. Swedish and French reported no ATD translation errors.
+- Copy and cut mining, dumping, leveling and farmland designations. A mixed selection favors buildings unless terrain capture is forced. Recall terrain and building entries from one clipboard history.
+- Paste terrain patterns with rotation, reflection, height adjustment, neighbor snapping, type overrides and repeated placement in lines or grids. Transparent gaps preserve existing work.
+- Save terrain patterns across worlds in the Terrain tab of the blueprint book. Preview, update, organize and share blueprints and nested folders. The terrain library keeps five rotating local backups.
+- Enable clipboard and Terrain tab controls in Release. The Terrain tab uses the AutoHelpers blueprint controls without requiring BDT. Add the book workflow to the New Haven live checks and include BlueprintUI, Console and Compatibility in the release fingerprint.
+- Add French, translate the new controls in every shipped language and localize empty-name and import errors. Keep the four generated shortcut strings in each language.
+- Show uphill chevrons on sloped mining, dumping and leveling designations and placement previews. Turn them off under Player → Show uphill arrows. [CoI suggestion #10173](https://coigame.com/Topic/10173/Bring-back-arrows-in-mining-and-dumping-designation-slopes)
 - Bind each mine tower order to its vanilla build command. Preserve pending orders by scheduler position on reload and ignore older pending tickets that cannot identify a command. Keep previously queued assignments.
 - Clear the mine tower tooltip from the vehicle depot slot and its cancel button when the order finishes or is cancelled. Preserve any newer tooltip from AFD. [CoI report #21685](https://coigame.com/Topic/21685/Incorrect-information)
+- Filter right-drag removal by completed work (Shift), current designation type (Ctrl), or both. Show small filter icons on a transparent background beside the vanilla broom cursor and highlight only matching cells. Keep Ctrl + left-click unfiltered, including in corner mode. Completed cleanup protects forestry and queued farm placements.
+- Keep access to deep farmland open while digging. Let the tower cut its ramp first, clear ridges of farmable soil at the entrance and keep prepared cuts active until excavation finishes. Check that the deep plot waits for the ramp in the gameplay regression suite.
+- Issue #42. Reuse terrain layer storage and a single fence tile index during automatic refresh. Log managed memory, heap size, collection count and mode with terrain revisions. AutoHelpers includes a temporary recovery mechanism for stalled automatic garbage collection on Proton and Steam Deck. Windows tests reduced temporary allocations and preserved the projected hazards. The delayed growth on Proton still needs a retest.
+- Restore Help Dumping on 0.8.9 by supporting the new mine-truck delivery signature alongside 0.8.8d. Keep cargo on the truck when the game directs it to wait for an assigned tower.
+- Require a Help Dumping job on the saved four-cell test plot. A tower can register material demand even when the idle truck hooks are missing.
 
 v0.14.1 [released]
 

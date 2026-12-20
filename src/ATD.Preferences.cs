@@ -91,6 +91,7 @@ public static partial class AutoDepthDesignation
             v => v >= 1 && v <= 10);
         Add(player, "terrainDesignationsPanelCollapsed", () => Mod.TerrainDesignationsPanelCollapsed, Mod.SetTerrainDesignationsPanelCollapsed);
         Add(player, "includeLandslides", () => Mod.IncludeLandslides, v => Mod.IncludeLandslides = v);
+        Add(player, "showSlopeChevrons", () => SlopeChevrons.Enabled, v => SlopeChevrons.Enabled = v);
         Add(player, "oreCompositionPanelCollapsed", () => Mod.OreCompositionPanelCollapsed, Mod.SetOreCompositionPanelCollapsed);
         Add(player, "excavatorCompletionNotifications", () => Mod.ExcavatorCompletionNotificationsEnabled, Mod.SetExcavatorCompletionNotificationsEnabled);
         Add(player, "rampNotificationsEnabled", () => Mod.RampNotificationsEnabled, Mod.SetRampNotificationsEnabled);

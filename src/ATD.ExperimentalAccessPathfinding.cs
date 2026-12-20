@@ -6250,9 +6250,17 @@ namespace AutoTerrainDesignations
             // A tile can be crossed at different heights by several rays.
             // Cache the layers, since one slope per tile loses that distinction.
             var rayColumns = new Dictionary<Tile2i, AccessTerrainColumn>();
-            var miningCut = new MiningCutProjection(ColumnAtCut, fallbackMiningSlope, integrateLayers: worldHazards);
+            var markerColumns = worldHazards && terrainColumns.Count == 0 ? projectionPass?.Columns : null;
+            markerColumns?.Clear();
+            var miningCut = markerColumns == null
+                ? new MiningCutProjection(ColumnAtCut, fallbackMiningSlope, integrateLayers: worldHazards)
+                : new MiningCutProjection(fallbackMiningSlope, MarkerLayers);
             float? highestRelevantTerrain = null;
             DisturbanceCutBounds? cutBounds = null;
+
+            ArraySegment<AccessTerrainLayer> MarkerLayers(Tile2i tile, float height)
+                => height > GetRayTerrainHeight(tile) + 0.0001f
+                    ? default : markerColumns!.Get(terrMgr, tile, timing);
 
             AccessTerrainColumn? ColumnAtCut(Tile2i tile, float height)
             {

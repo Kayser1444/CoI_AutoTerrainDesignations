@@ -96,6 +96,162 @@
 		"Generate two-lane routed accessways using T3/Mega excavator pathability."
 	],
 	[
+		"AutoTerrainDesignations.BookCount",
+		"{0} designations"
+	],
+	[
+		"AutoTerrainDesignations.BookDelete",
+		"Delete “{0}” and all its contents from the terrain library? Placed designations will remain."
+	],
+	[
+		"AutoTerrainDesignations.BookDesignationsHeading",
+		"Designations:"
+	],
+	[
+		"AutoTerrainDesignations.BookDimensions",
+		"{0} × {1} cells  ·  {2} × {3} tiles"
+	],
+	[
+		"AutoTerrainDesignations.BookDimensionsHeading",
+		"Dimensions:"
+	],
+	[
+		"AutoTerrainDesignations.BookEarlier",
+		"Move earlier"
+	],
+	[
+		"AutoTerrainDesignations.BookEmpty",
+		"Select an area in the world to create a terrain blueprint, or import a shared string."
+	],
+	[
+		"AutoTerrainDesignations.BookFilters",
+		"Placement filters"
+	],
+	[
+		"AutoTerrainDesignations.BookFootprint",
+		"Footprint in tiles (X × Y)"
+	],
+	[
+		"AutoTerrainDesignations.BookHeight",
+		"Vertical span in height levels"
+	],
+	[
+		"AutoTerrainDesignations.BookImport",
+		"Import"
+	],
+	[
+		"AutoTerrainDesignations.BookImportExpected",
+		"Copy a terrain blueprint or folder string first."
+	],
+	[
+		"AutoTerrainDesignations.BookImportFailed",
+		"Terrain import failed. {0}"
+	],
+	[
+		"AutoTerrainDesignations.BookImportVersion",
+		"This version of ATD cannot import this string."
+	],
+	[
+		"AutoTerrainDesignations.BookItems",
+		"{0} items"
+	],
+	[
+		"AutoTerrainDesignations.BookLater",
+		"Move later"
+	],
+	[
+		"AutoTerrainDesignations.BookLocked",
+		"Locked"
+	],
+	[
+		"AutoTerrainDesignations.BookMove",
+		"Move"
+	],
+	[
+		"AutoTerrainDesignations.BookMoveHere",
+		"Move here"
+	],
+	[
+		"AutoTerrainDesignations.BookMoveTooltip",
+		"Move to another folder"
+	],
+	[
+		"AutoTerrainDesignations.BookName",
+		"Name"
+	],
+	[
+		"AutoTerrainDesignations.BookNameRequired",
+		"Enter a name."
+	],
+	[
+		"AutoTerrainDesignations.BookNewFolder",
+		"New folder"
+	],
+	[
+		"AutoTerrainDesignations.BookNewPattern",
+		"New terrain blueprint"
+	],
+	[
+		"AutoTerrainDesignations.BookPending",
+		"Choose a folder for the import."
+	],
+	[
+		"AutoTerrainDesignations.BookPlacementEmpty",
+		"Enable at least one designation type in this blueprint."
+	],
+	[
+		"AutoTerrainDesignations.BookProtected",
+		"The terrain library is protected. Editing and importing are unavailable."
+	],
+	[
+		"AutoTerrainDesignations.BookRange",
+		"Relative elevation  {0} to {1}"
+	],
+	[
+		"AutoTerrainDesignations.BookRecovery",
+		"Restore the local backup from {0}? This replaces the active library and may sync the restored copy to other PCs."
+	],
+	[
+		"AutoTerrainDesignations.BookReload",
+		"Reload"
+	],
+	[
+		"AutoTerrainDesignations.BookRequirement",
+		"Unlock {0} to use this designation."
+	],
+	[
+		"AutoTerrainDesignations.BookRestore",
+		"Restore"
+	],
+	[
+		"AutoTerrainDesignations.BookSave",
+		"Save"
+	],
+	[
+		"AutoTerrainDesignations.BookSwitch",
+		"Switch"
+	],
+	[
+		"AutoTerrainDesignations.BookSwitchPrompt",
+		"This string belongs in {0}. Switch tabs and choose a destination folder?"
+	],
+	[
+		"AutoTerrainDesignations.BookTerrain",
+		"Terrain"
+	],
+	[
+		"AutoTerrainDesignations.BookUpdate",
+		"Update ATD to open this terrain blueprint library."
+	],
+	[
+		"AutoTerrainDesignations.BookUpdateTooltip",
+		"Update the selected terrain blueprint from a new area selection."
+	],
+	[
+		"AutoTerrainDesignations.BookVersions",
+		"Game {0}  ·  ATD {1}"
+	],
+	[
 		"AutoTerrainDesignations.CloudSync",
 		"Sync via Steam Cloud"
 	],
@@ -596,6 +752,46 @@
 		"Total estimated excavation rate: {0}"
 	],
 	[
+		"AutoTerrainDesignations.PasteDumpingForced",
+		"Dumping designations forced. Click to unset."
+	],
+	[
+		"AutoTerrainDesignations.PasteForceDumping",
+		"Force Dumping designations"
+	],
+	[
+		"AutoTerrainDesignations.PasteForceLeveling",
+		"Force Leveling designations"
+	],
+	[
+		"AutoTerrainDesignations.PasteForceMining",
+		"Force Mining designations"
+	],
+	[
+		"AutoTerrainDesignations.PasteGrid",
+		"Hold while dragging to fill a rectangular grid."
+	],
+	[
+		"AutoTerrainDesignations.PasteLevelingForced",
+		"Leveling designations forced. Click to unset."
+	],
+	[
+		"AutoTerrainDesignations.PasteLocked",
+		"Requires {0}"
+	],
+	[
+		"AutoTerrainDesignations.PasteMiningForced",
+		"Mining designations forced. Click to unset."
+	],
+	[
+		"AutoTerrainDesignations.PasteNoBuildingSettings",
+		"Terrain designations have no building settings to exclude."
+	],
+	[
+		"AutoTerrainDesignations.PasteToggleSnapping",
+		"Toggle neighbor snapping. When disabled, all copies in a drag use the starting terrain elevation plus the manual offset."
+	],
+	[
 		"AutoTerrainDesignations.PendingFarmlandColor",
 		"Pending farmland"
 	],
@@ -606,6 +802,14 @@
 	[
 		"AutoTerrainDesignations.ReadyFarmlandColor",
 		"Ready farmland"
+	],
+	[
+		"AutoTerrainDesignations.SelectionCount",
+		"{0} selected"
+	],
+	[
+		"AutoTerrainDesignations.SelectionTerrainOnly",
+		"Force terrain designations only. When off, buildings, surfaces and decals take priority. If none are selected, capture terrain designations using the saved filters."
 	],
 	[
 		"AutoTerrainDesignations.SettingsAccessLandscapingCostScaleLabel",
@@ -1062,6 +1266,14 @@
 	[
 		"AutoTerrainDesignations.SettingsSideRayWorkWeightTooltip",
 		"Weight applied to lateral and turn-corner landscaping rays."
+	],
+	[
+		"AutoTerrainDesignations.SettingsSlopeChevronsLabel",
+		"Show uphill arrows"
+	],
+	[
+		"AutoTerrainDesignations.SettingsSlopeChevronsTooltip",
+		"Show small chevrons pointing uphill on sloped mining, dumping and leveling designations, including placement previews."
 	],
 	[
 		"AutoTerrainDesignations.SettingsSuppressLegacyRampsLabel",

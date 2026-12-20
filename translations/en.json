@@ -1126,5 +1126,217 @@
   [
     "AutoTerrainDesignations.CloudSyncTip",
     "Sync personal settings and new world defaults across PCs. Diagnostics and performance limits stay local. ATD shares one file with AFD and BDT. At the Cloud file limit, an older save may become local only. Turning sync back on takes effect at the next world load."
+  ],
+  [
+    "AutoTerrainDesignations.PasteNoBuildingSettings",
+    "Terrain designations have no building settings to exclude."
+  ],
+  [
+    "AutoTerrainDesignations.PasteLocked",
+    "Requires {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionCount",
+    "{0} selected"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionTerrainOnly",
+    "Force terrain designations only. When off, buildings, surfaces and decals take priority. If none are selected, capture terrain designations using the saved filters."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceMining",
+    "Force Mining designations"
+  ],
+  [
+    "AutoTerrainDesignations.PasteMiningForced",
+    "Mining designations forced. Click to unset."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceDumping",
+    "Force Dumping designations"
+  ],
+  [
+    "AutoTerrainDesignations.PasteDumpingForced",
+    "Dumping designations forced. Click to unset."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceLeveling",
+    "Force Leveling designations"
+  ],
+  [
+    "AutoTerrainDesignations.PasteLevelingForced",
+    "Leveling designations forced. Click to unset."
+  ],
+  [
+    "AutoTerrainDesignations.PasteToggleSnapping",
+    "Toggle neighbor snapping. When disabled, all copies in a drag use the starting terrain elevation plus the manual offset."
+  ],
+  [
+    "AutoTerrainDesignations.PasteGrid",
+    "Hold while dragging to fill a rectangular grid."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsLabel",
+    "Show uphill arrows"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsTooltip",
+    "Show small chevrons pointing uphill on sloped mining, dumping and leveling designations, including placement previews."
+  ],
+  [
+    "AutoTerrainDesignations.BookTerrain",
+    "Terrain"
+  ],
+  [
+    "AutoTerrainDesignations.BookEmpty",
+    "Select an area in the world to create a terrain blueprint, or import a shared string."
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensions",
+    "{0} × {1} cells  ·  {2} × {3} tiles"
+  ],
+  [
+    "AutoTerrainDesignations.BookRange",
+    "Relative elevation  {0} to {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookCount",
+    "{0} designations"
+  ],
+  [
+    "AutoTerrainDesignations.BookVersions",
+    "Game {0}  ·  ATD {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookLocked",
+    "Locked"
+  ],
+  [
+    "AutoTerrainDesignations.BookFilters",
+    "Placement filters"
+  ],
+  [
+    "AutoTerrainDesignations.BookName",
+    "Name"
+  ],
+  [
+    "AutoTerrainDesignations.BookSave",
+    "Save"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewFolder",
+    "New folder"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewPattern",
+    "New terrain blueprint"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdateTooltip",
+    "Update the selected terrain blueprint from a new area selection."
+  ],
+  [
+    "AutoTerrainDesignations.BookMove",
+    "Move"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveHere",
+    "Move here"
+  ],
+  [
+    "AutoTerrainDesignations.BookEarlier",
+    "Move earlier"
+  ],
+  [
+    "AutoTerrainDesignations.BookLater",
+    "Move later"
+  ],
+  [
+    "AutoTerrainDesignations.BookRestore",
+    "Restore"
+  ],
+  [
+    "AutoTerrainDesignations.BookReload",
+    "Reload"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdate",
+    "Update ATD to open this terrain blueprint library."
+  ],
+  [
+    "AutoTerrainDesignations.BookProtected",
+    "The terrain library is protected. Editing and importing are unavailable."
+  ],
+  [
+    "AutoTerrainDesignations.BookRecovery",
+    "Restore the local backup from {0}? This replaces the active library and may sync the restored copy to other PCs."
+  ],
+  [
+    "AutoTerrainDesignations.BookImport",
+    "Import"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitch",
+    "Switch"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitchPrompt",
+    "This string belongs in {0}. Switch tabs and choose a destination folder?"
+  ],
+  [
+    "AutoTerrainDesignations.BookPending",
+    "Choose a folder for the import."
+  ],
+  [
+    "AutoTerrainDesignations.BookItems",
+    "{0} items"
+  ],
+  [
+    "AutoTerrainDesignations.BookDelete",
+    "Delete “{0}” and all its contents from the terrain library? Placed designations will remain."
+  ],
+  [
+    "AutoTerrainDesignations.BookPlacementEmpty",
+    "Enable at least one designation type in this blueprint."
+  ],
+  [
+    "AutoTerrainDesignations.BookFootprint",
+    "Footprint in tiles (X × Y)"
+  ],
+  [
+    "AutoTerrainDesignations.BookHeight",
+    "Vertical span in height levels"
+  ],
+  [
+    "AutoTerrainDesignations.BookRequirement",
+    "Unlock {0} to use this designation."
+  ],
+  [
+    "AutoTerrainDesignations.BookDesignationsHeading",
+    "Designations:"
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensionsHeading",
+    "Dimensions:"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveTooltip",
+    "Move to another folder"
+  ],
+  [
+    "AutoTerrainDesignations.BookNameRequired",
+    "Enter a name."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportExpected",
+    "Copy a terrain blueprint or folder string first."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportVersion",
+    "This version of ATD cannot import this string."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportFailed",
+    "Terrain import failed. {0}"
   ]
 ]

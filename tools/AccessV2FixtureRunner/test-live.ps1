@@ -176,8 +176,13 @@ if ($Fixture -in 'farm','plot') {
                 $pending.text -notmatch 'Accessway terrain work is pending at [1-9]') {
                 throw 'Expected new access work on the deep plot.'
             }
-            Write-Host 'Fresh farm access plan placed, terrain work pending.'
+            if ($pending.text -notmatch 'Waiting for ramp excavation' -or
+                $pending.text -notmatch 'Tower 2001: enabled=True, intent=16, work=\[\], shared=\[\], soilOnly=False') {
+                throw 'Expected the ramp cut to proceed before releasing the deep plot to the excavator.'
+            }
+            Write-Host 'Fresh farm access plan placed, plot waiting for ramp excavation.'
             $observations.access = 'AccessProvided'
+            $observations.rampFirst = $true
             if ($FinishRamp) {
                 $covered = 16
                 Advance-Game 45000 20
@@ -205,6 +210,12 @@ if ($Fixture -in 'farm','plot') {
                 }
             }
             throw "Expected rim work, $covered ready and $outside uncovered. Found $($final.ready) ready and $($final.outside) uncovered. See $log"
+        }
+        if ($small -and !$Ramp) {
+            # Priority registration can pass even when the mine-truck job hook is missing.
+            $trips = [regex]::Matches($events, '\[ATD Dumping\] Idle truck \d+ helping tower 2001:').Count
+            if (!$trips) { throw "No Help Dumping job was assigned to a truck at tower 2001. See $log" }
+            $observations.helpDumpingJobs = $trips
         }
         if ($FinishRamp) {
             # Re-read each requested origin from the terrain, independently
@@ -270,6 +281,11 @@ if ($Fixture -in 'farm','plot') {
     if ($Fixture -eq 'ys') { $null = Invoke-Probe sorter 'ys-routes' }
     if ($Fixture -eq 'nh') {
         $null = Invoke-RegressionCommand 'atd_settings_reset_test' 'settings-reset'
+        # The book uses a temporary library and requires an empty clipboard.
+        foreach ($command in 'book_fixture','selection_fixture','toolbar_fixture','clipboard_fixture','cut_fixture','paste_roundtrip','drag_fixture','paste_fixture') {
+            $id = 'terrain-' + ($command.Replace('_fixture','').Replace('_','-'))
+            $observations[$id] = Invoke-RegressionCommand "atd_terrain_$command" $id
+        }
         $null = Invoke-RegressionCommand 'atd_farmland_placement_test' 'farmland-placement'
     }
 }

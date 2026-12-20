@@ -71,7 +71,10 @@ public static partial class AutoDepthDesignation
                   "\"maxDepthToDigTo\":-15,\"includeLandslides\":false,\"purityLevels\":{\"minOreHeightByLevel\":[0,0.3,1,2,3]," +
                   "\"minBottomOreDensityByLevel\":[0,0.05,0.2,0.5,0.75],\"minOrePurityRatioByLevel\":[0,0.1,0.2,0.5,0.75]," +
                   "\"minComponentSizeByLevel\":[0,3,7,10,12]}}");
-            Check(s_fields.Count == 77 && Fields(PreferenceGroup.World).Count() == 23, "Registry coverage");
+            Check(s_fields.Count == 78 && Fields(PreferenceGroup.World).Count() == 23, "Registry coverage");
+            var chevrons = Field("showSlopeChevrons");
+            Check(chevrons.Group == PreferenceGroup.Player && SlopeChevrons.Enabled, "Uphill arrows default");
+            SavePreference(chevrons, false);
             Check(!s_fields.ContainsKey("farmingPanelCollapsed") && Mod.TerrainDesignationsPanelCollapsed &&
                 Mod.OreCompositionPanelCollapsed, "Panel preference migration");
             Check(Mod.AccessSnapshotMemoryCeilingMiB == 2048 && Mod.AccessMaxVisitedNodes == 2000000 &&
@@ -103,6 +106,7 @@ public static partial class AutoDepthDesignation
             s_towerSettingsByEntityId[id] = tower;
             string saved = BuildTowerSettingsStateJsonForConfig();
             Start("");
+            Check(!SlopeChevrons.Enabled && !saved.Contains("showSlopeChevrons"), "Uphill arrows player scope");
             Check(Mod.AccessSearchTimeoutSeconds == 600 && Mod.IncludeLandslides && Mod.MaxDepthToDigTo == null &&
                 Mod.VehicleClearance == AccessVehicleClearanceMode.Off, "Reset or isolated edits");
             Check(TryApplyTowerSettingsStateJson(saved, out _) && Mod.MaxDepthToDigTo == -15 &&
@@ -158,7 +162,7 @@ public static partial class AutoDepthDesignation
             store.ConnectCloud(PreferenceFile.Decode(PreferenceFile.Encode(cloud)),
                 (_, _) => throw new InvalidOperationException("Unexpected upload on a clean device"), s_localOnlyPreferences);
             Start("");
-            Check(CloudEnabled && Mod.IncludeLandslides && GetMinOreHeightForLevel(1) == 0.3f &&
+            Check(CloudEnabled && !SlopeChevrons.Enabled && Mod.IncludeLandslides && GetMinOreHeightForLevel(1) == 0.3f &&
                 Mod.TerrainDesignationsPanelCollapsed && DumpingPriorityWorldDefault == 3 &&
                 s_localOnlyPreferences.All(k => !Field(k).CanReset(defaults: false)), "Second device preferences");
             Check(TryApplyTowerSettingsStateJson(saved, out _) && DumpingPriorityWorldDefault == 6 &&
@@ -166,6 +170,7 @@ public static partial class AutoDepthDesignation
                 "Synced defaults changed saved world or tower");
             Check(Field("terrainDesignationsPanelCollapsed").CanReset(defaults: false), "Player override should enable reset");
             ResetPlayerSettingsInMemory();
+            Check(SlopeChevrons.Enabled, "Uphill arrows reset");
             Check(s_fields.Values.Where(f => !f.World).All(f => !f.CanReset(defaults: false)), "Player reset still enabled");
             return true;
         }

@@ -91,6 +91,10 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
       <HintPath>$(CaptainIndustryManagedPath)\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.ScreenCaptureModule" Condition="'$(EnableReplayLab)' == 'true'">
+      <HintPath>$(CaptainIndustryManagedPath)\UnityEngine.ScreenCaptureModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.UIElementsModule">
       <HintPath>$(CaptainIndustryManagedPath)\UnityEngine.UIElementsModule.dll</HintPath>
       <Private>false</Private>
@@ -117,6 +121,10 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
     </Reference>
 
     <Reference Include="mscorlib" />
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(CaptainIndustryManagedPath)\Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
   </ItemGroup>
@@ -130,6 +138,8 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
   <ItemGroup>
     <Compile Include="external\CoI_AutoHelpers\src\CoI.AutoHelpers\Logging\**\*.cs"
              Link="CoI.AutoHelpers\Logging\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="external\CoI_AutoHelpers\src\CoI.AutoHelpers\BlueprintUI\**\*.cs"
+             Link="CoI.AutoHelpers\BlueprintUI\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="external\CoI_AutoHelpers\src\CoI.AutoHelpers\Persistence\**\*.cs"
              Link="CoI.AutoHelpers\Persistence\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="external\CoI_AutoHelpers\src\CoI.AutoHelpers\InputControl\**\*.cs"

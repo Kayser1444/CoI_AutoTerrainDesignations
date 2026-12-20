@@ -8,11 +8,17 @@
 
 ***Kayser’s Automatic Terrain Designations (ATD)*** is a quality-of-life mod for Captain of Industry that generates tailored mining designations for Mine Towers. Instead of manually maintaining designations across complex deposits, ATD analyzes the terrain and creates a mining plan that follows the ore body.
 
+Copy a ramp, repeat a row of terraces or save a whole pyramid in **Blueprints → Terrain** to use in another world. ATD preserves the slopes and corners. Your crews still do the digging and bring the fill.
+
 Use **Global Pathfinder** to connect distant plateaus or drag products between **Ore Sorting Plant** output ports. ATD also estimates mine output, manages vehicle assignments and priorities, clears debris, and prepares level farmland.
 
 For forestry automation, see [*Automatic Forestry Designations (AFD)*](https://coigame.com/Mod/5/Kaysers-Automatic-Forestry-Designations). Blueprint authors may also like [*Blueprint Designer's Toolkit (BDT)*](https://coigame.com/Mod/1081/Kaysers-Blueprint-Designers-Toolkit).
 
-All tower settings are persisted in the vanilla save file. The mod can be added to or removed from games at any time. Removing ATD while unassigned excavation is active may discard transient cargo in excavator buckets or trucks. 100% open source.
+ATD requires Captain of Industry **0.8.8** or later and has been tested on **0.8.9**. It works on its own, including the Terrain tab. [Open source on GitHub](https://github.com/Kayser1444/CoI_AutoTerrainDesignations)
+
+**Adding ATD** to an existing save enables the tools in that world. The game saves tower settings with the world. The terrain blueprint library is separate and available across worlds.
+
+**Removing ATD** leaves the save playable. If unassigned excavators are working, let them and their trucks finish first to avoid losing material in transit.
 
 ## ⚙️ Feature List
 
@@ -43,6 +49,10 @@ All tower settings are persisted in the vanilla save file. The mod can be added 
 [🪨 **Clear debris**](#clear-debris)
 
 [📐 **Corner designations**](#corner-designations)
+
+[📋 **Copy and paste terrain**](#copy-and-paste-terrain)
+
+[📚 **Terrain blueprints**](#terrain-blueprints)
 
 [🌾 **Farmland preparation**](#farmland-preparation)
 
@@ -131,6 +141,8 @@ The gold line shows the approximate route. The purple boundary shows where ATD l
 
 Use **Clear designations** to remove the selected tower's ATD-generated terrain and tree-harvest designations. Shift-click clears terrain and farmland designations in the tower area. Generated tree-harvest cleanup remains limited to that tower.
 
+With a designation tool active, hold **Shift** before you right-drag to clear completed work. Hold **Ctrl** to clear only the active type. Combine both to clear, for example, finished mining designations while leaving nearby dumping work alone. Check the red highlights before releasing the mouse.
+
 ### 📊 Ore composition
 
 ![image.png](/content-images/006b3e17740b08334a9fcdbcbc0dd0424499217939153f9322497b80bb48c0bd/image.png)*Live ore composition estimates for the terrain designations currently managed by the Mine Tower.*
@@ -190,6 +202,28 @@ Request removal of reachable debris in the tower area without spending Unity on 
 
 Place outer, inner, Planar, and Saddle profiles with the Mining, Dumping, and Leveling tools. Press **K** to cycle shapes and **R** to rotate. Saddle raises two opposite corners. Drag from a matching cell to extend the pattern across the terrain.
 
+Small arrows point uphill on sloped designations and placement previews. Hide them under **Player → Show uphill arrows**.
+
+### 📋 Copy and paste terrain
+
+1. Press **Ctrl+C** and drag over a ramp or another group of designations. Buildings, surfaces and decals take priority in a mixed selection. Turn on the terrain button beside the tool icon to select only terrain. Choose which of the four designation types to include.
+2. Move the preview into position. **R** rotates, **F** flips and **Q/E** adjust the height. Nearby designations guide the height automatically. Press **J** to toggle snapping for this paste session.
+3. Click to place a copy. Drag for a line or **Shift-drag** for a grid. Adjust the spacing with **Ctrl + scroll** while dragging. Right-click to cancel a drag or leave the single-copy preview.
+
+**Cut** removes the selected designations as soon as you finish selecting. Red cells in the paste preview will be skipped. Empty spaces in the pattern leave existing orders alone. Use **Ctrl+V** to recall the pattern from the shared clipboard history.
+
+To turn a mining pattern into a fill, select **Dumping** in the paste toolbar. Click it again to restore the original mix. Farmland copies carry the target height so the tower can plan the work needed at the new site.
+
+### 📚 Terrain blueprints
+
+Open **Blueprints → Terrain → New** and select existing designations in the world. Give the pattern a name and click **Save**. Use **Update** to capture a replacement while keeping the name, description and folder.
+
+Select a blueprint to see its shape, designation counts and dimensions. Choose the types to include and click **Place**. The filters leave the stored pattern and its spacing intact.
+
+Drag blueprints and folders to reorder them or drop them into another folder. Use **Export to string** to share a blueprint or an entire folder, including its subfolders. In another library, open the destination folder and choose **Import from string → Paste string**.
+
+ATD keeps five rotating local backups. **Synchronized** means the local file is up to date. Steam Cloud transfers it separately when enabled.
+
 ### 🌾 Farmland preparation
 
 ![image.png](/content-images/74a324e7dbdf5d9d78408170f32e9ccde5dc56ea3b2770fe86d9df1075a4ea08/image.png)
@@ -207,6 +241,8 @@ Painting farmland replaces existing terrain and surface designations in the sele
 > When upgrading from an earlier version, ordinary Leveling designations stay as leveling work. Paint a Farmland designation or use Farm Placement Assist to prepare the ground for farming.
 
 ### ⚙️ Additional settings
+
+ATD follows the game language. It includes English, French, German, Italian, Korean, Brazilian Portuguese, Russian, Spanish, Swedish and Simplified Chinese.
 
 Open **Mod Settings → Auto Terrain Designations** to choose which settings follow you between worlds.
 

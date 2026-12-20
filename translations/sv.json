@@ -1126,5 +1126,217 @@
   [
     "AutoTerrainDesignations.CloudSyncTip",
     "Synkronisera personliga inställningar och standardvärden för nya världar mellan datorer. Diagnostik och prestandagränser sparas lokalt. ATD delar en fil med AFD och BDT. När filgränsen i Steam Cloud nås kan en äldre sparfil bli kvar enbart lokalt. Om du aktiverar synkroniseringen igen börjar den nästa gång du laddar en värld."
+  ],
+  [
+    "AutoTerrainDesignations.PasteNoBuildingSettings",
+    "Terrängmarkeringar har inga byggnadsinställningar att utesluta."
+  ],
+  [
+    "AutoTerrainDesignations.PasteLocked",
+    "Kräver {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionCount",
+    "{0} markerade"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionTerrainOnly",
+    "Ta bara med terrängmarkeringar. När knappen är av prioriteras byggnader, ytor och dekaler. Om inget av detta är markerat används de sparade filtren för terrängmarkeringar."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceMining",
+    "Använd bara grävanvisningar"
+  ],
+  [
+    "AutoTerrainDesignations.PasteMiningForced",
+    "Alla markeringar gäller grävning. Klicka för att återställa."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceDumping",
+    "Använd bara tippanvisningar"
+  ],
+  [
+    "AutoTerrainDesignations.PasteDumpingForced",
+    "Alla markeringar gäller tippning. Klicka för att återställa."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceLeveling",
+    "Använd bara utjämningsanvisningar"
+  ],
+  [
+    "AutoTerrainDesignations.PasteLevelingForced",
+    "Alla markeringar gäller utjämning. Klicka för att återställa."
+  ],
+  [
+    "AutoTerrainDesignations.PasteToggleSnapping",
+    "Växla höjdanpassning till intilliggande markeringar. När den är av får alla kopior i samma drag starthöjden plus den manuella höjdjusteringen."
+  ],
+  [
+    "AutoTerrainDesignations.PasteGrid",
+    "Håll ned medan du drar för att fylla ett rektangulärt rutnät."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsLabel",
+    "Visa uppförspilar"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsTooltip",
+    "Visa små pilar som pekar uppför på lutande markeringar för grävning, tippning och utjämning, även i förhandsvisningen."
+  ],
+  [
+    "AutoTerrainDesignations.BookTerrain",
+    "Terräng"
+  ],
+  [
+    "AutoTerrainDesignations.BookEmpty",
+    "Markera ett område i världen för att skapa en terrängritning eller importera en delad sträng."
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensions",
+    "{0} × {1} celler  ·  {2} × {3} rutor"
+  ],
+  [
+    "AutoTerrainDesignations.BookRange",
+    "Relativ höjd  {0} till {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookCount",
+    "{0} markeringar"
+  ],
+  [
+    "AutoTerrainDesignations.BookVersions",
+    "Spel {0}  ·  ATD {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookLocked",
+    "Låst"
+  ],
+  [
+    "AutoTerrainDesignations.BookFilters",
+    "Placeringsfilter"
+  ],
+  [
+    "AutoTerrainDesignations.BookName",
+    "Namn"
+  ],
+  [
+    "AutoTerrainDesignations.BookSave",
+    "Spara"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewFolder",
+    "Ny mapp"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewPattern",
+    "Ny terrängritning"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdateTooltip",
+    "Uppdatera den valda terrängritningen från ett nytt markerat område."
+  ],
+  [
+    "AutoTerrainDesignations.BookMove",
+    "Flytta"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveHere",
+    "Flytta hit"
+  ],
+  [
+    "AutoTerrainDesignations.BookEarlier",
+    "Flytta ett steg mot början"
+  ],
+  [
+    "AutoTerrainDesignations.BookLater",
+    "Flytta ett steg mot slutet"
+  ],
+  [
+    "AutoTerrainDesignations.BookRestore",
+    "Återställ"
+  ],
+  [
+    "AutoTerrainDesignations.BookReload",
+    "Läs in igen"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdate",
+    "Uppdatera ATD för att öppna det här biblioteket med terrängritningar."
+  ],
+  [
+    "AutoTerrainDesignations.BookProtected",
+    "Terrängbiblioteket är skyddat. Det går inte att redigera eller importera."
+  ],
+  [
+    "AutoTerrainDesignations.BookRecovery",
+    "Återställ den lokala säkerhetskopian från {0}? Den ersätter det aktiva biblioteket och kan synkroniseras till andra datorer."
+  ],
+  [
+    "AutoTerrainDesignations.BookImport",
+    "Importera"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitch",
+    "Byt flik"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitchPrompt",
+    "Strängen hör hemma under {0}. Byt flik och välj en målmapp?"
+  ],
+  [
+    "AutoTerrainDesignations.BookPending",
+    "Välj en mapp för importen."
+  ],
+  [
+    "AutoTerrainDesignations.BookItems",
+    "{0} objekt"
+  ],
+  [
+    "AutoTerrainDesignations.BookDelete",
+    "Ta bort ”{0}” och allt innehåll från terrängbiblioteket? Redan placerade markeringar finns kvar."
+  ],
+  [
+    "AutoTerrainDesignations.BookPlacementEmpty",
+    "Aktivera minst en markeringstyp i ritningen."
+  ],
+  [
+    "AutoTerrainDesignations.BookFootprint",
+    "Yta i rutor (X × Y)"
+  ],
+  [
+    "AutoTerrainDesignations.BookHeight",
+    "Höjdskillnad i nivåer"
+  ],
+  [
+    "AutoTerrainDesignations.BookRequirement",
+    "Lås upp {0} för att använda den här markeringen."
+  ],
+  [
+    "AutoTerrainDesignations.BookDesignationsHeading",
+    "Markeringar:"
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensionsHeading",
+    "Mått:"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveTooltip",
+    "Flytta till en annan mapp"
+  ],
+  [
+    "AutoTerrainDesignations.BookNameRequired",
+    "Ange ett namn."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportExpected",
+    "Kopiera först en sträng för en terrängritning eller mapp."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportVersion",
+    "Den här versionen av ATD kan inte importera strängen."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportFailed",
+    "Terrängimporten misslyckades. {0}"
   ]
 ]

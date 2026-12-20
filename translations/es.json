@@ -1126,5 +1126,217 @@
   [
     "AutoTerrainDesignations.CloudSyncTip",
     "Sincroniza los ajustes personales y los valores predeterminados de mundos nuevos entre equipos. El diagnóstico y los límites de rendimiento se guardan en local. ATD comparte un archivo con AFD y BDT. Al alcanzar el límite de archivos de Steam Cloud, una partida antigua podría quedar solo en local. Si reactivas la sincronización, comenzará la próxima vez que cargues un mundo."
+  ],
+  [
+    "AutoTerrainDesignations.PasteNoBuildingSettings",
+    "Las designaciones de terreno no tienen ajustes de edificios que se puedan excluir."
+  ],
+  [
+    "AutoTerrainDesignations.PasteLocked",
+    "Requiere {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionCount",
+    "Selección: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionTerrainOnly",
+    "Seleccionar solo designaciones de terreno. Si se desactiva, los edificios, las superficies y las marcas tienen prioridad. Si no se selecciona ninguno, se aplican los filtros guardados a las designaciones de terreno."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceMining",
+    "Forzar designaciones mineras"
+  ],
+  [
+    "AutoTerrainDesignations.PasteMiningForced",
+    "Minería forzada. Haz clic para desactivar."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceDumping",
+    "Forzar designaciones de vertido"
+  ],
+  [
+    "AutoTerrainDesignations.PasteDumpingForced",
+    "Vertido forzado. Haz clic para desactivar."
+  ],
+  [
+    "AutoTerrainDesignations.PasteForceLeveling",
+    "Forzar designaciones de nivelación"
+  ],
+  [
+    "AutoTerrainDesignations.PasteLevelingForced",
+    "Nivelación forzada. Haz clic para desactivar."
+  ],
+  [
+    "AutoTerrainDesignations.PasteToggleSnapping",
+    "Alternar el ajuste de altura a las designaciones vecinas. Si se desactiva, todas las copias del mismo arrastre usan la altura inicial del terreno más el ajuste manual."
+  ],
+  [
+    "AutoTerrainDesignations.PasteGrid",
+    "Mantén pulsada la tecla al arrastrar para llenar una cuadrícula rectangular."
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsLabel",
+    "Mostrar flechas cuesta arriba"
+  ],
+  [
+    "AutoTerrainDesignations.SettingsSlopeChevronsTooltip",
+    "Mostrar pequeñas flechas que apuntan cuesta arriba en las designaciones de minería, vertido y nivelación en pendiente, incluida la vista previa."
+  ],
+  [
+    "AutoTerrainDesignations.BookTerrain",
+    "Terreno"
+  ],
+  [
+    "AutoTerrainDesignations.BookEmpty",
+    "Selecciona una zona del mundo para crear un plano de terreno o importa una cadena compartida."
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensions",
+    "{0} × {1} celdas  ·  {2} × {3} casillas"
+  ],
+  [
+    "AutoTerrainDesignations.BookRange",
+    "Altura relativa  de {0} a {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookCount",
+    "Designaciones: {0}"
+  ],
+  [
+    "AutoTerrainDesignations.BookVersions",
+    "Juego {0}  ·  ATD {1}"
+  ],
+  [
+    "AutoTerrainDesignations.BookLocked",
+    "Bloqueado"
+  ],
+  [
+    "AutoTerrainDesignations.BookFilters",
+    "Filtros de colocación"
+  ],
+  [
+    "AutoTerrainDesignations.BookName",
+    "Nombre"
+  ],
+  [
+    "AutoTerrainDesignations.BookSave",
+    "Guardar"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewFolder",
+    "Nueva carpeta"
+  ],
+  [
+    "AutoTerrainDesignations.BookNewPattern",
+    "Nuevo plano de terreno"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdateTooltip",
+    "Actualizar el plano de terreno seleccionado a partir de una nueva zona."
+  ],
+  [
+    "AutoTerrainDesignations.BookMove",
+    "Mover"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveHere",
+    "Mover aquí"
+  ],
+  [
+    "AutoTerrainDesignations.BookEarlier",
+    "Adelantar una posición"
+  ],
+  [
+    "AutoTerrainDesignations.BookLater",
+    "Retrasar una posición"
+  ],
+  [
+    "AutoTerrainDesignations.BookRestore",
+    "Restaurar"
+  ],
+  [
+    "AutoTerrainDesignations.BookReload",
+    "Volver a cargar"
+  ],
+  [
+    "AutoTerrainDesignations.BookUpdate",
+    "Actualiza ATD para abrir esta biblioteca de planos de terreno."
+  ],
+  [
+    "AutoTerrainDesignations.BookProtected",
+    "La biblioteca de terreno está protegida. No se puede editar ni importar."
+  ],
+  [
+    "AutoTerrainDesignations.BookRecovery",
+    "¿Restaurar la copia de seguridad local del {0}? Reemplazará la biblioteca activa y podría sincronizarse con otros equipos."
+  ],
+  [
+    "AutoTerrainDesignations.BookImport",
+    "Importar"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitch",
+    "Cambiar"
+  ],
+  [
+    "AutoTerrainDesignations.BookSwitchPrompt",
+    "Esta cadena corresponde a la pestaña {0}. ¿Cambiar de pestaña y elegir una carpeta de destino?"
+  ],
+  [
+    "AutoTerrainDesignations.BookPending",
+    "Elige una carpeta para la importación."
+  ],
+  [
+    "AutoTerrainDesignations.BookItems",
+    "{0} elementos"
+  ],
+  [
+    "AutoTerrainDesignations.BookDelete",
+    "¿Eliminar «{0}» y todo su contenido de la biblioteca de terreno? Se conservarán las designaciones ya colocadas."
+  ],
+  [
+    "AutoTerrainDesignations.BookPlacementEmpty",
+    "Activa al menos un tipo de designación de este plano."
+  ],
+  [
+    "AutoTerrainDesignations.BookFootprint",
+    "Superficie en casillas (X × Y)"
+  ],
+  [
+    "AutoTerrainDesignations.BookHeight",
+    "Desnivel en niveles de altura"
+  ],
+  [
+    "AutoTerrainDesignations.BookRequirement",
+    "Desbloquea {0} para usar esta designación."
+  ],
+  [
+    "AutoTerrainDesignations.BookDesignationsHeading",
+    "Designaciones:"
+  ],
+  [
+    "AutoTerrainDesignations.BookDimensionsHeading",
+    "Dimensiones:"
+  ],
+  [
+    "AutoTerrainDesignations.BookMoveTooltip",
+    "Mover a otra carpeta"
+  ],
+  [
+    "AutoTerrainDesignations.BookNameRequired",
+    "Introduce un nombre."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportExpected",
+    "Primero copia la cadena de un plano de terreno o una carpeta."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportVersion",
+    "Esta versión de ATD no puede importar esta cadena."
+  ],
+  [
+    "AutoTerrainDesignations.BookImportFailed",
+    "Error al importar el terreno. {0}"
   ]
 ]

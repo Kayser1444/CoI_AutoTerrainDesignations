@@ -138,6 +138,7 @@ namespace AutoTerrainDesignations
         // Called every frame from AutoTerrainDesignationsTicker.Update().
         internal static void HandleCornerModeInput()
         {
+            if (s_clipboard?.IsActive == true) return;
             // K (or configured key) enters corner mode or cycles the family.
             if (AutoTerrainDesignationsMod.IsPressed(AutoTerrainDesignationsMod.CornerDesignationMode))
             {
@@ -172,7 +173,7 @@ namespace AutoTerrainDesignations
             }
 
             // LMB down: start drag.
-            if (Input.GetMouseButtonDown(0))
+            if (Input.GetMouseButtonDown(0) && s_shortcutsManager?.IsDown(Shortcuts.ClearDesignation) != true)
             {
                 TryBeginDrag();
                 return;
@@ -285,14 +286,13 @@ namespace AutoTerrainDesignations
         // m_initialDesignation is always null while our preview patch is active).
         // RMB (ClearDesignation) is allowed through so vanilla handles AOE undesignation
         // normally, just like in M-mode.
-        public static bool HandleInitialStatePrefixForCorner(ref object? __result)
+        public static bool HandleInitialStatePrefixForCorner(TerrainDesignationController __instance)
         {
-            if (!s_cornerModeActive) return true;
+            if (!s_cornerModeActive || __instance.m_shortcutsManager.IsDown(Shortcuts.ClearDesignation)) return true;
             // Only block when LMB just went down — that's the only path that plays the error sound.
             // Let all other inputs (RMB/ClearDesignation, no input) reach vanilla normally.
             if (Input.GetMouseButtonDown(0))
             {
-                __result = null;
                 return false;
             }
             return true;
@@ -474,8 +474,9 @@ namespace AutoTerrainDesignations
                 return;
             }
 
-            // RMB is held — vanilla is handling AOE delete; hide our preview mesh.
-            if (Input.GetMouseButton(1))
+            // Both native clear bindings take priority over the corner mesh.
+            if (Input.GetMouseButton(1) || s_miningController is TerrainDesignationController
+                { m_state: TerrainDesignationController.State.Undesignation })
             {
                 if (s_previewedTiles.Count > 0)
                     ClearAllPreviews();

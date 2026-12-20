@@ -102,6 +102,8 @@ public static string Tt(string text) => text;
         AutoDepthDesignation.ApplyOreSorterExportPatches(m_harmony);
         AutoDepthDesignation.ApplyDefaultMinePatches(m_harmony);
         AutoDepthDesignation.ApplyCornerPatches(m_harmony);
+        SlopeChevrons.Apply(m_harmony);
+        AutoDepthDesignation.ApplyTerrainSelectionPatches(m_harmony);
         AutoDepthDesignation.ApplyFarmlandOverlayProbePatches(m_harmony);
         AutoDepthDesignation.ApplyFarmlandRemovalPatches(m_harmony);
         AutoDepthDesignation.ApplyFarmlandResearchUiPatch(m_harmony);
@@ -852,7 +854,8 @@ public static string Tt(string text) => text;
             try { shortcutsManager = resolver.Resolve<ShortcutsManager>(); }
             catch (Exception ex5) { AutoDepthDesignation.s_log.Warning("ShortcutsManager not available: " + ex5.Message); }
             AutoDepthDesignation.InitializeCornerMode(terrainCursor, desigRenderer, cursorManager, shortcutsManager);
-            AutoDepthDesignation.RegisterFarmlandTool(resolver);
+            AutoDepthDesignation.RegisterDesignationTools(resolver);
+            AutoDepthDesignation.InitializeTerrainSelection(resolver);
             AutoDepthDesignation.InitializeFarmlandPlacement(resolver);
             ITerrainDumpingManager? dumpingManager = null;
             try { dumpingManager = resolver.Resolve<ITerrainDumpingManager>(); }
@@ -909,7 +912,7 @@ public static string Tt(string text) => text;
     private void onPausedSimUpdate()
     {
         AutoDepthDesignation.ApplyPendingDefaultMineSetting();
-        AutoDepthDesignation.ApplyQueuedFarmlandEdits();
+        AutoDepthDesignation.ApplyQueuedTerrainEdits();
         if (m_simLoopEvents == null || !m_simLoopEvents.IsSimPaused)
             return;
         try { AutoDepthDesignation.PropRemovalManager?.Tick(allowQuickRemoval: false); }
@@ -983,6 +986,8 @@ public static string Tt(string text) => text;
         if (m_simLoopEvents != null)
         {
             try { m_simLoopEvents.BeforeSave.RemoveNonSaveable(this, beforeSave); }
+            catch { }
+            try { m_simLoopEvents.UpdateAfterCmdProc.RemoveNonSaveable(this, onPausedSimUpdate); }
             catch { }
             try { m_simLoopEvents.Update.RemoveNonSaveable(this, onSimUpdate); }
             catch { }

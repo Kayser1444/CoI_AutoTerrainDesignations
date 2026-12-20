@@ -5,7 +5,7 @@
 1. Research **Terrain Leveling** and open **Farmland designations** from the main toolbar or Mine Tower inspector. The default shortcut is **J**, except during track and lift placement.
 2. Drag to paint a flat plot. Use **+1** or **−1** to change the target height. The plot uses the first cell as the height reference while dragging. Painting replaces terrain and surface designations in the selected cells, even outside tower coverage.
 3. Make sure a Mine Tower covers the plot and has vehicles and access to farmable material. ATD coordinates excavation, vehicle access, edge work, and filling. By default, pending cells are clay-colored and ready cells are brown.
-4. Right-click or right-drag to clear farmland and terrain designations. **Shift-click Clear designations** in a tower clears farmland across its area.
+4. Right-click or right-drag to clear farmland and terrain designations. Hold **Ctrl** before right-dragging with the Farmland tool to clear only farmland, or **Ctrl + Shift** for ready farmland without queued farms. **Shift** alone clears completed work across types. See [removal filters](mining-designations.md#remove-designations). **Shift-click Clear designations** in a tower clears farmland across its area.
 
 Each cell covers 4×4 terrain tiles. A drag has the same reach as vanilla terrain tools. Use additional drags to extend a plot or create more plots anywhere on the map. ATD has no world-wide farmland cell limit.
 

@@ -129,6 +129,39 @@ public sealed class AtdConsoleCommands
     private string atdDefaultMineStatus() => AutoDepthDesignation.DescribeDefaultMine();
 
 #if ATD_REPLAY_LAB
+    [ConsoleCommand(true, true, "Exercise instant and area terrain Copy and Cut on a disposable paused test plot.", "atd_terrain_cut_fixture")]
+    private void TestTerrainCut() => AutoDepthDesignation.TestTerrainCut();
+
+    [ConsoleCommand(false, false, "Test sparse terrain and Farmland replacement in a paused empty lab plot.", "atd_terrain_paste_fixture")]
+    private void TestTerrainPaste() => AutoDepthDesignation.TestTerrainPaste();
+
+    [ConsoleCommand(true, true, "Exercise terrain placement and repeat across simulation updates in a disposable lab world.", "atd_terrain_paste_roundtrip")]
+    private void TestTerrainRoundtrip() => AutoDepthDesignation.TestTerrainRoundtrip();
+
+    [ConsoleCommand(true, true, "Exercise terrain line and grid drags on a disposable paused plot.", "atd_terrain_drag_fixture")]
+    private void TestTerrainDrag() => AutoDepthDesignation.TestTerrainDrag();
+
+    [ConsoleCommand(true, true, "Exercise mixed clipboard previews in a paused test world with an empty clipboard.", "atd_terrain_clipboard_fixture")]
+    private void TestTerrainClipboard() => AutoDepthDesignation.TestTerrainClipboard();
+
+    [ConsoleCommand(true, true, "Check terrain Copy and Cut on a paused lab world with existing designations.", "atd_terrain_selection_fixture")]
+    private void TestTerrainSelection() => AutoDepthDesignation.TestTerrainSelection();
+
+    [ConsoleCommand(true, true, "Measure the Copy and Cut toolbar positions in a paused test world.", "atd_terrain_toolbar_fixture")]
+    private void TestTerrainToolbar() => AutoDepthDesignation.TestTerrainToolbar();
+
+    [ConsoleCommand(true, true, "Exercise terrain blueprint book controls in a temporary library in a paused test world.", "atd_terrain_book_fixture")]
+    private void TestTerrainBook() => AutoDepthDesignation.TestTerrainBook();
+
+    [ConsoleCommand(true, true, "Run the paused terrain book fixture and save screenshots of the terrain detail, drag and folder picker.", "atd_terrain_book_visual_fixture")]
+    private void TestTerrainBookVisuals() => AutoDepthDesignation.TestTerrainBook(capture: true);
+
+    [ConsoleCommand(true, true, "Measure terrain paste on an isolated clipboard lab save. Use dense, sparse, mixed or oversize.", "atd_terrain_bench")]
+    private void TestTerrainBenchmark(string shape) => AutoDepthDesignation.TestTerrainBenchmark(shape);
+
+    [ConsoleCommand(true, true, "Clipboard lab save check. Use prepare, auto or verify in a disposable copy.", "atd_terrain_save_fixture")]
+    private void TestTerrainSave(string step) => AutoDepthDesignation.TestTerrainSave(step);
+
     [ConsoleCommand(true, true, "Exercise the settings reset controls without saving preferences.", "atd_settings_reset_test")]
     private string TestSettingsReset() => AtdModSettingsTab.TestResetControls();
 

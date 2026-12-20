@@ -297,16 +297,21 @@ namespace AutoTerrainDesignations.Access
         // A rising marker ray can cross several layers in one horizontal step.
         // Spend only the part of the step below each interface at its slope.
         internal float AdvanceCutMarker(float height, float run, float fallback)
+            => AdvanceCutMarker(new ArraySegment<AccessTerrainLayer>(m_layers), height, run, fallback);
+
+        internal static float AdvanceCutMarker(ArraySegment<AccessTerrainLayer> layers,
+            float height, float run, float fallback)
         {
-            if (m_layers.Length == 0 || height > m_layers[0].TopHeight)
+            int first = layers.Offset;
+            if (layers.Count == 0 || height > layers.Array![first].TopHeight)
                 return height + run * fallback;
-            for (int i = m_layers.Length - 1; i >= 0; i--)
+            for (int i = first + layers.Count - 1; i >= first; i--)
             {
-                var layer = m_layers[i];
-                if (height >= layer.TopHeight && i != 0) continue;
+                var layer = layers.Array![i];
+                if (height >= layer.TopHeight && i != first) continue;
                 float slope = layer.NormalSlope > 0f ? layer.NormalSlope : fallback;
                 float rise = run * slope;
-                if (i == 0 || height + rise <= layer.TopHeight) return height + rise;
+                if (i == first || height + rise <= layer.TopHeight) return height + rise;
                 run -= (layer.TopHeight - height) / slope;
                 height = layer.TopHeight;
             }

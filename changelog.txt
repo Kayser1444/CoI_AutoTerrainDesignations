@@ -1,3 +1,16 @@
+v0.15.0 | 2026-12-20
+
+* **Copy** and **Cut** now pick up mining, dumping, leveling and farmland designations. Buildings take priority in a mixed selection unless you turn on the terrain button
+* Rotate, flip or raise a terrain pattern before pasting it. Drag to repeat it in a line or **Shift-drag** for a grid. Use **Ctrl + scroll** to adjust spacing and **J** to toggle snapping to nearby designations
+* Save patterns across worlds in **Blueprints → Terrain**. Update a blueprint from a new selection, organize it in folders and share individual blueprints or whole folders as strings
+* Hold **Shift** while right-dragging to remove completed work, **Ctrl** to remove only the current designation type, or both to combine the filters
+* Arrows point uphill on sloped mining, dumping and leveling designations, including placement previews. Turn them off under **Player → Show uphill arrows**
+* Added French translations
+* On Proton and Steam Deck, ATD now tries to reclaim memory if automatic cleanup stalls and memory use keeps growing
+* Fixed: **Help dumping** could leave assigned trucks idle in game version 0.8.9
+* Fixed: Excavators could lose access to deep farmland before the ramp and plot were finished
+* Fixed: Vehicle orders could be assigned to the wrong mine tower, and depot tooltips could still show the tower after an order finished or was cancelled
+
 v0.14.1 | 2026-12-17
 
 * **Sync via Steam Cloud** is on by default for personal settings and new-world defaults. Turn it off under **Player** for this PC. Diagnostics and performance limits stay local, and each save keeps its world and tower settings

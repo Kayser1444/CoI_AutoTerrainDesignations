@@ -15,7 +15,8 @@ public static partial class AutoDepthDesignation
 {
     internal static bool ValidateDisturbanceCorners(out string failure)
     {
-        if (!ValidateDisturbanceMarkings(out failure) || !ValidateOpposingWork(out failure))
+        if (!ValidateDisturbanceMarkings(out failure) || !ValidateOpposingWork(out failure)
+            || !ValidateRefreshBuffers(out failure))
             return false;
         var empty = new Dictionary<Tile2i, float>();
         var origin = new Tile2i(128, 128);
@@ -119,6 +120,54 @@ public static partial class AutoDepthDesignation
                 failure = $"A distant edit changed the reachable local cut area (width={width}, reach={reach}).";
                 return false;
             }
+        }
+        failure = string.Empty;
+        return true;
+    }
+
+    private static bool ValidateRefreshBuffers(out string failure)
+    {
+        var layers = new[]
+        {
+            new AccessTerrainLayer(30, 0, 3f, "previous"),
+            new AccessTerrainLayer(14, 11, 0.5f, "dirt"),
+            new AccessTerrainLayer(11, 9, 1.5f, "rock"),
+            new AccessTerrainLayer(9, 0, 0f, "bedrock"),
+            new AccessTerrainLayer(20, 0, 2f, "next")
+        };
+        var bank = new ArraySegment<AccessTerrainLayer>(layers, 1, 3);
+        var reference = new AccessTerrainColumn(new[] { layers[1], layers[2], layers[3] });
+        var empty = new AccessTerrainColumn(Array.Empty<AccessTerrainLayer>());
+        foreach (float height in new[] { 8.75f, 9f, 10.25f, 11f, 14f, 15f })
+        foreach (float run in new[] { 1f, 1.41421356f, 5f })
+        {
+            if (AccessTerrainColumn.AdvanceCutMarker(bank, height, run, 0.5f)
+                    != reference.AdvanceCutMarker(height, run, 0.5f)
+                || AccessTerrainColumn.AdvanceCutMarker(default, height, run, 0.5f) != empty.AdvanceCutMarker(height, run, 0.5f))
+            {
+                failure = "A live marker read outside its terrain column.";
+                return false;
+            }
+        }
+
+        var buffers = new FencePerimeter.Workspace();
+        var old = new HashSet<Tile2i> { new(32, 32) };
+        var origins = Enumerable.Range(0, 128).Select(x => new Tile2i(x * 4, 16));
+        // Cancel inside the flood fill, leaving a partially consumed stack.
+        var interrupted = new FencePerimeter().Trace(old, null, null, origins, buffers);
+        foreach (var _ in interrupted)
+            if (buffers.Stack.Count != 0) break;
+        var cuts = new HashSet<Tile2i> { new(64, 64), new(65, 64) };
+        var fills = new HashSet<Tile2i> { new(65, 64), new(66, 64) };
+        var fresh = new FencePerimeter();
+        var reused = new FencePerimeter();
+        foreach (var _ in fresh.Trace(cuts, fills, null, Array.Empty<Tile2i>())) { }
+        foreach (var _ in reused.Trace(cuts, fills, null, Array.Empty<Tile2i>(), buffers)) { }
+        if (reused.Loops.Count != 1 || !reused.Anchors.SequenceEqual(fresh.Anchors)
+            || !reused.Loops[0].SpanPatterns.SequenceEqual(fresh.Loops[0].SpanPatterns))
+        {
+            failure = "A cancelled perimeter leaked tiles into the next refresh.";
+            return false;
         }
         failure = string.Empty;
         return true;

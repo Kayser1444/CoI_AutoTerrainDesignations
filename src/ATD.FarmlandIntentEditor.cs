@@ -8,6 +8,7 @@ using Mafi;
 using Mafi.Collections;
 using Mafi.Core;
 using Mafi.Core.Factory.Lifts;
+using Mafi.Core.GameLoop;
 using Mafi.Core.Prototypes;
 using Mafi.Core.Terrain;
 using Mafi.Core.Terrain.Designation;
@@ -64,10 +65,11 @@ public static partial class AutoDepthDesignation
         };
     }
 
-    internal static void RegisterFarmlandTool(DependencyResolver resolver)
+    internal static void RegisterDesignationTools(DependencyResolver resolver)
     {
+        if (!resolver.TryResolve(out UiContext context)) return;
+        s_removalHint = new RemovalHint(context);
         if (resolver.TryResolve(out ToolbarHud toolbar)
-            && resolver.TryResolve(out UiContext context)
             && resolver.TryResolve(out NewInstanceOf<TerrainCursor> cursor)
             && resolver.TryResolve(out NewInstanceOf<TerrainAreaOutlineRenderer> outline)
             && resolver.TryResolve(out TowerAreasRenderer towerAreas)
@@ -84,12 +86,18 @@ public static partial class AutoDepthDesignation
         s_farmlandTool?.Dispose();
         s_farmlandTool = null;
         s_farmlandRemovalPreviewController = null;
+        s_filteredController = null;
+        s_filteredRemoval = null;
+        s_removalHint?.RemoveFromHierarchy();
+        s_removalHint = null;
     }
 
     private sealed class FarmlandDesignationTool : IToolbarItemController, IDisposable
     {
         private readonly UiContext m_context;
         private readonly TerrainCursor m_cursor;
+        private FilteredRemoval? m_filteredRemoval;
+        private Tile2i? m_removalEnd;
         private readonly TerrainAreaOutlineRenderer m_outline;
         private readonly IActivator m_overlay;
         private readonly DesignationControllerCursors m_cursors;
@@ -128,6 +136,7 @@ public static partial class AutoDepthDesignation
 
         public ControllerConfig Config => ControllerConfig.Tool;
         public bool IsActive => m_active;
+        internal TerrainCursor Cursor => m_cursor;
         public bool IsVisible { get; private set; }
         public bool DeactivateShortcutsIfNotVisible => true;
         public event Action<IToolbarItemController>? VisibilityChanged;
@@ -166,6 +175,7 @@ public static partial class AutoDepthDesignation
             if (m_active || !IsVisible)
                 return;
             m_active = true;
+            m_context.GameLoopEvents.SyncUpdate.AddNonSaveable(this, SyncRemoval);
             m_heightBias = 0;
             m_cursor.SetOceanIntersection(enabled: false);
             m_cursor.Activate();
@@ -179,6 +189,7 @@ public static partial class AutoDepthDesignation
             if (!m_active)
                 return;
             m_active = false;
+            m_context.GameLoopEvents.SyncUpdate.RemoveNonSaveable(this, SyncRemoval);
             FinishDrag();
             HidePreview();
             m_toolbox.Hide();
@@ -208,6 +219,9 @@ public static partial class AutoDepthDesignation
 
         private void FinishDrag()
         {
+            m_filteredRemoval?.Hide(s_desigRenderer);
+            m_filteredRemoval = null;
+            m_removalEnd = null;
             ClearRemovalHighlights();
             m_dragOrigin = null;
             m_dragBaseHeight = null;
@@ -216,6 +230,8 @@ public static partial class AutoDepthDesignation
 
         private void HidePreview()
         {
+            m_filteredRemoval?.Hide(s_desigRenderer);
+            m_removalEnd = null;
             ClearRemovalHighlights();
             ClearFarmlandBrushPreview();
             m_outline.Hide();
@@ -227,6 +243,13 @@ public static partial class AutoDepthDesignation
                 foreach (var designation in m_selectedForRemoval)
                     renderer.HideRemovalImmediate(designation.OriginTileCoord);
             m_selectedForRemoval.Clear();
+        }
+
+        private void SyncRemoval(GameTime time)
+        {
+            if (m_filteredRemoval != null && m_dragOrigin is Tile2i start && m_removalEnd is Tile2i end
+                && s_desigManager is { } manager && s_desigRenderer is { IsActive: true } renderer)
+                m_filteredRemoval.Preview(manager, renderer, start, end);
         }
 
         public bool InputUpdate()
@@ -271,6 +294,8 @@ public static partial class AutoDepthDesignation
             if (beginClear)
             {
                 m_dragOrigin = cursor;
+                if (CaptureRemovalFilter(shortcuts, RemovalType.Farmland) is { } filter)
+                    m_filteredRemoval = new FilteredRemoval(filter);
                 clearing = true;
             }
             if (!m_dragOrigin.HasValue)
@@ -287,12 +312,13 @@ public static partial class AutoDepthDesignation
                 if (clearing && s_desigManager is { } manager)
                 {
                     Tile2i removalEnd = GetDesignationRemovalEnd(start, cursor);
-                    var scheduled = ScheduleSharedDesignationRemoval(m_context.InputScheduler,
-                        manager.SelectDesignationsInArea(start, removalEnd).Select(designation => designation.OriginTileCoord),
-                        GetFarmlandRemovalCells(start, removalEnd).Select(cell => cell.Origin));
+                    var scheduled = m_filteredRemoval?.Submit(m_context.InputScheduler)
+                        ?? ScheduleSharedDesignationRemoval(m_context.InputScheduler,
+                            manager.SelectDesignationsInArea(start, removalEnd).Select(designation => designation.OriginTileCoord),
+                            GetFarmlandRemovalCells(start, removalEnd).Select(cell => cell.Origin));
                     if (scheduled.HasValue)
                         m_context.UiSounds.Play(UiSound.DesignationRemove);
-                    else if (start == cursor)
+                    else if (m_filteredRemoval == null && start == cursor)
                     {
                         m_context.InputMgr.DeactivateController(this);
                         return true;
@@ -315,12 +341,17 @@ public static partial class AutoDepthDesignation
             if (clearing)
             {
                 Tile2i removalEnd = GetDesignationRemovalEnd(anchor, cursor);
-                if (s_desigManager is { } manager && s_desigRenderer is { IsActive: true } renderer)
-                    manager.UpdateSelectedDesignationsInArea(anchor, removalEnd,
-                        designation => renderer.ShowRemovalImmediate(designation.OriginTileCoord),
-                        designation => renderer.HideRemovalImmediate(designation.OriginTileCoord),
-                        _ => true, m_selectedForRemoval);
-                DrawFarmlandRemovalPreview(anchor, removalEnd);
+                if (m_filteredRemoval != null)
+                    m_removalEnd = removalEnd;
+                else
+                {
+                    if (s_desigManager is { } manager && s_desigRenderer is { IsActive: true } renderer)
+                        manager.UpdateSelectedDesignationsInArea(anchor, removalEnd,
+                            designation => renderer.ShowRemovalImmediate(designation.OriginTileCoord),
+                            designation => renderer.HideRemovalImmediate(designation.OriginTileCoord),
+                            _ => true, m_selectedForRemoval);
+                    DrawFarmlandRemovalPreview(anchor, removalEnd);
+                }
                 m_outline.SetArea(RectangleTerrainArea2i.FromTwoPositions(anchor, removalEnd), TerrainDesignationController.REMOVE_AREA_COLOR);
                 m_outline.Show();
             }

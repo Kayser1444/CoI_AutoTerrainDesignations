@@ -1203,7 +1203,9 @@ namespace AutoTerrainDesignations
 
         internal static void ResetWorldRuntimeState()
         {
+            ResetTerrainSelection();
             ResetFarmlandOverlayProbe();
+            SlopeChevrons.Reset();
             ResetFarmlandIntent();
             ResetIdleMineTowerCache();
             ResetDefaultMine();

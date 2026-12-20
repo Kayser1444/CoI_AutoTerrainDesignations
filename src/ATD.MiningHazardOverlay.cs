@@ -461,11 +461,11 @@ namespace AutoTerrainDesignations
                 }
                 public LandFence? LandPerimeter { get; private set; }
                 private readonly IEnumerable<Tile2i> m_designationOrigins;
-                public IEnumerable<bool> PrepareFence(TerrainManager terrain)
+                public IEnumerable<bool> PrepareFence(TerrainManager terrain, FencePerimeter.Workspace? workspace = null)
                 {
                     if (LandPerimeter != null) yield break;
                     var rim = new FencePerimeter();
-                    foreach (var progress in rim.Trace(FenceCuts, FenceFills, Conflicts, m_designationOrigins))
+                    foreach (var progress in rim.Trace(FenceCuts, FenceFills, Conflicts, m_designationOrigins, workspace))
                         yield return progress;
                     LandPerimeter = new LandFence(rim, terrain);
                 }
@@ -534,6 +534,10 @@ namespace AutoTerrainDesignations
             private readonly bool m_combined;
             private readonly IEvent<ReadOnlyArraySlice<Tile2iAndIndex>>? m_heightChanges, m_materialChanges;
             private readonly DisturbanceCutBounds? m_bounds;
+            // Only the main rebuild uses these buffers. Tower previews can run
+            // between its slices and must keep their own scratch space.
+            private readonly FencePerimeter.Workspace m_fenceWorkspace = new();
+            private readonly DisturbanceColumns m_markerColumns = new();
 
             private bool Inspecting => m_combined && s_overlayMode == OverlayMode.Inspect;
             private bool PreviewVisible => MiningHazardFencePreviewEnabled
@@ -1007,7 +1011,7 @@ namespace AutoTerrainDesignations
                 var history = current?.Coverage.History;
                 if (m_bounds == null && !ReferenceEquals(history?.Layout, designations)) history = null;
                 ProjectionPass? projectionPass = m_combined && !reuse && !visualOnly
-                    ? new ProjectionPass(designations, history, m_bounds, revision == m_terrainRevision, m_fulfilled) : null;
+                    ? new ProjectionPass(designations, history, m_bounds, revision == m_terrainRevision, m_fulfilled, m_markerColumns) : null;
                 if (reuse || visualOnly)
                 {
                     tiles = current!.Coverage.CutTiles;
@@ -1136,7 +1140,7 @@ namespace AutoTerrainDesignations
                 {
                     fenceTimer.Start();
                     long sliceStart = 0;
-                    foreach (var _ in coverage.PrepareFence(m_manager.TerrainManager))
+                    foreach (var _ in coverage.PrepareFence(m_manager.TerrainManager, m_fenceWorkspace))
                     {
                         if (fenceTimer.ElapsedMilliseconds - sliceStart < MarkerMeshBudgetMs) continue;
                         fenceTimer.Stop();
@@ -1208,7 +1212,9 @@ namespace AutoTerrainDesignations
                     LogInfo(InspectionStatus() + $" projectionMs={projectionMilliseconds:0.##} slices={projectionSlices}"
                         + $" local={projectionPass!.IsUpdate} fillUpdate={projectionPass.RulesOnly}"
                         + $" traced={projectionPass.Retraced}/{(projectionPass.RulesOnly ? projectionPass.Next.FillOrigins.Count : projectionPass.Next.Traces.Count)}"
-                        + $" newChunks={chunks} meshMs={meshTimer.Elapsed.TotalMilliseconds:0.##} wallMs={rebuildTimer.ElapsedMilliseconds}.");
+                        + $" newChunks={chunks} meshMs={meshTimer.Elapsed.TotalMilliseconds:0.##} wallMs={rebuildTimer.ElapsedMilliseconds}"
+                        + $" managedMiB={GC.GetTotalMemory(false) >> 20} heapMiB={UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong() >> 20}"
+                        + $" gcCount={GC.CollectionCount(0)} gcMode={UnityEngine.Scripting.GarbageCollector.GCMode}.");
                     yield break;
                 }
 
