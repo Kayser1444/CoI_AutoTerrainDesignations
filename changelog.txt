@@ -1,3 +1,7 @@
+v0.15.1 | 2026-12-20
+
+* Fixed: The Terrain blueprint library could fail to open on game installations missing Newtonsoft.Json. ATD now includes the required library
+
 v0.15.0 | 2026-12-20
 
 * **Copy** and **Cut** now pick up mining, dumping, leveling and farmland designations. Buildings take priority in a mixed selection unless you turn on the terrain button

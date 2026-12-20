@@ -4,6 +4,7 @@ obj/
 *.dll
 *.pdb
 *.mdb
+/Newtonsoft.Json.LICENSE.md
 
 # Generated mod packages
 artifacts/

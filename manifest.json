@@ -11,6 +11,7 @@
   "max_verified_game_version": "0.8.9",
   "primary_dlls": [
     "0Harmony.dll",
+    "Newtonsoft.Json.dll",
     "AutoTerrainDesignations.dll"
   ],
   "mod_dependencies": [],

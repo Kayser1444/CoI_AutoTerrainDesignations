@@ -680,6 +680,9 @@ namespace AutoTerrainDesignations.Tools.AccessV2FixtureRunner
             string fileName = new AssemblyName(args.Name).Name + ".dll";
             string modCandidate = Path.Combine(s_modDirectory, fileName);
             if (File.Exists(modCandidate)) return Assembly.LoadFrom(modCandidate);
+            // A newer game's Managed folder must not mask a missing ATD dependency.
+            if (fileName == "Newtonsoft.Json.dll")
+                throw new FileNotFoundException("Missing bundled Json.NET assembly.", modCandidate);
             string managedCandidate = Path.Combine(s_managedDirectory, fileName);
             return File.Exists(managedCandidate)
                 ? Assembly.LoadFrom(managedCandidate)

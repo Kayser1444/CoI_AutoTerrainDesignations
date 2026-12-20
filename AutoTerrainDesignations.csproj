@@ -51,7 +51,8 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
   <Target Name="CopyModFilesToProjectRoot" AfterTargets="Build" Condition="'$(SkipModDeployment)' != 'true'">
     <Message Text="Copying mod files to project root..." Importance="High" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ProjectDir)" OverwriteReadOnlyFiles="true" />
-    <Copy SourceFiles="$(OutDir)0Harmony.dll" DestinationFolder="$(ProjectDir)" Condition="Exists('$(OutDir)0Harmony.dll')" OverwriteReadOnlyFiles="true" />
+    <Copy SourceFiles="$(TargetDir)0Harmony.dll;$(TargetDir)Newtonsoft.Json.dll;$(TargetDir)Newtonsoft.Json.LICENSE.md"
+          DestinationFolder="$(ProjectDir)" OverwriteReadOnlyFiles="true" />
     <Delete Files="$(ProjectDir)$(TargetFileName).old" />
   </Target>
 
@@ -121,10 +122,6 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
     </Reference>
 
     <Reference Include="mscorlib" />
-    <Reference Include="Newtonsoft.Json">
-      <HintPath>$(CaptainIndustryManagedPath)\Newtonsoft.Json.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
   </ItemGroup>
@@ -133,6 +130,10 @@ is included by mistake, I intend to correct it promptly upon discovery or notice
     <PackageReference Include="Lib.Harmony" Version="2.4.3">
       <IncludeAssets>compile; runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
+    <!-- Older game installations can lack Json.NET. Ship the same assembly and notice we build with. -->
+    <PackageReference Include="Newtonsoft.Json" Version="[13.0.4]" GeneratePathProperty="true" />
+    <None Include="$(PkgNewtonsoft_Json)\LICENSE.md" Link="Newtonsoft.Json.LICENSE.md"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

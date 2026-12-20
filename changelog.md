@@ -1,5 +1,11 @@
 v0.15.1 [unreleased]
 
+- Approved offline run `20261220-211036-069` with AutoHelpers `3d9aef9` and game assemblies from 0.8.9 build 638. All 20 terrain cases, 14 embedded fixture groups, 12 staged Release groups and 21 archive entries passed. The ten language files and four saved configuration keys are unchanged from 0.15.0.
+- Bundle Newtonsoft.Json 13.0.4 and its MIT notice so terrain blueprints work when the game lacks Json.NET. Load it after Harmony and before ATD. Keep existing terrain libraries and share strings compatible.
+- Check deployed dependencies against the restored package and verify ZIP contents against build inputs. Add an offline regression option that checks the Release package in memory and keeps its results separate from the live release checks.
+- Reproduced the library opening failure without Json.NET in standalone Unity Mono. Opening, saving and reading blueprints succeeded with bundled Json.NET and with the game's 13.0.2 loaded first. The exact 0.8.8d installation was unavailable. The checksum fixture now accepts Mono's I/O error for an invalid GZip checksum and still checks that no data changed.
+- The maintainer waived the eight live scenarios for this dependency hotfix only. The first offline run found a different valid route in `nh-iron`. A delayed first search pass reproduced the same route on 0.15.0. Both versions matched the existing expectations in isolation. No planner code or expected measurements changed.
+
 v0.15.0 [released]
 
 - Built from ATD `4d3dcad` and AutoHelpers `3d9aef9`. Verified all 19 ZIP entries against the build inputs, including CRCs, portable paths, both DLLs, manifest, save compatibility flags, public release notes and ten language bundles. The packaged DLL passed all 12 fixture groups. ZIP SHA-256 `1649C157A1B53B0C9A0FAB504E370D3B037ADF10EA09E08AA03C69B9FAB5B178`.

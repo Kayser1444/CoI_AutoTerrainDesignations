@@ -1,18 +1,32 @@
 #Requires -Version 7.0
 # Run from the installed ATD checkout. -Verify only reads the last release check.
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Full')]
 param(
+    [Parameter(ParameterSetName='Verify')]
     [switch]$Verify,
+    [Parameter(ParameterSetName='Offline')]
+    [switch]$OfflineOnly,
     [string]$Managed = $env:CAPTAIN_INDUSTRY_MANAGED_PATH
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. "$PSScriptRoot/atd-package.ps1"
 if (!$Managed) { $Managed = 'C:\Program Files (x86)\Steam\steamapps\common\Captain of Industry\Captain of Industry_Data\Managed' }
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $lab = "$PSScriptRoot/AccessV2FixtureRunner"
 $controller = "$root/../CoI_KaysersWorkspace/tools/coi-game.ps1"
 $results = "$root/artifacts/regression/release"
+$lockPath = "$results/check.lock"
+if ($OfflineOnly) { $results = "$results/offline" }
 $latest = "$results/latest.json"
+# One-off live-test waiver for the 0.15.1 dependency hotfix. Approve a specific
+# completed offline report locally. A later offline run cannot replace it.
+$approvedHotfix = "$results/offline/0.15.1-approved.json"
+if ($Verify -and (Test-Path -LiteralPath $approvedHotfix) -and
+    (Get-Content -Raw -LiteralPath "$root/manifest.json" | ConvertFrom-Json).version -ceq '0.15.1') {
+    $latest = $approvedHotfix
+    $OfflineOnly = $true
+}
 $instructions = 'Run pwsh -File ./tools/test-release.ps1 and review docs/test/gameplay-regression.md.'
 $scenarios = [ordered]@{
     nh = @{Fixture='nh'}
@@ -29,7 +43,7 @@ function Get-CandidateHash {
     # Commits and the changelog's subsequent [packaged] marker must not invalidate the check.
     $files = @(
         Get-Item "$root/AutoTerrainDesignations.csproj","$root/manifest.json","$root/config.json",
-            "$root/build.ps1","$PSScriptRoot/test-release.ps1","$PSScriptRoot/sync-english.ps1"
+            "$root/build.ps1","$PSScriptRoot/test-release.ps1","$PSScriptRoot/atd-package.ps1","$PSScriptRoot/sync-english.ps1"
         Get-ChildItem "$root/src" -Recurse -File -Filter *.cs
         Get-ChildItem "$root/assets" -Recurse -File
         Get-ChildItem "$root/translations" -File -Filter *.json
@@ -53,7 +67,7 @@ function Assert-Complete($report) {
     $ids = @(Import-Csv "$lab/terrain.csv" | ForEach-Object id)
     if ($report.status -ne 'PASS' -or $report.fixtures -ne 'PASS' -or
         !$report.offline -or (Compare-Object $ids @($report.offline.id)) -or
-        !$report.live -or (Compare-Object @($scenarios.Keys) @($report.live.id)) -or
+        (!$OfflineOnly -and (!$report.live -or (Compare-Object @($scenarios.Keys) @($report.live.id)))) -or
         (@($report.offline) + @($report.live) | Where-Object status -ne 'PASS')) {
         throw "ATD regression check incomplete or requires review. See $latest. $instructions"
     }
@@ -65,7 +79,12 @@ function Assert-Complete($report) {
 if ($Verify) {
     if (!(Test-Path -LiteralPath $latest)) { throw "Missing ATD regression results. $instructions" }
     $report = Get-Content -Raw -LiteralPath $latest | ConvertFrom-Json
+    if ($OfflineOnly -and ($report.version -cne '0.15.1' -or $report.offlineOnly -ne $true -or
+        $report.stage -ne 'complete' -or $report.package -ne 'PASS' -or $report.live.Count -ne 0)) {
+        throw 'Expected a completed offline 0.15.1 hotfix report including the Release package checks.'
+    }
     Assert-Complete $report
+    if ($OfflineOnly) { Write-Warning 'ATD 0.15.1 only: live scenarios waived. Verified offline results and package checks.' }
     Write-Host "Verified ATD $($report.version) regression results from $($report.run)."
     return
 }
@@ -88,7 +107,7 @@ function Invoke-LiveSuite {
     $deployed = @{}
     if (Get-Process 'Captain of Industry' -ErrorAction SilentlyContinue) { throw 'Close the game before release checks.' }
     try {
-        foreach ($name in '0Harmony.dll','AutoTerrainDesignations.dll') {
+        foreach ($name in @($manifest.primary_dlls) + 'Newtonsoft.Json.LICENSE.md') {
             $source = "$root/bin/ReplayLab/Debug/net48/$name"
             $hash = (Get-FileHash -LiteralPath $source).Hash
             if ($name -eq 'AutoTerrainDesignations.dll' -and $hash -ne $report.assembly) {
@@ -140,14 +159,15 @@ function Invoke-LiveSuite {
 
 $run = "$results/$([datetime]::UtcNow.ToString('yyyyMMdd-HHmmss-fff'))"
 $null = New-Item -ItemType Directory -Path $run
-$lock = [IO.File]::Open("$results/check.lock",'OpenOrCreate','ReadWrite','None')
-$report = [ordered]@{run=$run; status='RUNNING'; stage='setup'; fixtures='PENDING'; offline=@(); live=@()}
+$lock = [IO.File]::Open($lockPath,'OpenOrCreate','ReadWrite','None')
+$report = [ordered]@{run=$run; offlineOnly=$OfflineOnly.IsPresent; status='RUNNING'; stage='setup'; fixtures='PENDING'; offline=@(); live=@()}
 try {
     Save-Report
-    if (Get-Process 'Captain of Industry' -ErrorAction SilentlyContinue) { throw 'Close the game before release checks.' }
-    $report.version = (Get-Content -Raw "$root/manifest.json" | ConvertFrom-Json).version
+    if (!$OfflineOnly -and (Get-Process 'Captain of Industry' -ErrorAction SilentlyContinue)) { throw 'Close the game before release checks.' }
+    $manifest = Get-Content -Raw "$root/manifest.json" | ConvertFrom-Json
+    $report.version = $manifest.version
     $report.candidate = Get-CandidateHash
-    Assert-Saves
+    if (!$OfflineOnly) { Assert-Saves }
     $report.stage = 'terrain'
     Save-Report
     try {
@@ -162,15 +182,30 @@ try {
     $report.stage = 'embedded fixtures'
     $runtime = "$root/artifacts/regression/results/terrain.runtimeconfig.json"
     $dll = "$root/bin/ReplayLab/Debug/net48/AutoTerrainDesignations.dll"
+    Assert-AtdDependencies (Split-Path -Parent $dll)
     dotnet exec --runtimeconfig $runtime "$lab/bin/Debug/net48/AccessV2FixtureRunner.exe" $dll $Managed |
         Tee-Object -FilePath "$run/fixtures.log"
     if ($LASTEXITCODE) { throw 'Embedded fixture suite failed.' }
     $report.fixtures = 'PASS'
-    $report.stage = 'game startup'
-    Save-Report
-    Invoke-LiveSuite
+    if ($OfflineOnly) {
+        $report.stage = 'offline package check'
+        Save-Report
+        pwsh -NoProfile -File "$root/build.ps1" -Configuration Release -CheckPackage -CurrentManagedPath $Managed |
+            Tee-Object -FilePath "$run/package.log"
+        if ($LASTEXITCODE) { throw 'Release package check failed.' }
+        $report.stage = 'Release DLL fixtures'
+        $release = "$root/artifacts/package-check/AutoTerrainDesignations/AutoTerrainDesignations.dll"
+        dotnet exec --runtimeconfig $runtime "$lab/bin/Debug/net48/AccessV2FixtureRunner.exe" $release $Managed |
+            Tee-Object -FilePath "$run/release-fixtures.log"
+        if ($LASTEXITCODE) { throw 'Release DLL fixture suite failed.' }
+        $report.package = 'PASS'
+    } else {
+        $report.stage = 'game startup'
+        Save-Report
+        Invoke-LiveSuite
+        Assert-Saves
+    }
     $report.stage = 'verification'
-    Assert-Saves
     if (@($report.offline) + @($report.live) | Where-Object status -eq 'REVIEW') {
         $report.status = 'REVIEW'
         throw "Review unexpected differences in $run/report.json before packaging. $instructions"
@@ -178,7 +213,11 @@ try {
     $report.status = 'PASS'
     Assert-Complete $report
     $report.stage = 'complete'
-    Write-Host "PASS ATD $($report.version) embedded fixtures, $($report.offline.Count) terrain cases, $($report.live.Count) live scenarios."
+    if ($OfflineOnly) {
+        Write-Host "PASS ATD $($report.version) offline only: $($report.offline.Count) terrain cases, embedded and Release fixtures, in-memory ZIP. Live checks skipped."
+    } else {
+        Write-Host "PASS ATD $($report.version) embedded fixtures, $($report.offline.Count) terrain cases, $($report.live.Count) live scenarios."
+    }
 } catch {
     if ($report.status -ne 'REVIEW') { $report.status = 'FAIL' }
     $report.error = $_.Exception.Message

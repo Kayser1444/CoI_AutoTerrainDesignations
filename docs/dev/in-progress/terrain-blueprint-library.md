@@ -90,8 +90,10 @@ BDT measures saved building geometry independently of terrain patterns.
 
 Open [TerrainLibrary](../../../src/Blueprints/TerrainLibrary.cs) with the
 game's `IFileSystemHelper` when entering the Terrain tab. Keep the instance
-with the book. Never attach it to the world or its save. The game supplies
-Newtonsoft.Json, so there is no additional DLL to distribute.
+with the book. Never attach it to the world or its save. ATD ships its own
+Newtonsoft.Json DLL and MIT notice because older game installations can
+lack this dependency. The manifest loads it after Harmony and before ATD.
+The loader can reuse a matching assembly already loaded by the game.
 
 - Use the root ID `Guid.Empty` for the top level. Every other folder or
   blueprint has its own persistent ID. Keep the folder and selected IDs

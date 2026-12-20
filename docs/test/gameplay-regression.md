@@ -1,6 +1,6 @@
 # ATD gameplay regression checks
 
-## Required for every ATD release
+## Standard ATD release checks
 
 After finalizing the candidate and before the release-preparation commit,
 run the following from the installed ATD checkout in PowerShell 7.
@@ -57,6 +57,34 @@ pwsh -NoProfile -File ./tools/test-release.ps1 -Verify
 
 The individual commands below are for diagnosis. Running a subset does
 not qualify a release.
+
+## Reduced offline run
+
+```powershell
+pwsh -NoProfile -File ./tools/test-release.ps1 -OfflineOnly
+```
+
+This runs all terrain cases and embedded fixtures, checks the Release ZIP
+in memory and runs the fixtures available in the staged Release DLL.
+It skips the game and saves. Results go to
+`artifacts/regression/release/offline/latest.json`. The full release report
+and existing ZIPs stay untouched. Normally only a full pass qualifies for
+`-Verify`.
+
+The maintainer waived the eight live scenarios for the 0.15.1 dependency
+hotfix only. For that version, `-Verify` can read the specifically approved
+copy at `artifacts/regression/release/offline/0.15.1-approved.json`.
+It still checks the candidate fingerprint, every terrain result, the embedded
+fixtures and the Release package checks. A subsequent offline run leaves
+this copy alone. Other versions still require the full report.
+
+For just the packaging check, run
+`pwsh -NoProfile -File ./build.ps1 -Configuration Release -CheckPackage`.
+This builds without deploying, stages files under `artifacts/package-check`
+and checks the same archive layout used for release. The checks require
+Harmony, Json.NET and ATD in manifest load order. They compare the Json.NET
+DLL and MIT notice to the restored NuGet files and every ZIP entry to its
+build input. A game-provided DLL can have the same assembly version.
 
 ## Offline terrain
 

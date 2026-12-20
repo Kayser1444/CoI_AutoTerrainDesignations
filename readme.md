@@ -74,6 +74,8 @@ Update 4.3 compatibility remains **technical and experimental**, with extensive 
 Edit English UI text in `src/ATD.Localization.cs`. Debug and Release builds automatically update matching entries in `translations/en.json` and add new keys. Other languages and keys defined outside that file are preserved. Restart the game after building to see the changes.
 
 ## License
+ATD bundles [Json.NET](https://www.nuget.org/packages/Newtonsoft.Json/13.0.4). The release includes its MIT notice in `Newtonsoft.Json.LICENSE.md`.
+
 ATD code is licensed under the [MIT License](LICENSE). The fence posts use a reduced copy of Kayser1444's Rough Timber albedo from Kayser's Pre-Industrial Era, licensed under the [Captain of Industry Open License 1.0](assets/KPIE/LICENSE.md).
 
 ## Attribution and trademarks

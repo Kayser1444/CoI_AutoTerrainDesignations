@@ -373,14 +373,17 @@ internal static class TerrainLibraryFixtures
             var compressed = Convert.FromBase64String(valid.Substring(5));
             var checksum = (byte[])compressed.Clone();
             checksum[checksum.Length - 8] ^= 1;
+            var badChecksum = "ATD1:" + Convert.ToBase64String(checksum);
             foreach (var bad in new[]
             {
                 "ATD999:abc", "ATD1:invalid", "ATD1:", PackJson("{"), PackJson("{}"),
                 "ATD1:" + Convert.ToBase64String(compressed, 0, compressed.Length - 1),
-                "ATD1:" + Convert.ToBase64String(checksum),
                 "ATD1:" + Convert.ToBase64String(compressed.Concat(new byte[] { 1 }).ToArray())
             })
                 Reject<InvalidDataException>(() => book.Import(parent, bad));
+            // Mono's GZipStream reports a failed CRC as IOException. The import dialog handles both.
+            try { Reject<InvalidDataException>(() => book.Import(parent, badChecksum)); }
+            catch (IOException) when (Type.GetType("Mono.Runtime") != null) { }
             Require(Snapshot(dir) == snapshot && book.Find(parent).Children.Count == 0,
                 "Failed import modified the destination, library or backups.");
         });

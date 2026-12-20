@@ -10,18 +10,23 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
     [switch]$Package,
+    [switch]$CheckPackage,
     [string]$CurrentManagedPath = '',
     [switch]$ReplayLab
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/tools/atd-package.ps1"
 $solution = Join-Path $PSScriptRoot 'AutoTerrainDesignations.sln'
 $manifestPath = Join-Path $PSScriptRoot 'manifest.json'
 $artifactsDir = Join-Path $PSScriptRoot 'artifacts'
 $stagingDir = Join-Path $artifactsDir 'package'
 $archiveDir = Join-Path $PSScriptRoot 'archive'
 
-if (-not $PSBoundParameters.ContainsKey('Package')) {
+if ($CheckPackage) {
+    if ($Package -or $ReplayLab) { throw 'CheckPackage requires a normal build and cannot publish a ZIP.' }
+    $stagingDir = Join-Path $artifactsDir 'package-check'
+} elseif (-not $PSBoundParameters.ContainsKey('Package')) {
     $Package = $Configuration -eq 'Release' -and -not $ReplayLab
 }
 if ($Package -and $ReplayLab) {
@@ -39,13 +44,14 @@ function Assert-ReleaseRegression {
 Assert-ReleaseRegression
 Write-Host "Building AutoTerrainDesignations ($Configuration)..."
 $buildArguments = @('-c', $Configuration, "-p:EnableReplayLab=$($ReplayLab.IsPresent)")
+if ($CheckPackage) { $buildArguments += '-p:SkipModDeployment=true' }
 if ($CurrentManagedPath) {
     $buildArguments += "-p:CaptainIndustryManagedPath=$CurrentManagedPath"
 }
 dotnet build $solution @buildArguments
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-if (-not $Package) {
+if (-not ($Package -or $CheckPackage)) {
     Write-Host 'Build completed.'
     exit 0
 }
@@ -64,15 +70,7 @@ $packageRootName = 'AutoTerrainDesignations'
 $zipPath = Join-Path $PSScriptRoot ("{0}-{1}.zip" -f $packageId, $packageVersion)
 $packageRootDir = Join-Path $stagingDir $packageRootName
 $binaryDirectory = Join-Path $PSScriptRoot "bin\$Configuration\net48"
-
-# Archive old zip files
-New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null
-$oldZips = Get-ChildItem -Path $PSScriptRoot -Filter "$packageId-*.zip" -File -ErrorAction SilentlyContinue
-foreach ($oldZip in $oldZips) {
-    $archivePath = Join-Path $archiveDir $oldZip.Name
-    Move-Item -Path $oldZip.FullName -Destination $archivePath -Force
-    Write-Host "Archived: $($oldZip.Name)"
-}
+Assert-AtdDependencies $binaryDirectory
 
 New-Item -ItemType Directory -Path $artifactsDir -Force | Out-Null
 if (Test-Path -LiteralPath $stagingDir) {
@@ -83,39 +81,22 @@ if (Test-Path -LiteralPath $stagingDir) {
 }
 New-Item -ItemType Directory -Path $packageRootDir -Force | Out-Null
 
-$filesToInclude = @(
-    'manifest.json',
-    'config.json',
-    'AutoTerrainDesignations.dll',
-    '0Harmony.dll',
-    'Thumbnail.png',
-    'changelog.txt',
-    'readme.md',
-    'LICENSE',
-    'assets/KPIE/LICENSE.md'
-)
-
-foreach ($file in $filesToInclude) {
-    $sourceDirectory = if ($file -like '*.dll') { $binaryDirectory } else { $PSScriptRoot }
-    $sourcePath = Join-Path $sourceDirectory $file
-    if (-not (Test-Path -LiteralPath $sourcePath)) { throw "Missing package input: $sourcePath" }
-    if (Test-Path -LiteralPath $sourcePath) {
-        New-Item -ItemType Directory -Path (Split-Path -Parent (Join-Path $packageRootDir $file)) -Force | Out-Null
-        Copy-Item $sourcePath -Destination (Join-Path $packageRootDir $file) -Force
+$packageInputs = @{}
+foreach ($file in 'manifest.json','config.json','Thumbnail.png','changelog.txt','readme.md','LICENSE','assets/KPIE/LICENSE.md') {
+    $packageInputs[$file] = Join-Path $PSScriptRoot $file
+}
+foreach ($file in @($manifest.primary_dlls) + 'Newtonsoft.Json.LICENSE.md') {
+    $packageInputs[$file] = Join-Path $binaryDirectory $file
+}
+foreach ($translation in Get-ChildItem -LiteralPath "$PSScriptRoot/translations" -Filter '*.json' -File) {
+    if (!$translation.Name.StartsWith('.') -and $translation.Name -notin 'source.json','template.json') {
+        $packageInputs["translations/$($translation.Name)"] = $translation.FullName
     }
 }
-
-$translationsDir = Join-Path $PSScriptRoot 'translations'
-if (Test-Path $translationsDir) {
-    $packageTranslationsDir = Join-Path $packageRootDir 'translations'
-    New-Item -ItemType Directory -Path $packageTranslationsDir -Force | Out-Null
-    Get-ChildItem -Path $translationsDir -Filter '*.json' -File |
-        Where-Object { -not $_.Name.StartsWith('.') -and $_.Name -notin @('source.json', 'template.json') } |
-        Copy-Item -Destination $packageTranslationsDir -Force
-}
-
-if (Test-Path $zipPath) {
-    Remove-Item $zipPath -Force
+foreach ($file in $packageInputs.Keys) {
+    $destination = Join-Path $packageRootDir $file
+    New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
+    Copy-Item -LiteralPath $packageInputs[$file] -Destination $destination -Force
 }
 
 Add-Type -AssemblyName System.IO.Compression
@@ -124,12 +105,12 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 # ZIP entry names must use forward slashes.  Compress-Archive has historically
 # emitted Windows-style backslashes in some host/module combinations, which
 # makes the package fail to extract correctly with some Linux archive tools.
-$zipStream = [System.IO.File]::Open($zipPath, [System.IO.FileMode]::CreateNew)
+$zipStream = [System.IO.MemoryStream]::new()
 try {
     $zip = [System.IO.Compression.ZipArchive]::new(
         $zipStream,
         [System.IO.Compression.ZipArchiveMode]::Create,
-        $false)
+        $true)
     try {
         Get-ChildItem -Path $stagingDir -File -Recurse | ForEach-Object {
             $entryName = $_.FullName.Substring($stagingDir.Length).TrimStart('\', '/').
@@ -154,22 +135,27 @@ try {
     finally {
         $zip.Dispose()
     }
+    Assert-AtdArchive $zipStream $packageInputs
+    if ($CheckPackage) {
+        Write-Host 'Package check passed in memory. No release ZIP created.'
+        return
+    }
+
+    # Only archive the previous package once its replacement has passed verification.
+    New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null
+    foreach ($oldZip in Get-ChildItem -Path $PSScriptRoot -Filter "$packageId-*.zip" -File) {
+        Move-Item -LiteralPath $oldZip.FullName -Destination (Join-Path $archiveDir $oldZip.Name) -Force
+        Write-Host "Archived: $($oldZip.Name)"
+    }
+    $output = [IO.File]::Open($zipPath, [IO.FileMode]::CreateNew)
+    try { $zipStream.WriteTo($output) } finally { $output.Dispose() }
+    $zipStream.Position = 0
+    if ((Get-FileHash -LiteralPath $zipPath).Hash -ne (Get-FileHash -InputStream $zipStream).Hash) {
+        throw "Written ZIP differs from the verified archive: $zipPath"
+    }
 }
 finally {
     $zipStream.Dispose()
-}
-
-$readZip = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
-try {
-    $invalidEntry = $readZip.Entries |
-        Where-Object { $_.FullName.Contains('\') } |
-        Select-Object -First 1
-}
-finally {
-    $readZip.Dispose()
-}
-if ($invalidEntry) {
-    throw "Package contains a non-portable ZIP entry name: $($invalidEntry.FullName)"
 }
 
 Write-Host "Created package: $zipPath"
