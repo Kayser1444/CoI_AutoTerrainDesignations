@@ -1,4 +1,4 @@
-v0.15.1 [packaged]
+v0.15.1 [released]
 
 - Built from ATD `d1fd97a` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, including the Json.NET DLL and notice, load order, save compatibility flags and public notes. The extracted DLL passed 12 fixture groups and four standalone Mono checks. All 11 Tower 56 replays matched the Debug plans cell for cell. ZIP SHA-256 `82EB512EAA4FF6EBD71B613075EA70896EEA2DB383EF6F79FAECDE80FB330E32`.
 - Offline run `20261220-215101-716` with AutoHelpers `3d9aef9` and 0.8.9 build 638 passed all 20 terrain cases, 14 embedded fixture groups, 12 staged Release groups and 21 archive entry checks.
