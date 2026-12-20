@@ -1,5 +1,6 @@
-v0.15.1 [unreleased]
+v0.15.1 [packaged]
 
+- Built from ATD `e52251b` and AutoHelpers `3d9aef9`. Verified all 21 ZIP entries, including the Json.NET DLL and license, CRCs, portable paths, manifest load order, save compatibility flags and public notes. The extracted DLL passed 12 fixture groups and four standalone Mono checks. ZIP SHA-256 `01FD6B771ECDE6CC8803780085E61D6136F91C34E02C2AACA1120010007D587D`.
 - Approved offline run `20261220-211036-069` with AutoHelpers `3d9aef9` and game assemblies from 0.8.9 build 638. All 20 terrain cases, 14 embedded fixture groups, 12 staged Release groups and 21 archive entries passed. The ten language files and four saved configuration keys are unchanged from 0.15.0.
 - Bundle Newtonsoft.Json 13.0.4 and its MIT notice so terrain blueprints work when the game lacks Json.NET. Load it after Harmony and before ATD. Keep existing terrain libraries and share strings compatible.
 - Check deployed dependencies against the restored package and verify ZIP contents against build inputs. Add an offline regression option that checks the Release package in memory and keeps its results separate from the live release checks.
