@@ -1,3 +1,5 @@
+v0.15.3 [unreleased]
+
 v0.15.2 [released]
 
 - Built from ATD `394e222` and AutoHelpers `3d9aef9`. Verified all 21 ZIP entries, including the bundled Json.NET DLL and notice, load order, save compatibility flags and public notes. The extracted DLL passed all 12 Release fixture groups and four standalone Mono checks for blueprint loading and sharing. ZIP SHA-256 `C2C7C7B951F4FC9F300A35A2A1033EC4B08021E686D5503201F3D37233FB1177`.
