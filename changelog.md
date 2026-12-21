@@ -1,5 +1,6 @@
-v0.15.2 [unreleased]
+v0.15.2 [packaged]
 
+- Built from ATD `394e222` and AutoHelpers `3d9aef9`. Verified all 21 ZIP entries, including the bundled Json.NET DLL and notice, load order, save compatibility flags and public notes. The extracted DLL passed all 12 Release fixture groups and four standalone Mono checks for blueprint loading and sharing. ZIP SHA-256 `C2C7C7B951F4FC9F300A35A2A1033EC4B08021E686D5503201F3D37233FB1177`.
 - Full regression run `20261221-072958-505` on Captain of Industry 0.8.9 build 638 with AutoHelpers `3d9aef9` passed all 20 terrain cases, 14 embedded fixture groups and 8 live scenarios. All five source saves retained their original hashes. The direct and expanded deep plots each finished all 16 cells.
 - All ten languages cover the 339 namespaced strings in the game export. Swedish and French reported no ATD translation errors. The eight legacy notification IDs remain unchanged for existing saves.
 - Round reported access costs at double precision before formatting. The Dragontail gold route now reports 6315.65 both offline and in game. Routing and acceptance thresholds are unchanged.
