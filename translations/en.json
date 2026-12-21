@@ -1338,5 +1338,21 @@
   [
     "AutoTerrainDesignations.BookImportFailed",
     "Terrain import failed. {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreMining",
+    "Ignore <b>Mining designations</b> when selected"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreDumping",
+    "Ignore <b>Dumping designations</b> when selected"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreLeveling",
+    "Ignore <b>Leveling designations</b> when selected"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreFarmland",
+    "Ignore <b>Farmland designations</b> when selected"
   ]
 ]

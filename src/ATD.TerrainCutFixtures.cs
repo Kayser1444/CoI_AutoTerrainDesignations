@@ -44,6 +44,19 @@ public static partial class AutoDepthDesignation
             if (instant) Sync(null!);
         }
 
+        internal void CheckAutomaticAction(bool wasVisible)
+        {
+            CheckClipboard(!IsTerrain && Owner.m_isFirstUpdate && m_renderer.IsActive,
+                "Automatic selection must reveal terrain and leave the native first pick enabled.");
+            // Simulate the native picker's first update finding no building.
+            Owner.m_isFirstUpdate = false;
+            Owner.m_hoveredEntity = Option.None;
+            UpdateFrame();
+            CheckClipboard(m_completed.HasValue == wasVisible,
+                $"{Owner.GetType().Name} instant capture with prior visibility {wasVisible}.");
+            Sync(null!);
+        }
+
         internal void ReleaseTestArea(Tile2i start, Tile2i end)
         {
             var area = RectangleTerrainArea2i.FromTwoPositions(start, end);
@@ -97,6 +110,8 @@ public static partial class AutoDepthDesignation
                             s_selectionHud = new HudStateManager();
                             var filters = new TerrainSelection(s_selectionHud, isCut: true);
                             filters[Kind.Mining] = false;
+                            CheckHidden(copy, a);
+                            CheckHidden(cut, b);
                             Open(copy, empty, true);
                             CheckClipboard(copy.IsActive && History.Count == 0, "Empty instant Copy did not fall back.");
                             Open(cut, a, true);
@@ -108,6 +123,9 @@ public static partial class AutoDepthDesignation
                             CheckClipboard(!s_selectionTool!.IsTerrain, "Automatic Copy forced the terrain toggle.");
                             s_selectionTool!.ReleaseTestArea(a, b);
                             CheckClipboard(m_active && History.Current!.Terrain!.Cells.Count == 2, "Automatic Copy lost a cell.");
+                            // Paste is showing the overlay without a designation tool active.
+                            Open(copy, a, true, automatic: true);
+                            CheckClipboard(m_active && CurrentKind() == Kind.Mining, "Visible automatic Copy failed.");
                             Open(copy, a, true);
                             CheckClipboard(m_active && CurrentKind() == Kind.Mining && manager.HasDesignationAt(a), "Instant Copy failed.");
                             Open(cut, farm, true);
@@ -149,7 +167,7 @@ public static partial class AutoDepthDesignation
                             CheckClipboard(CurrentKind() == Kind.Dumping && manager.HasDesignationAt(b)
                                 && s_terrainEdits.IsEmpty && !cut.m_performCut && !cut.m_pendingCutCmd.HasValue,
                                 "Browsing replayed removal or touched building Cut.");
-                            s_log.Info(CutLog + "OK instant=2 area=2 automatic=2 fallback=2 rapidPaste=OK cancel=OK recall=OK");
+                            s_log.Info(CutLog + "OK instant=3 area=2 automatic=2 fallback=2 hidden=2 rapidPaste=OK cancel=OK recall=OK");
                             break;
                     }
                 }
@@ -167,11 +185,22 @@ public static partial class AutoDepthDesignation
 
             Kind CurrentKind() => History.Current!.Terrain!.Cells.Single().OriginalType;
 
-            void Open(CopyEntityInputControllerBase owner, Tile2i tile, bool instant)
+            void CheckHidden(CopyEntityInputControllerBase owner, Tile2i tile)
+            {
+                CheckClipboard(!Native.m_context.TerrainDesignationsRenderer.IsActive, "Expected hidden designations.");
+                Open(owner, tile, true, automatic: true);
+                CheckClipboard(owner.IsActive && History.Count == 0 && m_pendingCut == null
+                    && s_terrainEdits.IsEmpty && manager.HasDesignationAt(tile), "Hidden designation was captured.");
+                m_input.DeactivateController(owner);
+            }
+
+            void Open(CopyEntityInputControllerBase owner, Tile2i tile, bool instant, bool automatic = false)
             {
                 bool farmland = tile == farm;
-                m_input.ActivateNewController(farmland ? s_farmlandTool! : mining);
-                var cursor = farmland ? s_farmlandTool!.Cursor : s_terrainCursor!;
+                if (!automatic) m_input.ActivateNewController(farmland ? s_farmlandTool! : mining);
+                bool visible = Native.m_context.TerrainDesignationsRenderer.IsActive;
+                var cursor = automatic ? owner.m_areaSelectionTool.TerrainCursor
+                    : farmland ? s_farmlandTool!.Cursor : s_terrainCursor!;
                 var keys = Native.m_context.ShortcutsManager;
                 var saved = (keys.m_keyDown, keys.m_keysOn, keys.m_modifiersOn);
                 var position = (cursor.m_cursorPosition, cursor.m_isValid, cursor.m_hasValue);
@@ -186,10 +215,15 @@ public static partial class AutoDepthDesignation
                     keys.m_keyDown = chord.Key;
                     keys.m_modifiersOn = chord.Modifiers;
                     CheckClipboard(keys.IsDown(action), $"Unrecognized shortcut for {action}.");
+                    if (automatic) m_input.ActivateNewController(owner);
                     cursor.m_cursorPosition = new Tile3f((ushort)(tile.X + 2), (ushort)(tile.Y + 1), (short)height);
                     cursor.m_isValid = cursor.m_hasValue = true;
-                    m_input.ActivateNewController(owner);
-                    s_selectionTool!.CheckAction(tile, instant);
+                    if (automatic) s_selectionTool!.CheckAutomaticAction(visible);
+                    else
+                    {
+                        m_input.ActivateNewController(owner);
+                        s_selectionTool!.CheckAction(tile, instant);
+                    }
                 }
                 finally
                 {

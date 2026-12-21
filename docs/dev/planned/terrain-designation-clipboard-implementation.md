@@ -304,8 +304,10 @@ batch. Check both paused and running simulation.
 ### 2D. Enable Cut and finish history
 
 **Implemented in all builds.** [The selection controller](../../../src/ATD.TerrainSelection.cs)
-checks the registered instant and area actions at activation. An instant
-action fixes the hovered tile before the synchronized selection pass.
+checks the registered instant and area actions and the designation renderer
+before switching tools. Only an already visible overlay permits instant
+terrain capture. From a designation tool the controller retains the hovered
+tile. In automatic mode the native building picker gets the first chance.
 An empty result leaves the same tool ready for a drag.
 
 [TerrainCut](../../../src/Clipboard/TerrainCut.cs) freezes the absolute

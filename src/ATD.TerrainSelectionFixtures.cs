@@ -262,6 +262,13 @@ public static partial class AutoDepthDesignation
         {
             if (Owner.FilterToolbox.Value.Body.AllChildren.Last() != m_mode)
                 throw new InvalidOperationException($"Terrain toggle moved away from the right edge in {Owner.GetType().Name}.");
+            var hints = new[] { AtdLocalization.SelectionIgnoreMining, AtdLocalization.SelectionIgnoreDumping,
+                AtdLocalization.SelectionIgnoreLeveling, AtdLocalization.SelectionIgnoreFarmland };
+            var filters = m_filters.AllChildren.First().AllChildren.OfType<ButtonIcon>().ToArray();
+            if (filters.Length != hints.Length || filters.Where((button, i) =>
+                    button.ExistingTooltip.ValueOrNull is not SimpleTooltipPromise tip
+                    || tip.Text.Value != hints[i].TranslatedString).Any())
+                throw new InvalidOperationException($"Incorrect exclusion tooltips in {Owner.GetType().Name}.");
             var tint = m_terrain.Icon.Element.style.unityBackgroundImageTintColor;
             if (IsTerrain != terrain || m_terrain.IsSelected() != terrain || !Owner.Toolbox.IsVisible()
                 || !m_terrain.IsVisible() || Owner.FilterToolbox.Value.m_groupRow.IsVisible() == terrain

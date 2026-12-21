@@ -23,6 +23,18 @@ namespace AutoTerrainDesignations
         internal static readonly LocStr SelectionCount = Loc.Str(
             "AutoTerrainDesignations.SelectionCount", "{0} selected",
             "The number of eligible terrain designation cells in Copy or Cut.");
+        internal static readonly LocStr SelectionIgnoreMining = Loc.Str(
+            "AutoTerrainDesignations.SelectionIgnoreMining", "Ignore <b>Mining designations</b> when selected",
+            "A pressed terrain filter excludes Mining when copying, cutting or using blueprints.");
+        internal static readonly LocStr SelectionIgnoreDumping = Loc.Str(
+            "AutoTerrainDesignations.SelectionIgnoreDumping", "Ignore <b>Dumping designations</b> when selected",
+            "A pressed terrain filter excludes Dumping when copying, cutting or using blueprints.");
+        internal static readonly LocStr SelectionIgnoreLeveling = Loc.Str(
+            "AutoTerrainDesignations.SelectionIgnoreLeveling", "Ignore <b>Leveling designations</b> when selected",
+            "A pressed terrain filter excludes Leveling when copying, cutting or using blueprints.");
+        internal static readonly LocStr SelectionIgnoreFarmland = Loc.Str(
+            "AutoTerrainDesignations.SelectionIgnoreFarmland", "Ignore <b>Farmland designations</b> when selected",
+            "A pressed terrain filter excludes Farmland when copying, cutting or using blueprints.");
         internal static readonly LocStr PasteForceMining = Loc.Str(
             "AutoTerrainDesignations.PasteForceMining", "Force Mining designations",
             "Paste every copied terrain designation as Mining.");

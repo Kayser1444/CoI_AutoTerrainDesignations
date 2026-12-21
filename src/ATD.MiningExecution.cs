@@ -34,7 +34,7 @@ namespace AutoTerrainDesignations
             return string.Join("|", tower.Area.BoundingBoxMin, tower.Area.BoundingBoxMax,
                 GetSelectedOre(tower)?.Id.Value, settings.MaxHeightDiff,
                 settings.MaxLayersToExcavate, settings.MaxDepthToDigTo,
-                settings.CorridorClearance, level, s_minOreHeightByLevel[level],
+                GetTowerCorridorClearance(tower), level, s_minOreHeightByLevel[level],
                 s_minOrePurityByLevel[level], s_minBottomOreDensityByLevel[level],
                 s_minComponentSizeByLevel[level], AutoTerrainDesignationsMod.BottomFlatteningEnabled,
                 AutoTerrainDesignationsMod.BottomFlatteningStrength,
@@ -130,7 +130,7 @@ namespace AutoTerrainDesignations
                 out float fallbackMiningSlope, out _, out _, out _);
             var policy = new MiningPolicy(level, settings.MaxHeightDiff,
                 settings.MaxLayersToExcavate, settings.MaxDepthToDigTo,
-                settings.CorridorClearance, s_minOreHeightByLevel[level],
+                GetTowerCorridorClearance(tower), s_minOreHeightByLevel[level],
                 s_minOrePurityByLevel[level], s_minBottomOreDensityByLevel[level],
                 s_minComponentSizeByLevel[level], AutoTerrainDesignationsMod.BottomFlatteningEnabled,
                 AutoTerrainDesignationsMod.BottomFlatteningStrength, FilterOreSpikes,

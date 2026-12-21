@@ -68,34 +68,39 @@ public static partial class AutoDepthDesignation
             prefix: Hook(nameof(EndTerrainSelection)));
     }
 
-    // Deactivating the previous tool clears its cursor. Keep the tile that
-    // was actually hovered when the shortcut fired, just for this activation.
+    // Switching tools can clear the old cursor and reveal hidden designations.
+    // Decide whether the shortcut can pick terrain before either happens.
     private static void BeforeSelectionActivation(IUnityInputController __0,
-        out (bool Terrain, Tile2i? Instant)? __state)
+        out (bool Terrain, bool Instant, Tile2i? HoveredTile)? __state)
     {
         __state = null;
         if (__0 is not (CopyPasteEntityInputController or CutPasteEntityInputController)
             || __0 is not CopyEntityInputControllerBase { IsActive: false, IsVisible: true } owner) return;
         bool terrain = s_designationToolActive || s_farmlandTool?.IsActive == true;
-        __state = (terrain, null);
-        if (!terrain) return;
         var keys = owner.Context.ShortcutsManager;
         bool cut = owner is CutPasteEntityInputController;
-        if (keys.IsDown(cut ? Shortcuts.ToggleCutTool : Shortcuts.ToggleCopyTool)
-            || !keys.IsDown(cut ? Shortcuts.ToggleInstaCutTool : Shortcuts.ToggleInstaCopyTool)) return;
-        var cursor = s_farmlandTool is { IsActive: true } farm ? farm.Cursor : s_terrainCursor;
-        if (cursor is { HasValue: true } && !EventSystem.current.IsPointerOverGameObject())
-            __state = (true, cursor.Tile2i);
+        bool instant = owner.Context.TerrainDesignationsRenderer.IsActive
+            && !keys.IsDown(cut ? Shortcuts.ToggleCutTool : Shortcuts.ToggleCopyTool)
+            && keys.IsDown(cut ? Shortcuts.ToggleInstaCutTool : Shortcuts.ToggleInstaCopyTool);
+        Tile2i? hoveredTile = null;
+        if (terrain && instant)
+        {
+            var cursor = s_farmlandTool is { IsActive: true } farm ? farm.Cursor : s_terrainCursor;
+            if (cursor is { HasValue: true } && !EventSystem.current.IsPointerOverGameObject())
+                hoveredTile = cursor.Tile2i;
+        }
+        __state = (terrain, instant, hoveredTile);
     }
 
-    private static void AfterSelectionActivation(IUnityInputController __0, (bool Terrain, Tile2i? Instant)? __state)
+    private static void AfterSelectionActivation(IUnityInputController __0,
+        (bool Terrain, bool Instant, Tile2i? HoveredTile)? __state)
     {
         if (__state is not { } activation || __0 is not CopyEntityInputControllerBase { IsActive: true } owner
             || s_selectionHud == null || s_desigManager == null || owner.EntityPlacer.IsActive
             || owner is CutPasteEntityInputController cut && (cut.m_performCut || cut.m_pendingCutCmd.HasValue)) return;
         s_selectionTool?.Dispose();
-        s_selectionTool = new TerrainSelectionTool(owner, s_selectionHud, activation.Terrain);
-        if (activation.Instant is { } tile) s_selectionTool.SelectInstant(tile);
+        s_selectionTool = new TerrainSelectionTool(owner, s_selectionHud, activation.Terrain, activation.Instant);
+        if (activation.HoveredTile is { } tile) s_selectionTool.SelectInstant(tile);
     }
 
     private static bool HandleTerrainSelectionInput(CopyEntityInputControllerBase __instance, ref bool __result)
@@ -171,7 +176,7 @@ public static partial class AutoDepthDesignation
         private bool Selecting => !m_disposed && !Owner.EntityPlacer.IsActive && Owner.FilterToolbox.Value.IsVisible()
             && !(Owner is CutPasteEntityInputController cut && (cut.m_performCut || cut.m_pendingCutCmd.HasValue));
 
-        internal TerrainSelectionTool(CopyEntityInputControllerBase owner, HudStateManager hud, bool fromTerrain)
+        internal TerrainSelectionTool(CopyEntityInputControllerBase owner, HudStateManager hud, bool fromTerrain, bool instant)
         {
             Owner = owner;
             bool cut = owner is CutPasteEntityInputController;
@@ -209,8 +214,7 @@ public static partial class AutoDepthDesignation
             SetCount(0);
             m_mode.Visible(m_blueprint == null);
             SelectMode(m_blueprint != null || fromTerrain || m_selection.PreferTerrain);
-            m_tryInstant = !IsTerrain && Owner.m_isFirstUpdate
-                && context.ShortcutsManager.IsDown(cut ? Shortcuts.ToggleInstaCutTool : Shortcuts.ToggleInstaCopyTool);
+            m_tryInstant = instant && !IsTerrain && Owner.m_isFirstUpdate;
             m_overlay.Activate();
             context.GameLoopEvents.SyncUpdate.AddNonSaveable(this, Sync);
             context.GameLoopEvents.InputUpdateEnd.AddNonSaveable(this, UpdateFrame);
@@ -231,9 +235,17 @@ public static partial class AutoDepthDesignation
             var padding = makeTall ? 2.pt() : 1.pt();
             foreach (TerrainDesignationKind kind in Enum.GetValues(typeof(TerrainDesignationKind)))
             {
-                var (icon, tooltip) = FilterInfo(kind);
+                var (icon, _) = FilterInfo(kind);
+                var tooltip = kind switch
+                {
+                    TerrainDesignationKind.Mining => AtdLocalization.SelectionIgnoreMining,
+                    TerrainDesignationKind.Dumping => AtdLocalization.SelectionIgnoreDumping,
+                    TerrainDesignationKind.Leveling => AtdLocalization.SelectionIgnoreLeveling,
+                    TerrainDesignationKind.Farmland => AtdLocalization.SelectionIgnoreFarmland,
+                    _ => throw new ArgumentOutOfRangeException(nameof(kind))
+                };
                 var button = new ButtonIcon(Button.ToggleGroupDanger, icon);
-                button.IconSize(26).PaddingTopBottom(padding).PaddingLeftRight(1.pt()).Tooltip(tooltip)
+                button.IconSize(26).PaddingTopBottom(padding).PaddingLeftRight(1.pt()).Tooltip(tooltip.AsFormatted)
                     .Selected(!filters[kind]).OnClick(() =>
                     {
                         filters[kind] = !filters[kind];

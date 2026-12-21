@@ -117,6 +117,31 @@ Dragontail Isle samples and four You Shall Not Pass samples. Some zones sample
 different parts of one deposit. They include thin copper in rock, rich coal,
 a shallow broad sand cut and a deep gold pit.
 
+Run `./tools/AccessV2FixtureRunner/test-terrain.ps1 -Case nh-iron,ys-coal`
+from PowerShell for the two mine floor checks. Each replays the same scan
+at all 11 bottom flattening settings and checks the final corners after
+slope and safety adjustments. The footprint must stay fixed. Strengths
+0–9 must retain three ordered elevations from the deep end through the
+slope to the rim. New Haven iron must rise at least four levels and You
+Shall Not Pass coal at least eleven. At 10 every corner must be at −4 for
+iron or +35 for coal. A collapsed or inverted slope fails even if the
+maximum cut and access route still pass. Only the default strength goes
+through the access search.
+
+The offline New Haven iron case also runs a 64 × 64 scan at Max quality,
+30 layers and absolute elevation 0. AUTO must give a five-tile-wide excavator
+a two-lane mine corridor and a validated route to (1388, 1768). Each recipe
+checks the corridor width against the route width. The embedded mining
+fixtures cover iron entirely below the limit, partially cut seams, exactly
+75% purity, competing depth limits and the unrestricted control. The manual
+ramp checks require a reachable entrance for every remaining island and
+matching heights at both ends of each shared edge.
+
+With the 0.14.1 geometry code and strength 5, these checks failed with
+three identical elevations on each deposit (−3 for iron and +45 for coal).
+The local smoothing algorithm produced −4, −1, +2 on iron and +36, +41,
++49 on coal at those same corners.
+
 The harness loads 193 × 193 terrain columns per case with layer thicknesses,
 ocean, building footprints and both native navigation masks. It runs
 `MiningPlanner` including safety checks, feeds the resulting corner profiles
@@ -148,6 +173,29 @@ the live fixture for surprising changes. Update only the affected reference
 values after confirming the change was intentional. Review limits separately.
 Never refresh a checksum to make a failed test green without validating the
 new capture.
+
+For 0.15.2, an independent count of ore and waste within the allowed cut
+explained the three mine counts below the old minimums. In New Haven copper,
+37 of the previous 97 cells had no reachable copper and 31 more missed the
+threshold, leaving 29. Dragontail gold had 35 cells with no reachable gold
+and 18 below threshold, leaving 34 of 87. In Dragontail coal, 105 of 196
+passed the raw thresholds and the final plan retained 88. The new minimums
+are 20, 25 and 70 respectively. All 20 input hashes, destinations, minimum
+cuts and minimum ramp counts are unchanged.
+
+The Dragontail gold route initially reported 6315.66 on Unity Mono and
+6315.65 on .NET with the same captured input. The report now rounds the
+float cost once at double precision before formatting. Both runtimes
+reported 6315.65 on replay. The search and comparison thresholds are unchanged.
+
+For a live warning check, use a paused, disposable New Haven save. A local
+0.15.2 probe used tower 42 with T1 clearance. It seeded a failed ramp warning
+for an inaccessible Mining cell at (1112, 1484), then used the game's
+designation manager to add Leveling at (1112, 1488). A mismatched edge
+retained the notification. Replacing that cell with a matching slope to
+reachable ground cleared both the warning and the last outcome. Calling
+notification restoration did not bring the warning back. The probe removed
+the test cells and the session was closed without saving.
 
 The switch to local bottom smoothing changed the maximum cut or access
 measurements in 13 of the 20 terrain cases. The mine counts, input hashes

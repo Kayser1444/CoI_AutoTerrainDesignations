@@ -19,6 +19,8 @@ namespace AutoTerrainDesignations
         // Compare the extracted planner with the independent geometry helpers.
         internal static bool ValidateMiningExtractionFixtures(out string failure)
         {
+            if (!ValidateManualRampAccess(out failure)) return false;
+            if (!MiningFixtures.ValidateOreLimits(out failure)) return false;
             if (!MiningFixtures.ValidateBottomFlattening(out failure)) return false;
             var oreProduct = (LooseProductProto)FormatterServices.GetUninitializedObject(typeof(LooseProductProto));
             typeof(Proto).GetField("<Id>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -123,6 +125,44 @@ namespace AutoTerrainDesignations
             bool Same(Dict<Tile2i, int> expected, Dict<Tile2i, int> actual)
                 => expected.Count == actual.Count && expected.All(pair =>
                     actual.TryGetValue(pair.Key, out int value) && value == pair.Value);
+        }
+
+        private static bool ValidateManualRampAccess(out string failure)
+        {
+            // A second island and a reachable but unrelated ramp must not hide a failure.
+            var mine = new Tile2i(16, 16);
+            var ramp = new Tile2i(20, 16);
+            var mouth = new Tile2i(24, 16);
+            var island = new Tile2i(16, 32);
+            var pending = new[] { mine, island };
+            var profiles = new Dictionary<Tile2i, AccessHeightProfile>
+            {
+                [mine] = new AccessHeightProfile(0, 0, 0, 0),
+                [island] = new AccessHeightProfile(0, 0, 0, 0),
+                [mouth] = new AccessHeightProfile(2, 2, 2, 2)
+            };
+            var reachable = new HashSet<Tile2i> { mouth, island };
+            bool Resolved() => RampWarningResolved(pending, profiles, reachable.Contains);
+            failure = "A disconnected ramp cleared a warning.";
+            if (Resolved()) return false;
+            profiles[ramp] = new AccessHeightProfile(0, 2, 0, 0);
+            failure = "One mismatched corner cleared a warning.";
+            if (Resolved()) return false;
+            profiles[ramp] = new AccessHeightProfile(0, 2, 2, 0);
+            failure = "A continuous manual ramp to reachable ground left a stale warning.";
+            if (!Resolved()) return false;
+            reachable.Remove(island);
+            failure = "One connected island hid the remaining blocked work.";
+            if (Resolved()) return false;
+            profiles.Remove(island);
+            reachable.Remove(mouth);
+            failure = "An unreachable ramp entrance cleared a warning.";
+            if (Resolved()) return false;
+            reachable.Add(mouth);
+            failure = "Removed work kept a stale warning.";
+            if (!Resolved()) return false;
+            failure = string.Empty;
+            return true;
         }
     }
 }

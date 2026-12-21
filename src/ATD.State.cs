@@ -119,7 +119,6 @@ namespace AutoTerrainDesignations
             public int MaxLayersToExcavate { get; private set; }
             public int? MaxDepthToDigTo { get; private set; }
             public int OrePurityLevel { get; private set; }
-            public int CorridorClearance => CorridorClearanceForMode(VehicleClearance);
             public bool AutoReleaseExcavatorsWhenIdle => ExcavatorIdlePolicy == ExcavatorIdleBehavior.SoftRelease;
             public ExcavatorIdleBehavior ExcavatorIdlePolicy { get; private set; }
             public bool HasExplicitExcavatorIdlePolicy { get; private set; }
@@ -263,7 +262,7 @@ namespace AutoTerrainDesignations
                     && MaxLayersToExcavate == AutoTerrainDesignationsMod.MaxLayersToExcavate
                     && MaxDepthToDigTo == AutoTerrainDesignationsMod.MaxDepthToDigTo
                     && OrePurityLevel == AutoTerrainDesignationsMod.OrePurityLevel
-                    && CorridorClearance == AutoTerrainDesignationsMod.MinCorridorClearance
+                    && CorridorClearanceForMode(VehicleClearance) == AutoTerrainDesignationsMod.MinCorridorClearance
                     && !HasExplicitExcavatorIdlePolicy
                     && ExcavatorIdlePolicy == AutoTerrainDesignationsMod.ExcavatorIdlePolicy
                     && !HasExplicitTruckIdlePolicy
@@ -452,8 +451,11 @@ namespace AutoTerrainDesignations
             }
         }
 
-        internal static int CorridorClearanceForMode(AccessVehicleClearanceMode mode) =>
+        private static int AccessLanesForVehicle(int vehicleWidth) => vehicleWidth > 4 ? 2 : 1;
+
+        internal static int CorridorClearanceForMode(AccessVehicleClearanceMode mode, int vehicleWidth = 0) =>
             mode == AccessVehicleClearanceMode.Off ? 0
+                : mode == AccessVehicleClearanceMode.Auto ? AccessLanesForVehicle(vehicleWidth)
                 : mode == AccessVehicleClearanceMode.T3 || IsLegacyRampMode(mode) ? 2
                 : 1;
 
@@ -627,7 +629,14 @@ namespace AutoTerrainDesignations
         internal static int GetTowerOrePurityLevel(IAreaManagingTower tower) => GetOrCreateTowerSettings(tower).OrePurityLevel;
         internal static void SetTowerOrePurityLevel(IAreaManagingTower tower, int value) => GetOrCreateTowerSettings(tower).SetOrePurityLevel(value);
 
-        internal static int GetTowerCorridorClearance(IAreaManagingTower tower) => GetOrCreateTowerSettings(tower).CorridorClearance;
+        internal static int GetTowerCorridorClearance(IAreaManagingTower tower)
+        {
+            var mode = GetTowerVehicleClearance(tower);
+            if (mode != AccessVehicleClearanceMode.Auto) return CorridorClearanceForMode(mode);
+            var vehicle = GetExcavatorPathFindingParamsForTower(tower, out string source);
+            return CorridorClearanceForMode(mode, source.StartsWith("autoOff:", StringComparison.Ordinal)
+                ? 0 : GetVehicleClearance(vehicle));
+        }
         internal static void SetTowerCorridorClearance(IAreaManagingTower tower, int value) => GetOrCreateTowerSettings(tower).SetCorridorClearance(value);
 
         internal static bool IsTowerMiningPlanDirty(IAreaManagingTower tower) => GetOrCreateTowerSettings(tower).MiningPlanDirty;
@@ -706,6 +715,7 @@ namespace AutoTerrainDesignations
             RecordTerrainDesignationMutation(origin);
             if (s_managedDesignationMutationDepth > 0)
                 return;
+            MarkRampWarningsForReview(origin);
             s_propRemovalManager?.OnExternalDesignationMutation(
                 origin, changeKind);
             var affectedTowers = new HashSet<EntityId>();
@@ -1081,8 +1091,11 @@ namespace AutoTerrainDesignations
         internal static void SetTowerLastRampOutcome(
             IAreaManagingTower tower,
             RampPlacementOutcome outcome,
-            bool suppressWarningNotification = false)
+            bool suppressWarningNotification = false,
+            IReadOnlyList<Tile2i>? warningWork = null)
         {
+            WatchRampWarning(tower, suppressWarningNotification || outcome == RampPlacementOutcome.Crested
+                ? null : warningWork);
             ATDTowerSettings settings = GetOrCreateTowerSettings(tower);
             settings.LastRampOutcome = outcome;
             settings.SuppressLastRampWarningNotification =
@@ -1095,6 +1108,7 @@ namespace AutoTerrainDesignations
 
         internal static void ClearTowerLastRampOutcome(IAreaManagingTower tower)
         {
+            WatchRampWarning(tower, null);
             ATDTowerSettings settings = GetOrCreateTowerSettings(tower);
             settings.LastRampOutcome = null;
             settings.SuppressLastRampWarningNotification = false;
@@ -1230,6 +1244,8 @@ namespace AutoTerrainDesignations
             s_activeCreateTower = null;
             s_miningBatchSubmitted = false;
 
+            s_desigManager?.DesignationFulfilledChanged.RemoveNonSaveable(s_rampWarnings, OnRampWorkChanged);
+            s_rampWarnings.Clear();
             s_desigManager = null;
             s_miningProto = null;
             s_dumpingProto = null;
@@ -1297,6 +1313,7 @@ namespace AutoTerrainDesignations
                 s_legacySettingsPath);
 
             s_desigManager = desigManager as TerrainDesignationsManager;
+            s_desigManager?.DesignationFulfilledChanged.AddNonSaveable(s_rampWarnings, OnRampWorkChanged);
             s_coroutineHost = coroutineHost;
             s_protosDb = protosDb;
             s_worldMapManager = worldMapManager as WorldMapManager;

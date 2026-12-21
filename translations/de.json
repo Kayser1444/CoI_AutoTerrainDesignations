@@ -1338,5 +1338,21 @@
   [
     "AutoTerrainDesignations.BookImportFailed",
     "Geländeimport fehlgeschlagen. {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreMining",
+    "Ignoriert <b>Bergbaugebiete</b>, wenn ausgewählt"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreDumping",
+    "Ignoriert <b>Verkippungsgebiete</b>, wenn ausgewählt"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreLeveling",
+    "Ignoriert <b>Planierungsgebiete</b>, wenn ausgewählt"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreFarmland",
+    "Ignoriert <b>Ackerbaugebiete</b>, wenn ausgewählt"
   ]
 ]

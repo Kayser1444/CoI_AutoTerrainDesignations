@@ -6,7 +6,8 @@
    [corner cells](corner-designations.md) if the ramp turns.
 2. Check the highlighted cells. If a road or building gets selected,
    switch on the terrain button beside the Copy icon and select the ramp
-   again. You can filter Mining, Dumping, Leveling and Farmland separately.
+   again. Press a filter to ignore Mining, Dumping, Leveling or Farmland
+   designations. Press it again to include that type.
 3. Move the preview to the next slope. The ramp keeps its shape and
    adjusts to the terrain under the cursor. Touch an existing designation
    to align the heights at the join.
@@ -15,8 +16,13 @@
 
 **Cut removes the originals as soon as you finish the selection.**
 Cancelling the paste leaves them removed. Press **Ctrl+V** to pick the
-pattern up again. With a terrain tool active, **C** copies a single
-eligible cell under the cursor and **X** cuts it.
+pattern up again.
+
+**C** and **X** can instantly copy or cut a single designation only if
+it was visible when you pressed the key. If designations were hidden
+and there’s no building under the cursor, the tool reveals them and
+waits for you to select an area. Buildings still take priority in
+automatic mode.
 
 ## Adjust the preview
 

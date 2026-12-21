@@ -1338,5 +1338,21 @@
   [
     "AutoTerrainDesignations.BookImportFailed",
     "Terrängimporten misslyckades. {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreMining",
+    "Ignorera <b>grävanvisningar</b> när knappen är markerad"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreDumping",
+    "Ignorera <b>tippanvisningar</b> när knappen är markerad"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreLeveling",
+    "Ignorera <b>utjämningsanvisningar</b> när knappen är markerad"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreFarmland",
+    "Ignorera <b>odlingsanvisningar</b> när knappen är markerad"
   ]
 ]

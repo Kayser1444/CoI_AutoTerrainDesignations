@@ -88,10 +88,14 @@ internal sealed class TerrainRegression
             facts.Columns.Add(t, new CapturedTerrainColumn(surface, ocean, layers));
         }
         if (gzip.ReadByte() != -1) throw new InvalidDataException("Trailing terrain data.");
+        // Reuse the captured ground and destination with a wider scan and an AUTO
+        // mega excavator. A narrow mine corridor left no valid two-lane exit.
+        if (recipe.StartsWith("nh-iron,", StringComparison.Ordinal))
+            facts.Evaluate("nh-iron-auto,Product_IronOre,1464,1768,64,30,4,2,1388,1768", minElevation: 0);
         return facts.Evaluate(recipe);
     }
 
-    internal string Evaluate(string recipe)
+    internal string Evaluate(string recipe, int? minElevation = null)
     {
         var row = recipe.Split(',');
         if (row.Length != 10) throw new InvalidDataException("Expected ten terrain recipe fields.");
@@ -104,12 +108,55 @@ internal sealed class TerrainRegression
         for (int y = -side / 2; y < side / 2; y += 4)
         for (int x = -side / 2; x < side / 2; x += 4)
             origins.Add(new Tile2i(m_x + x, m_y + y));
-        var request = new MiningRequest(origins.ToArray(), new[] { row[1] },
-            AutoDepthDesignation.RegressionPolicy(depth, quality, m_dumpSlope, m_mineSlope),
-            m_size, Columns, Buildings);
-        var mine = MiningPlanner.Execute(request);
+        var zone = origins.ToArray();
+        var products = new[] { row[1] };
+        int vehicleWidth = 2 * width + 1;
+        MiningPlan Plan(int strength)
+        {
+            var policy = AutoDepthDesignation.RegressionPolicy(depth, quality, m_dumpSlope, m_mineSlope,
+                strength, minElevation, vehicleWidth);
+            if (policy.CorridorClearance != width)
+                throw new InvalidDataException($"{row[0]}: AUTO mine clearance {policy.CorridorClearance} " +
+                    $"does not match the {width}-lane route.");
+            return MiningPlanner.Execute(new MiningRequest(zone, products, policy, m_size, Columns, Buildings));
+        }
+        var mine = Plan(5);
         if (mine.Outcome != "Planned" || mine.Depths.Count == 0)
             throw new InvalidDataException("Mining failed: " + mine.Outcome);
+
+        // A flat floor can still have the expected footprint, maximum cut and a valid ramp.
+        // Sample the final shared corners from the deep end through the slope to the rim.
+        if (row[0] == "nh-iron")
+            CheckContour(new(-12, -12), new(-8, 0), new(-8, 12), minimumRise: 4, floor: -4);
+        if (row[0] == "ys-coal")
+            CheckContour(new(16, -8), new(0, 0), new(-16, 16), minimumRise: 11, floor: 35);
+
+        void CheckContour(RelTile2i deep, RelTile2i middle, RelTile2i rim, int minimumRise, int floor)
+        {
+            var center = new Tile2i(m_x, m_y);
+            var footprint = new HashSet<Tile2i>(mine.Depths.Keys);
+            // Check the actual route input first, before running additional scans.
+            foreach (int strength in new[] { 5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10 })
+            {
+                var plan = strength == 5 ? mine : Plan(strength);
+                string label = $"{row[0]} bottom flattening {strength}";
+                if (plan.Outcome != "Planned" || !footprint.SetEquals(plan.Depths.Keys)
+                    || plan.Corners.Count != mine.Corners.Count)
+                    throw new InvalidDataException($"{label} changed the mine footprint.");
+                if (strength == 10)
+                {
+                    if (plan.Corners.Values.Any(h => h != floor))
+                        throw new InvalidDataException($"{label} must level all corners at {floor}.");
+                    continue;
+                }
+                int low = plan.Corners[center + deep];
+                int mid = plan.Corners[center + middle];
+                int high = plan.Corners[center + rim];
+                if (mid <= low || mid >= high || high - low < minimumRise)
+                    throw new InvalidDataException($"{label} expected a rise of at least {minimumRise} " +
+                        $"through three ordered corners, got {low}, {mid}, {high}.");
+            }
+        }
 
         var profiles = new Dictionary<Tile2i, AccessHeightProfile>();
         foreach (var pair in mine.Depths)
@@ -143,7 +190,7 @@ internal sealed class TerrainRegression
             physicalTerrainMin: Tile2i.Zero, physicalTerrainMax: m_size + new RelTile2i(-1, -1),
             dumpingMaterialSlope: m_dumpSlope, fallbackMiningSlope: m_mineSlope,
             rayMiningDesignationOrigins: profiles.Keys, rayLevelingDesignationOrigins: Array.Empty<Tile2i>(),
-            vehicleClearanceRadius: width, vehicleWidth: 2 * width + 1, usefulHeightEnvelope: envelope,
+            vehicleClearanceRadius: width, vehicleWidth: vehicleWidth, usefulHeightEnvelope: envelope,
             terrainPathableWithoutBlockers: ground, policy: AccessSearchPolicySnapshot.MiningExperiment(1));
         var access = new AccessPathRequest(row[0], snapshot,
             new AccessPathEndpoint(AccessPathEndpointKind.FixedProfiles, profiles.Keys),
@@ -158,7 +205,7 @@ internal sealed class TerrainRegression
             () => AccessBandCostNetwork.LoadEmbedded(width == 1), control,
             (offer, _, _) => control.Offer = offer);
         var best = control.Offer ?? throw new InvalidDataException(
-            $"No offer for {profiles.Count} origins: {outcome.SearchResult.FailureReason}");
+            $"{row[0]}: No offer for {profiles.Count} origins: {outcome.SearchResult.FailureReason}");
         var result = best.SearchResult;
         var check = AccessPathMaterializer.Materialize(new AccessSearchWorkspace(snapshot), result);
         var end = result.V2Route?.GroundPath.LastOrDefault() ?? result.Path.Last().Position;
@@ -172,7 +219,10 @@ internal sealed class TerrainRegression
         if (ramps == 0) throw new InvalidDataException("Route generated no sloped work.");
         CheckFloorConnection(profiles, check, heights[goal]);
         int cut = profiles.Max(p => (int)Math.Round(heights[p.Key] - p.Value.Center2 / 2.0));
-        return FormattableString.Invariant($"mine={profiles.Count} cut={cut} work={check.Designations.Count} ramps={ramps} cost={result.Cost:F2} goal={goal.X},{goal.Y}");
+        // Mono formats a float through seven significant digits before F2.
+        // Round the exact float value once on both the live and offline runtimes.
+        double cost = Math.Round((double)result.Cost, 2, MidpointRounding.ToEven);
+        return FormattableString.Invariant($"mine={profiles.Count} cut={cut} work={check.Designations.Count} ramps={ramps} cost={cost:F2} goal={goal.X},{goal.Y}");
     }
 
     // A request can contain several ore islands. A ramp serving only an isolated

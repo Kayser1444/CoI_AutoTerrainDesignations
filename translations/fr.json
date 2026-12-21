@@ -1338,5 +1338,21 @@
   [
     "AutoTerrainDesignations.BookImportFailed",
     "Échec de l’importation du terrain. {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreMining",
+    "Ignorer les <b>désignations minières</b> lorsque cette option est sélectionnée"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreDumping",
+    "Ignorer les <b>désignations de déversement</b> lorsque cette option est sélectionnée"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreLeveling",
+    "Ignorer les <b>désignations de nivellement</b> lorsque cette option est sélectionnée"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreFarmland",
+    "Ignorer les <b>désignations de terres agricoles</b> lorsque cette option est sélectionnée"
   ]
 ]

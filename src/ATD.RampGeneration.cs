@@ -151,6 +151,7 @@ namespace AutoTerrainDesignations
             public bool InitialReachabilityEvaluated;
             public bool AllClustersInitiallyConnected;
             public bool SuppressWarningNotification;
+            public readonly List<Tile2i> WarningWork = new();
         }
 
         private struct RampVertexEdge
@@ -1566,6 +1567,8 @@ namespace AutoTerrainDesignations
                         onRampCommitted?.Invoke(localPlacedOrigins);
 
                         // Keep track of worst outcome
+                        if (placementOutcome != RampPlacementOutcome.Crested)
+                            result.WarningWork.AddRange(cluster.Origins.Select(o => o.Origin));
                         if (placementOutcome == RampPlacementOutcome.NotAccessible)
                         {
                             if (worstOutcome != RampPlacementOutcome.Failed && worstOutcome != RampPlacementOutcome.NotAccessible)
@@ -1616,6 +1619,7 @@ namespace AutoTerrainDesignations
                     else
                     {
                         worstOutcome = RampPlacementOutcome.Failed;
+                        result.WarningWork.AddRange(cluster.Origins.Select(o => o.Origin));
                         states[cluster] = AccessClusterState.Blocked;
                         RecordAccessClusterOverlay(originClusters, states);
                         AccessDiagnostics.LogClusterState(new AccessAnalysisResult(cluster, AccessClusterState.Blocked, AccessNeed.Mining, null, null, GetBlockedReason(experimentalFailureSummary), 0f));
@@ -1626,6 +1630,7 @@ namespace AutoTerrainDesignations
                 else
                 {
                     worstOutcome = RampPlacementOutcome.Failed;
+                    result.WarningWork.AddRange(cluster.Origins.Select(o => o.Origin));
                     states[cluster] = AccessClusterState.Blocked;
                     RecordAccessClusterOverlay(originClusters, states);
                     AccessDiagnostics.LogClusterState(new AccessAnalysisResult(cluster, AccessClusterState.Blocked, AccessNeed.Mining, null, null, GetBlockedReason(experimentalFailureSummary), 0f));

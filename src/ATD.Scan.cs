@@ -799,7 +799,8 @@ namespace AutoTerrainDesignations
                     terminalPayload.RampResult.Outcome;
                 SetTowerLastRampOutcome(
                     tower, rampOutcome,
-                    terminalPayload.RampResult.SuppressWarningNotification);
+                    terminalPayload.RampResult.SuppressWarningNotification,
+                    terminalPayload.RampResult.WarningWork);
                 if (string.Equals(
                         terminalPayload.RampResult.FailureReason,
                         "SnapshotTooLarge",
@@ -1156,7 +1157,7 @@ namespace AutoTerrainDesignations
                 towerSettings.MaxDepthToDigTo?.ToString() ?? "<none>",
                 towerSettings.OrePurityLevel,
                 towerSettings.VehicleClearance,
-                towerSettings.CorridorClearance,
+                GetTowerCorridorClearance(tower),
                 selectedOreId,
                 AutoTerrainDesignationsMod.BottomFlatteningEnabled,
                 AutoTerrainDesignationsMod.BottomFlatteningStrength,
@@ -1363,7 +1364,7 @@ namespace AutoTerrainDesignations
             }
             SetTowerLastRampOutcome(
                 tower, rampResult.Outcome,
-                rampResult.SuppressWarningNotification);
+                rampResult.SuppressWarningNotification, rampResult.WarningWork);
             if (string.Equals(
                     rampResult.FailureReason,
                     "SnapshotTooLarge",

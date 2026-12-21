@@ -2626,7 +2626,7 @@ namespace AutoTerrainDesignations
             IEnumerable<Tile2i>? groundGoalOverride = null,
             IEnumerable<Tile2i>? sourceOriginsOverride = null)
         {
-            int requiredWidth = snapshot.VehicleWidth > 4 ? 2 : 1;
+            int requiredWidth = AccessLanesForVehicle(snapshot.VehicleWidth);
             List<Tile2i> sourceOrigins = (sourceOriginsOverride
                     ?? cluster.Origins.Select(origin => origin.Origin))
                 .Distinct()

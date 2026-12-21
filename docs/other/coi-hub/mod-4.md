@@ -82,6 +82,8 @@ Use the **Scanning filter** to decide what **Create Designations** does:
 
 Choose the scanning filter, ore quality and accessway mode on the tower. Click the gears beside **Create Designations** to open **Tower settings**. Under **Scanner Limits**, set the maximum number of layers and the absolute depth limit. **Vehicle Behaviors** controls idle excavators and trucks.
 
+**Ore quality** counts only material within both excavation limits. For example, with the absolute limit set to 0, iron entirely below sea level won’t qualify a cell for mining. Corridors and ramps may still pass through rock.
+
 ![image.png](/content-images/3f41494ce10ad35a656b8e2e7dd123a3103a6776d2b321a750669581b003b044/image.png)
 
 *An entire deposit designated through a single click.*
@@ -116,7 +118,9 @@ Across captured spike-affected mines, the filter reduced planned bedrock excavat
 
 ![image.png](/content-images/2abe8a41147dc6cde9ff42a475bc0b237150b61b8d8d7b86e9a587ee3ef474e6/image.png)*A routed accessway connecting isolated terrain work to ground the assigned excavators can reach.*
 
-ATD automatically enables routed turning accessways for eligible modes, sized for T1, T2, or T3/Mega Excavators. **AUTO** selects a suitable clearance from assigned or available excavators, while explicit T1-T3 modes give you direct control. Legacy straight ramps remain available in the Legacy modes and as an explicit fallback when preferred.
+**AUTO** sizes the mine corridors and ramp for the same excavator. A T3/Mega excavator needs a two-lane approach. Choose **T1**, **T2** or **T3** to set the clearance yourself. Legacy straight ramps remain available in the Legacy modes and as an explicit fallback.
+
+If ATD can’t find a ramp, you can draw one yourself. Match both corners along each shared edge and connect the ramp to ground the excavator can reach. The tower warning clears once all affected areas have access.
 
 Large accessway searches run in short slices and can use a dedicated worker thread.
 
@@ -206,9 +210,11 @@ Small arrows point uphill on sloped designations and placement previews. Hide th
 
 ### 📋 Copy and paste terrain
 
-1. Press **Ctrl+C** and drag over a ramp or another group of designations. Buildings, surfaces and decals take priority in a mixed selection. Turn on the terrain button beside the tool icon to select only terrain. Choose which of the four designation types to include.
+1. Press **Ctrl+C** and drag over a ramp or another group of designations. Buildings, surfaces and decals take priority in a mixed selection. Turn on the terrain button beside the tool icon to select only terrain. Press a filter to exclude a designation type and press it again to include it.
 2. Move the preview into position. **R** rotates, **F** flips and **Q/E** adjust the height. Nearby designations guide the height automatically. Press **J** to toggle snapping for this paste session.
 3. Click to place a copy. Drag for a line or **Shift-drag** for a grid. Adjust the spacing with **Ctrl + scroll** while dragging. Right-click to cancel a drag or leave the single-copy preview.
+
+To copy or cut a single designation, point at it and press **C** or **X**. These shortcuts only pick up terrain designations that were visible when you pressed the key.
 
 **Cut** removes the selected designations as soon as you finish selecting. Red cells in the paste preview will be skipped. Empty spaces in the pattern leave existing orders alone. Use **Ctrl+V** to recall the pattern from the shared clipboard history.
 
@@ -218,7 +224,7 @@ To turn a mining pattern into a fill, select **Dumping** in the paste toolbar. C
 
 Open **Blueprints → Terrain → New** and select existing designations in the world. Give the pattern a name and click **Save**. Use **Update** to capture a replacement while keeping the name, description and folder.
 
-Select a blueprint to see its shape, designation counts and dimensions. Choose the types to include and click **Place**. The filters leave the stored pattern and its spacing intact.
+Select a blueprint to see its shape, designation counts and dimensions. Press the filters for any types you want to skip, then click **Place**. The filters leave the stored pattern and its spacing intact.
 
 Drag blueprints and folders to reorder them or drop them into another folder. Use **Export to string** to share a blueprint or an entire folder, including its subfolders. In another library, open the destination folder and choose **Import from string → Paste string**.
 

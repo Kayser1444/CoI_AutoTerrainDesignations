@@ -1338,5 +1338,21 @@
   [
     "AutoTerrainDesignations.BookImportFailed",
     "지형 가져오기에 실패했습니다. {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreMining",
+    "선택 시 <b>채굴 구역</b>을 무시합니다"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreDumping",
+    "선택 시 <b>매립 구역</b>을 무시합니다"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreLeveling",
+    "선택 시 <b>평준화 구역</b>을 무시합니다"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreFarmland",
+    "선택 시 <b>농지 지정</b>을 무시합니다"
   ]
 ]

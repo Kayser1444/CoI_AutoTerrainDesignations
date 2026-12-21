@@ -1338,5 +1338,21 @@
   [
     "AutoTerrainDesignations.BookImportFailed",
     "地形导入失败。{0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreMining",
+    "选中时忽略<b>采矿指定区</b>"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreDumping",
+    "选中时忽略<b>倾倒指定区</b>"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreLeveling",
+    "选中时忽略<b>平整指定区</b>"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreFarmland",
+    "选中时忽略<b>农田指定</b>"
   ]
 ]

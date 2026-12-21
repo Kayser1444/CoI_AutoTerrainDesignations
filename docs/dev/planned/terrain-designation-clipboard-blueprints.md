@@ -90,7 +90,9 @@ or excluded, enter that tool's Terrain selection mode without changing
 the world or clipboard. A single Farmland cell follows the same intent
 rules as an area selection. Outside designation tools, opening the tool
 restores its saved mode. In automatic mode an instant shortcut gives
-the vanilla picker first choice, then checks the tile under the cursor.
+the vanilla picker first choice. Only fall back to the tile under the
+cursor if the designation overlay was visible before activation. The
+overlay shown by Copy or Cut itself only enables deliberate selections.
 A remembered Terrain preference opens the selector without instantly
 removing work under the cursor.
 

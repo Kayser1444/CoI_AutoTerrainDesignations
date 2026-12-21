@@ -46,24 +46,41 @@ namespace AutoTerrainDesignations.Mining
                 m_request, targets, MiningSpikeFilterParameters.VanillaCorrection);
             var resources = new Dictionary<Tile2i, List<MiningOreInterval>>();
             var depths = new Dict<Tile2i, int>();
+            var columns = new (Tile2i tile, CapturedTerrainColumn column)[16];
             foreach (Tile2i origin in m_request.Origins)
             {
                 Checkpoint();
                 var intervals = new List<MiningOreInterval>();
                 float surface = float.MaxValue, total = 0f, ore = 0f;
+                int count = 0;
                 foreach (Tile2i cell in Cells(origin))
                 {
                     CapturedTerrainColumn column = m_request.Column(cell);
                     surface = Math.Min(surface, column.SurfaceHeight);
+                    columns[count++] = (cell, column);
+                }
+                // The layer budget starts at the lowest surface of the 4x4 designation.
+                // Score only material above the same floor used to constrain the target.
+                int floor = m_policy.MinElevation ?? int.MinValue;
+                if (m_policy.MaxLayers > 0)
+                    floor = Math.Max(floor, (int)surface - m_policy.MaxLayers);
+                for (int j = 0; j < count; j++)
+                {
+                    var (cell, column) = columns[j];
+                    bool hasSpike = spikeCutoffs.TryGetValue(cell, out float cutoff);
                     float columnTotal = 0f, columnOre = 0f;
                     for (int i = 0; i < column.LayerCount; i++)
                     {
                         CapturedTerrainLayer layer = column.LayerAt(i);
-                        if (layer.IsBedrock) break;
-                        columnTotal += layer.Thickness;
+                        if (layer.IsBedrock || layer.Top <= floor) break;
+                        // Keep the captured thickness for uncut layers. Spike rejection
+                        // discounts ore only, while depth limits also exclude waste.
+                        float thickness = layer.Bottom >= floor ? layer.Thickness
+                            : Math.Min(layer.Thickness, layer.Top - floor);
+                        columnTotal += thickness;
                         float visibleTargetThickness = MiningSpikeFilter.VisibleTargetThickness(
-                            layer, targets.Contains(layer.ProductId),
-                            spikeCutoffs.TryGetValue(cell, out float cutoff), cutoff);
+                            layer, targets.Contains(layer.ProductId), hasSpike, cutoff);
+                        visibleTargetThickness = Math.Min(visibleTargetThickness, thickness);
                         if (visibleTargetThickness <= 0f) continue;
                         columnOre += visibleTargetThickness;
                         intervals.Add(new MiningOreInterval(layer.ProductId,
@@ -84,11 +101,7 @@ namespace AutoTerrainDesignations.Mining
                         m_policy.MinBottomDensity, out int depth)
                     : TryGetDeepestResourceDepth(intervals, targets, surface, out depth);
                 if (!found) continue;
-                if (m_policy.MaxLayers > 0)
-                    depth = Math.Max(depth, (int)surface - m_policy.MaxLayers);
-                if (m_policy.MinElevation.HasValue)
-                    depth = Math.Max(depth, m_policy.MinElevation.Value);
-                depths[origin] = depth;
+                depths[origin] = Math.Max(depth, floor);
             }
             if (depths.Count == 0) return Empty("NoQualifyingOre");
             BeginAction(nameof(AtdLocalization.MineFilterOre));

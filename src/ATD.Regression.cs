@@ -20,11 +20,13 @@ namespace AutoTerrainDesignations;
 
 public static partial class AutoDepthDesignation
 {
-    internal static MiningPolicy RegressionPolicy(int depth, int level, float dump, float mine)
-        => new MiningPolicy(level, 1, depth, null, 1,
+    internal static MiningPolicy RegressionPolicy(int depth, int level, float dump, float mine,
+        int strength, int? minElevation, int vehicleWidth)
+        => new MiningPolicy(level, 1, depth, minElevation,
+            CorridorClearanceForMode(AccessVehicleClearanceMode.Auto, vehicleWidth),
             DefaultMinOreHeightByLevel()[level], DefaultMinOrePurityByLevel()[level],
             DefaultMinBottomOreDensityByLevel()[level], DefaultMinComponentSizeByLevel()[level],
-            true, 5, true, true, true, 2, 2, dump, mine);
+            strength > 0, Math.Max(1, strength), true, true, true, 2, 2, dump, mine);
 
     // Commands may be scheduled on the simulation thread. Collect live facts only
     // on the main thread, while paused, and give the worker no world references.

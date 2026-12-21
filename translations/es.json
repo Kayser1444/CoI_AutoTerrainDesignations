@@ -1338,5 +1338,21 @@
   [
     "AutoTerrainDesignations.BookImportFailed",
     "Error al importar el terreno. {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreMining",
+    "Ignorar las <b>designaciones mineras</b> cuando se selecciona esta opción"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreDumping",
+    "Ignorar las <b>designaciones de vertido</b> cuando se selecciona esta opción"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreLeveling",
+    "Ignorar las <b>designaciones de nivelación</b> cuando se selecciona esta opción"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreFarmland",
+    "Ignorar las <b>designaciones de cultivo</b> cuando se selecciona esta opción"
   ]
 ]

@@ -1338,5 +1338,21 @@
   [
     "AutoTerrainDesignations.BookImportFailed",
     "Не удалось импортировать рельеф. {0}"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreMining",
+    "Если выбрано, игнорировать <b>разметку карьеров</b>"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreDumping",
+    "Если выбрано, игнорировать <b>разметку отвалов</b>"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreLeveling",
+    "Если выбрано, игнорировать <b>планировку ландшафта</b>"
+  ],
+  [
+    "AutoTerrainDesignations.SelectionIgnoreFarmland",
+    "Если выбрано, игнорировать <b>разметку сельхозугодий</b>"
   ]
 ]

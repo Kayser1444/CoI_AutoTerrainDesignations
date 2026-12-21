@@ -263,7 +263,7 @@ unlocked. Run each command separately and check the game log.
 
 | Command | Coverage |
 | --- | --- |
-| [`atd_terrain_cut_fixture`](../../src/ATD.TerrainCutFixtures.cs) | Inject the registered actions and cursor coordinates. Check empty Copy and excluded Cut fallback, automatic terrain-only areas with the button off, independent filters, instant Farmland Cut, rapid Paste, cancellation and browsing after recreating a source. |
+| [`atd_terrain_cut_fixture`](../../src/ATD.TerrainCutFixtures.cs) | Inject the registered actions and cursor coordinates. Check hidden Copy and Cut, visible automatic Copy, empty Copy and excluded Cut fallback, automatic terrain-only areas with the button off, independent filters, instant Farmland Cut, rapid Paste, cancellation and browsing after recreating a source. |
 | [`atd_terrain_paste_fixture`](../../src/ATD.TerrainPasteFixtures.cs) | Change preparation to filling after capture. Retarget another plot and replace two ordinary orders before the cut executes. Check the surviving work, unrelated farm, support and dependent farm cancellation. |
 | [`atd_terrain_clipboard_fixture`](../../src/ATD.TerrainClipboardFixtures.cs) | Recall a building with a surface and decal. Browse with the history modifier and scroll. Promote translated terrain and a duplicate building, evict each kind at capacity and verify vanilla cannot recall a displaced building. |
 
@@ -285,8 +285,19 @@ both cells in a terrain-only area. Cut removed only the enabled Dumping
 cell and left the excluded Mining cell intact. The fixture used controller
 callbacks and temporary orders without saving.
 
+On CoI 0.8.9 build 638, the visibility check reproduced instant Copy of a
+hidden Mining cell on the previous code. With the fix, the paused New Haven
+fixture opened the selector for hidden Mining Copy and Dumping Cut, kept
+both source cells and left history empty. Instant Copy still worked with
+the overlay visible during Paste. Instant Farmland Cut also passed. The
+fixture simulated a first native pick with no building under the cursor.
+
 For manual verification, rebind instant and area actions and try them
-both in and outside designation tools. Check the physical cursor, toolbar
+both in and outside designation tools. With designations hidden, hover an
+eligible cell away from buildings and press the instant shortcut. Check
+that the overlay appears, the selector stays open and history and the
+source are unchanged. Repeat with the overlay already visible and confirm
+the shortcut captures the cell. Check the physical cursor, toolbar
 buttons and scroll in both preview types. Cancel a Cut, press Paste and
 verify that the full pattern is still available.
 

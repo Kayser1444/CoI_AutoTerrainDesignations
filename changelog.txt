@@ -1,3 +1,11 @@
+v0.15.2 | 2026-12-21
+
+* Fixed: **Ore quality** could count ore below the excavation limits. Recreate existing mining designations to apply the fix
+* Fixed: **AUTO** could leave too little room for a T3/Mega excavator to reach the mine. The mine corridors and ramp now use the same clearance
+* Fixed: A Mine Tower could keep showing a ramp warning after you built a ramp yourself. The warning now clears once all affected areas have access
+* Fixed: Instant **Copy** and **Cut** could pick up a hidden terrain designation under the cursor
+* Terrain filter tooltips in **Copy**, **Cut** and **Terrain blueprints** now explain that pressing a filter excludes that designation type
+
 v0.15.1 | 2026-12-20
 
 * Fixed: The Terrain blueprint library could fail to open on game installations missing Newtonsoft.Json. ATD now includes the required library

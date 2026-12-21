@@ -1,5 +1,15 @@
 v0.15.2 [unreleased]
 
+- Full regression run `20261221-072958-505` on Captain of Industry 0.8.9 build 638 with AutoHelpers `3d9aef9` passed all 20 terrain cases, 14 embedded fixture groups and 8 live scenarios. All five source saves retained their original hashes. The direct and expanded deep plots each finished all 16 cells.
+- All ten languages cover the 339 namespaced strings in the game export. Swedish and French reported no ATD translation errors. The eight legacy notification IDs remain unchanged for existing saves.
+- Round reported access costs at double precision before formatting. The Dragontail gold route now reports 6315.65 both offline and in game. Routing and acceptance thresholds are unchanged.
+- Apply both excavation limits before evaluating ore quantity, purity and bottom density. Ore entirely below the permitted cut no longer qualifies a cell. Existing plans are unchanged until regenerated.
+- Match AUTO mine corridor clearance to the excavator used for routing. Recheck failed access after terrain designation edits and completion, and clear the tower warning once all remaining affected work has a reachable approach.
+- Explain the four terrain exclusion toggles in Copy, Cut and terrain blueprints with vanilla-style tooltips in all ten languages.
+- Add offline depth-limit, AUTO clearance, two-lane iron route and manual ramp checks. Review the 12 changed terrain measurements and adjust the three mine-count minimums affected by excluding inaccessible ore.
+- Instant Copy and Cut only pick up terrain designations that were visible before opening the tool. A hidden designation under the cursor no longer triggers an unwanted paste preview or removal.
+- Check the New Haven iron and You Shall Not Pass coal mine floors across all 11 bottom flattening settings in the terrain regression suite. Both cases caught the old flat floor at strength 5.
+
 v0.15.1 [released]
 
 - Built from ATD `d1fd97a` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, including the Json.NET DLL and notice, load order, save compatibility flags and public notes. The extracted DLL passed 12 fixture groups and four standalone Mono checks. All 11 Tower 56 replays matched the Debug plans cell for cell. ZIP SHA-256 `82EB512EAA4FF6EBD71B613075EA70896EEA2DB383EF6F79FAECDE80FB330E32`.

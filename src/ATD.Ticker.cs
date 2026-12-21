@@ -95,6 +95,7 @@ public sealed class AutoTerrainDesignationsTicker : MonoBehaviour
                 AutoDepthDesignation.TickFarmPlacementAssist();
             }
             catch { }
+            AutoDepthDesignation.ReviewRampWarnings();
         }
 
         if (gamePaused)

@@ -77,7 +77,7 @@ Controls how much vertical difference ATD allows between neighboring designation
 Controls the width of generated access ramps.
 
 - `0` disables ramp generation.
-- `1` (`AUTO`) generates a routed accessway using the largest suitable excavator.
+- `1` (`AUTO`) sizes the mine corridors and the ramp for the same excavator. A T3/Mega excavator gets a two-lane approach.
 - `2` (`T3`) generates a two-lane routed accessway for T3/Mega excavators.
 - `3`–`5` use the legacy straight-ramp generator and reserve more width for vehicles.
 - Routed accessways are enabled automatically for eligible modes; the old experimental toggle is no longer needed.
@@ -90,7 +90,7 @@ Before offering a route, ATD checks whether projected dumping or collapse would 
 
 On a switchback, the upper bank needs room to settle without refilling the excavation below. ATD checks the spacing as it searches and projects cuts and fills along exposed edges and around outside corners before offering a route. It allows for the selected tower’s planned materials and the current dumping permissions in the search area. This safety margin can rule out a route that would work with a particular material.
 
-If ramp generation fails or produces a questionable result, ATD shows a warning notification on the tower.
+If ramp generation fails, ATD shows a warning on the tower. You can draw a ramp yourself. Match both corners along each shared edge and connect the ramp to ground the excavator can reach. ATD checks the affected work after edits and clears the warning once every remaining area has access. You can turn off these warnings for all towers under **Mod Settings → Auto Terrain Designations → Player → Notifications → Ramp warning notifications**.
 
 ### `Max layers to excavate`
 
@@ -108,9 +108,9 @@ Sets an absolute minimum elevation that ATD is allowed to dig to.
 
 ### `Ore quality`
 
-Controls how aggressively the scan rejects poor or contaminated ore.
+Controls how aggressively the scan rejects poor or contaminated ore. The scan counts only material within both depth limits. For example, with an absolute limit of 0, iron entirely below sea level cannot qualify a cell for mining. Connecting corridors and access ramps may still need to cut through rock.
 
-- `Off` includes all matching tiles and digs to full depth.
+- `Off` includes all matching tiles within the depth limits.
 - `Low` rejects only very weak ore.
 - `Med` is a balanced setting for mixed deposits.
 - `High` focuses on rich ore columns.
