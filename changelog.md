@@ -1,3 +1,5 @@
+v0.15.4 [unreleased]
+
 v0.15.3 [released]
 
 - Built from ATD `2729111` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, both dependency DLLs, the Json.NET notice, save compatibility flags and all ten translation bundles. The extracted Release DLL passed all 12 fixture groups and the capture lifecycle and projection check. ZIP SHA-256 `18339BE528499CF071CA6CC880F7DB8AD578C65C532C786EBB78563DA7DB9FF0`.
