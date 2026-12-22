@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Mafi;
 
 namespace AutoTerrainDesignations.Access
@@ -51,6 +52,46 @@ namespace AutoTerrainDesignations.Access
                 && column.TryGetNormalSlopeAt(height, out float sampled, out _)
                 && sampled > 0f ? sampled : m_fallbackSlope;
             return height + distance * slope;
+        }
+
+        // Same paths as AdvanceCorner, in travel order. Each path starts on
+        // one of the two axes and then travels diagonally. A gap ends that
+        // path, so a tower forecast needs no whole-map height bounds.
+        internal IEnumerable<(Tile2i Tile, float Height)> ConnectedCorner(
+            Tile2i corner, int sx, int sy, Tile2i mapMax, float plannedHeight, Func<Tile2i, float> ground)
+        {
+            int width = sx > 0 ? mapMax.X - corner.X + 1 : corner.X;
+            int height = sy > 0 ? mapMax.Y - corner.Y + 1 : corner.Y;
+            if (width <= 0 || height <= 0) yield break;
+            var first = new Tile2i(corner.X - (sx < 0 ? 1 : 0), corner.Y - (sy < 0 ? 1 : 0));
+            float start = Advance(first, plannedHeight, Diagonal);
+            if (start >= ground(first)) yield break;
+
+            for (int axis = 0; axis < 2; axis++)
+            {
+                float along = start;
+                // The first axis owns the shared diagonal.
+                for (int offset = axis; offset < (axis == 0 ? width : height); offset++)
+                {
+                    int x = axis == 0 ? offset : 0;
+                    int y = axis == 1 ? offset : 0;
+                    var tile = new Tile2i(first.X + sx * x, first.Y + sy * y);
+                    if (offset > 0)
+                    {
+                        along = Advance(tile, along);
+                        if (along >= ground(tile)) break;
+                    }
+                    yield return (tile, along);
+                    float diagonal = along;
+                    for (int step = 1; x + step < width && y + step < height; step++)
+                    {
+                        tile = new Tile2i(tile.X + sx, tile.Y + sy);
+                        diagonal = Advance(tile, diagonal, Diagonal);
+                        if (diagonal >= ground(tile)) break;
+                        yield return (tile, diagonal);
+                    }
+                }
+            }
         }
 
         // One-based distances. Follow the existing octile path back toward

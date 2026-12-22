@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)'=='AutoTerrainDesignations' and '$(Configuration)'=='Debug' and '$(EnableReplayLab)'=='true'">
+    <Compile Include="$(MSBuildThisFileDirectory)Recovery.cs" />
+  </ItemGroup>
+</Project>

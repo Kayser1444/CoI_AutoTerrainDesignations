@@ -154,6 +154,8 @@
   "AutoTerrainDesignations.OrderConstructionShortcutHint": "Shift-Alt-click to order a new {0} for {2} at {1}",
   "AutoTerrainDesignations.OreCalculating": "Calculating composition…",
   "AutoTerrainDesignations.OreDescription": "Estimated material remaining in this tower's mining designations and their estimated extraction rates.",
+  "AutoTerrainDesignations.OreDirectOnly": "Direct cut only…",
+  "AutoTerrainDesignations.OreEstimate": "Rough estimate…",
   "AutoTerrainDesignations.OreFailed": "Composition unavailable. Try refreshing.",
   "AutoTerrainDesignations.OreMissing": "Warning — unsupported excavators excluded: {0}",
   "AutoTerrainDesignations.OreNoMinableDesig": "No minable designations found.",

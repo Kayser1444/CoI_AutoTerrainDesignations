@@ -20,11 +20,47 @@ namespace AutoTerrainDesignations
         internal static bool ValidateMiningExtractionFixtures(out string failure)
         {
             if (!ValidateManualRampAccess(out failure)) return false;
+            if (!MiningFixtures.ValidateBuriedResources(out failure)) return false;
+            if (!MiningFixtures.ValidateCommonMaterials(out failure)) return false;
             if (!MiningFixtures.ValidateOreLimits(out failure)) return false;
+            if (!MiningFixtures.ValidateContour(out failure)) return false;
             if (!MiningFixtures.ValidateBottomFlattening(out failure)) return false;
-            var oreProduct = (LooseProductProto)FormatterServices.GetUninitializedObject(typeof(LooseProductProto));
-            typeof(Proto).GetField("<Id>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(oreProduct, new Proto.ID("ATD_FixtureOre"));
+            // A bank can extend beyond the footprint, or cut under a sloped
+            // designation. Both stages together must count each layer once.
+            foreach (float target in new[] { -3f, 0f, 4.25f, 8f, 13f, float.PositiveInfinity })
+            foreach (float cut in new[] { -5f, 0f, 6.75f, 10f, 14f })
+            foreach (var (top, bottom) in new[] { (12f, 8f), (8f, 0f), (0f, -5f) })
+            {
+                float direct = OreForecast.LayerDepth(top, bottom, target, float.PositiveInfinity);
+                float extra = OreForecast.LayerDepth(top, bottom, cut, target);
+                float expected = Math.Max(0, top - Math.Max(bottom, Math.Min(target, cut)));
+                if (direct + extra != expected || direct != Math.Max(0, top - Math.Max(bottom, target)))
+                {
+                    failure = "Direct and landslide quantities must partition the projected ore column.";
+                    return false;
+                }
+            }
+            static LooseProductProto Product(string id)
+            {
+                var product = (LooseProductProto)FormatterServices.GetUninitializedObject(typeof(LooseProductProto));
+                typeof(Proto).GetField("<Id>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(product, new Proto.ID(id));
+                return product;
+            }
+            var oreProduct = Product("ATD_FixtureOre");
+            var dirt = Product("Product_Dirt");
+            var rock = Product("Product_Rock");
+            var mixed = Product(Mafi.Core.IdsCore.Products.MixedMinedMaterial.ToString());
+            var products = new[] { oreProduct, dirt, rock };
+            foreach (var selected in products)
+            {
+                var scan = SelectScanProducts(products, selected);
+                if (scan.Count != 1 || scan[0] != selected)
+                { failure = "Explicit mining selection lost " + selected.Id; return false; }
+            }
+            var ores = SelectScanProducts(products, mixed);
+            if (ores.Count != 1 || ores[0] != oreProduct || SelectScanProducts(new[] { dirt, rock }, mixed).Count != 0)
+            { failure = "Mixed must never select Rock or Dirt, even in an ore-free area."; return false; }
             string oreId = oreProduct.Id.ToString();
             for (int seed = 0; seed < 12; seed++)
             for (int level = 0; level < 5; level++)

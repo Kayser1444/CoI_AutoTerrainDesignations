@@ -190,17 +190,16 @@ namespace AutoTerrainDesignations
                 finally { (work as IDisposable)?.Dispose(); }
                 if (output.Plan == null) yield break;
                 if (output.Plan.Depths.Count == 0) break;
-                IEnumerable<Tile2i>? facts = stage == MiningStage.Body
-                    ? MiningSafety.DirectFacts(request, output.Plan)
-                    : output.Plan.NeedsSafetyCoverage
-                        ? MiningSafety.TraceExterior(request, output.Plan, new List<Tile2i>()) : null;
+                var facts = MiningPlanner.NextCapture(request, stage, output.Plan);
                 if (facts == null) break;
                 control.ReportPhase(FormatMiningPass(pass, AtdLocalization.MineCaptureSafety.TranslatedString));
                 timer.Restart();
                 foreach (Tile2i tile in facts)
                 {
                     CheckCapture();
-                    Capture(tile);
+                    // The untrimmed plan already passed safety. Keep it if the
+                    // additional bank columns would exceed the capture budget.
+                    if (!Capture(tile, optional: output.Plan.ContourPages != null)) yield break;
                     if (timer.ElapsedMilliseconds >= control.SliceBudgetMilliseconds)
                     { yield return null; timer.Restart(); }
                 }
@@ -214,10 +213,10 @@ namespace AutoTerrainDesignations
                 if (control.CancellationRequested || !IsWorldGenerationActive(world))
                     throw new OperationCanceledException("Mining capture cancelled");
             }
-            void Capture(Tile2i tile)
+            bool Capture(Tile2i tile, bool optional = false)
             {
                 CheckCapture();
-                if (columns.ContainsKey(tile)) return;
+                if (columns.ContainsKey(tile)) return true;
                 if (!terrain.IsValidCoord(tile))
                     throw new InvalidOperationException("Mining capture outside map: " + tile);
                 columnTimer.Restart();
@@ -233,10 +232,14 @@ namespace AutoTerrainDesignations
                     CapturedTerrainLayer layer = column.LayerAt(i);
                     bytes += 128L + 2L * (layer.MaterialId.Length + layer.ProductId.Length);
                 }
-                estimatedBytes += bytes;
-                if (estimatedBytes > ceiling)
+                if (estimatedBytes + bytes > ceiling)
+                {
+                    if (optional) return false;
                     throw new InvalidOperationException("MiningSnapshotTooLarge");
+                }
+                estimatedBytes += bytes;
                 columns.Add(tile, column);
+                return true;
             }
         }
 

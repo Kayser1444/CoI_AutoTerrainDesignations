@@ -104,8 +104,8 @@ include the DLL and Mafi.Core hashes, inputs, observations and timings.
 
 | Result | Meaning |
 | --- | --- |
-| FAIL | Input missing or changed, timeout, empty mine, unreachable destination, invalid plan, no sloped work, or a case minimum missed. The script fails after reporting all cases. |
-| REVIEW | Still usable, but the mine size, maximum cut, work count, ramp count or cost changed. Inspect the delta before release. |
+| FAIL | Input missing or changed, timeout, no mine for the original recipe, unreachable destination, invalid plan, no sloped work, missing yield measurements, incomplete projection or a case minimum missed. The script fails after reporting all cases. |
+| REVIEW | Mine size, maximum cut, work count, ramp count, cost, yield or target inventory changed. Inspect the delta before release. |
 | PASS | All invariants hold and the recorded measurements match. A path can turn in different places and still pass. |
 
 [Terrain recipes](../../tools/AccessV2FixtureRunner/terrain.csv) use a square
@@ -119,14 +119,63 @@ a shallow broad sand cut and a deep gold pit.
 
 Run `./tools/AccessV2FixtureRunner/test-terrain.ps1 -Case nh-iron,ys-coal`
 from PowerShell for the two mine floor checks. Each replays the same scan
-at all 11 bottom flattening settings and checks the final corners after
-slope and safety adjustments. The footprint must stay fixed. Strengths
+at all 11 bottom flattening settings and checks the corners after
+slope and safety adjustments. The footprint must stay fixed before the
+collapse check. The final plan may drop outer squares as the floor changes,
+but every retained corner must keep its original elevation. Strengths
 0–9 must retain three ordered elevations from the deep end through the
 slope to the rim. New Haven iron must rise at least four levels and You
 Shall Not Pass coal at least eleven. At 10 every corner must be at −4 for
 iron or +35 for coal. A collapsed or inverted slope fails even if the
 maximum cut and access route still pass. Only the default strength goes
 through the access search.
+
+Run `./tools/AccessV2FixtureRunner/test-terrain.ps1 -Case ys-copper` for the
+collapse check. Staged tower capture must match planning from the full
+terrain sample. Compare the final cut with the same plan before trimming,
+including landslides in both. Off must save at least 400 cubic tiles of
+rock and dirt at 40 × 40 and 9,000 at 96 × 96 with zero predicted copper
+loss. At 96 × 96, Med must save at least 2,900 with at most 9 cubic tiles
+of copper lost. All checks run at normal and 25% steeper slopes. The
+40 × 40 Off case now needs 44 mine squares instead of 45, with the same
+maximum cut, ramp count and route cost.
+The embedded fixtures also check a thin seam in one outer column, missing
+terrain, separate product limits, cumulative losses, the 5:1 minimum
+waste saving, a newly exposed slope near a building and one- and two-lane
+corridors.
+
+The same paired projection check runs on three 96 × 96 New Haven scans.
+Both slope models must meet these limits in cubic tiles. Run the named
+case with `-Case` to repeat one check.
+
+| Terrain | Layers | Ore quality | Minimum waste saved | Maximum target loss |
+|---|---:|---|---:|---:|
+| `nh-sand` | 15 | Off | 700 | 0 |
+| `nh-sand` | 15 | Med | 200 | 1 |
+| `nh-iron` | 20 | Off | 3,900 | 0 |
+| `nh-uranium` | 14 | Off | 750 | 0 |
+
+The `nh-uranium` and `dt-quartz` cases check the ore scan before
+smoothing. At (2160, 2380) a 14-layer limit reaches the shallow uranium
+at +23 and no coal. A 40-layer limit must reach −16 for both products.
+At (644, 1184) in Dragontail Isle, increasing the limit from 40 to 60
+must move the quartz target from +28 to −15. Embedded tests cover
+multiple bedrock seams, Mixed, both depth limits, the quality denominator,
+spike filtering and the contour recovery budget. The [live buried
+uranium test](ore-recovery.md#resources-below-finite-bedrock) also checks
+the inspector's estimate at (2159, 2380).
+
+The iron capture also exercises separate 64 × 64 Dirt and Rock scans.
+At Off and Med they should cover 256 and 104 squares for Dirt, 252 and
+78 for Rock. Check all 25 target points per Rock square against the
+captured bedrock. Embedded fixtures check explicit selection, exclusion
+from Mixed, soil over ordinary rock, bedrock-only columns, both depth
+limits, fractional bedrock under shared and outer edges, staged capture
+without ocean protection, floor slopes, full flattening and waste accounting.
+
+For the separate [live recovery experiments](ore-recovery.md), compare
+the ore left in omitted squares with changes in the surrounding banks after
+the game settles each cut. The offline checks above measure predictions.
 
 The offline New Haven iron case also runs a 64 × 64 scan at Max quality,
 30 layers and absolute elevation 0. AUTO must give a five-tile-wide excavator
@@ -160,6 +209,49 @@ mine tests ask for one route from the scanned work. They do not prove access
 to every disconnected cluster or vehicle travel from the deepest point.
 Use the separate [mining lab](mining-worker-laboratory.md) for exact geometry,
 cancellation and placement checks.
+
+### Offline yield checks
+
+Each terrain replay also compares [yield baselines](../../tools/AccessV2FixtureRunner/terrain-yields.csv)
+for **Off, Low, Med, High and Max**. There are 155 rows across 31 scans.
+Each scan uses the capture's vehicle width, flattening strength 5 and the
+normal material slopes. The measurements include direct excavation and
+predicted landslides. Each source column counts once at its deepest cut.
+Access construction is excluded.
+
+| Percentage | Calculation |
+|---|---|
+| Ore recovery | Target volume recovered inside the scan and depth limit divided by the raw target volume there, before quality and safety filters. The depth limit starts at the lowest surface in each 4 × 4 square. |
+| Excavation efficiency | Target volume divided by all excavated volume, including material drawn in from surrounding banks. |
+| Waste reduction | Waste avoided by contour tightening divided by waste in the same scan at the same quality immediately before tightening. Both projections include landslides. |
+
+Waste includes unselected rock, dirt and finite bedrock seams. Other ores
+count toward excavation volume. Rock scans stop at the first bedrock layer.
+All scans exclude the synthetic bottom. A quality setting can exclude the
+entire deposit. In that case recovery is zero. A zero denominator gives
+`NA` in the CSV and `null` in the JSON report. Retaining a mine with
+unchanged nonzero waste gives 0% waste reduction.
+
+The 20 standard scans use the original recipes. Five 96 × 96 scans cover
+`nh-iron` (20 layers), `nh-sand` (15), `nh-uranium` (14), `ys-copper` (22)
+and `dt-bauxite` (30). The bauxite scan exercises waste reduction at
+every quality. New Haven iron also supplies 64 × 64 Dirt and Rock scans
+at 20 layers. Four further scans must contain target ore below bedrock.
+
+| Capture | Target | Center | Side in tiles | Layers | Available volume | Below bedrock |
+|---|---|---|---:|---:|---:|---:|
+| `nh-uranium` | Uranium | 2160, 2380 | 8 | 40 | 779.5791 | 213.9854 |
+| `nh-uranium` | Coal | 2162, 2382 | 4 | 40 | 25.7578 | 25.7578 |
+| `dt-quartz` | Quartz | 646, 1186 | 4 | 60 | 41.9658 | 35.5732 |
+| `dt-iron` | Iron | 3236, 1188 | 64 | 14 | 20952.4229 | 101.2217 |
+
+Use `./tools/AccessV2FixtureRunner/test-terrain.ps1 -Case nh-uranium,dt-quartz,dt-iron`
+to repeat all four buried scans. Inspect each case's `yields` in the JSON
+report for the component volumes in cubic tiles. The runner compares
+inventory and percentages to four decimal places. Changes in either
+direction require review. Missing or duplicate quality rows fail the check.
+Only update the affected yield rows after checking the cause. See the
+[live recovery tests](ore-recovery.md) for settlement and sweep order effects.
 
 ## Reviewing changes
 

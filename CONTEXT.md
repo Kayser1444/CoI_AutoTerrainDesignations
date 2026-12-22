@@ -178,6 +178,24 @@ A recorded terrain column retaining its coordinates, surface elevation,
 bedrock boundary, and every material layer, including ore, rock, and dirt.
 _Avoid_: Selected-ore interval list, designation-cell aggregate
 
+**Finite bedrock seam**:
+A stored terrain layer of bedrock that may cover more material. Only
+the appended bedrock at the end of the column represents the unbounded
+floor. An ore scan can cross stored bedrock within its depth limits.
+When a buried target qualifies for consideration, intervening bedrock
+contributes its excavated thickness to the quality calculation. Forecasts
+use the material’s own yield when converting that volume into Rock.
+_Avoid_: Treating every bedrock occurrence as the end of a deposit
+
+**Explicit Rock scan**:
+A scan targeting ordinary Rock above the bedrock boundary. Bedrock yields
+the same product in the game but cannot qualify a square or be included
+in the planned floor. Every interpolated point of the mine must stay at
+or above the captured bedrock surface. An explicit Dirt or Rock selection
+counts that product as the target when estimating recovery. Mixed excludes
+both as targets.
+_Avoid_: Bedrock mining, access-only scan
+
 **Mining replay case**:
 A recorded mining scenario containing individual terrain-column facts before
 aggregation and separately stored expected mine-designation geometry, used to
@@ -186,9 +204,17 @@ _Avoid_: Access replay case, saved game, aggregated ore-depth map
 
 **Mine excavation plan**:
 The proposed mining-designation geometry after depth selection, filtering,
-connectivity, bottom flattening, corner smoothing, and mining safety checks,
-before access-ramp planning or live placement.
+connectivity, bottom flattening, corner smoothing, mining safety checks and
+contour tightening, before access-ramp planning or live placement.
 _Avoid_: Combined mine-and-access plan, placed mining designations
+
+**Contour tightening**:
+Removing individual ore-bearing squares from the original outside edge
+when predicted landslides recover enough of each selected product to meet
+the Ore quality limits and reduce excavation of rock or dirt. Compare
+source layers against the safe plan before tightening. Retained corners
+keep their elevations. Off requires zero predicted shortfall.
+_Avoid_: Raising the mine floor, removing a corridor, changing the ore scan
 
 **Avoided waste-rock excavation**:
 Mineable rock included in the final unfiltered mine excavation plan but absent

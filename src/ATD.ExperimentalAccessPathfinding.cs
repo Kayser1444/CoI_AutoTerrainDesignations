@@ -6234,7 +6234,8 @@ namespace AutoTerrainDesignations
             bool worldHazards = false,
             DisturbanceTiming? timing = null,
             ProjectionPass? projectionPass = null,
-            AccessTileCoverage? relevantCoverage = null)
+            AccessTileCoverage? relevantCoverage = null,
+            bool oreForecast = false)
         {
             if (timing != null)
             {
@@ -6250,7 +6251,8 @@ namespace AutoTerrainDesignations
             // A tile can be crossed at different heights by several rays.
             // Cache the layers, since one slope per tile loses that distinction.
             var rayColumns = new Dictionary<Tile2i, AccessTerrainColumn>();
-            var markerColumns = worldHazards && terrainColumns.Count == 0 ? projectionPass?.Columns : null;
+            var markerColumns = oreForecast ? new DisturbanceColumns()
+                : worldHazards && terrainColumns.Count == 0 ? projectionPass?.Columns : null;
             markerColumns?.Clear();
             var miningCut = markerColumns == null
                 ? new MiningCutProjection(ColumnAtCut, fallbackMiningSlope, integrateLayers: worldHazards)
@@ -6339,7 +6341,7 @@ namespace AutoTerrainDesignations
                 bool southExposed = active && IsBoundaryExposed(new Tile2i(0, 4));
                 bool needsTrace = projectionPass?.Begin(pair, originFillSlope,
                     (westExposed ? 1 : 0) | (eastExposed ? 2 : 0) | (northExposed ? 4 : 0) | (southExposed ? 8 : 0), result, miningCut) ?? true;
-                if (!active || !needsTrace)
+                if (!active || !needsTrace || (oreForecast && !westExposed && !eastExposed && !northExposed && !southExposed))
                 {
                     // A long run of cached origins skips all ray checkpoints.
                     if (sliceControl != null && ++replayed % 128 == 0
@@ -6718,6 +6720,23 @@ namespace AutoTerrainDesignations
                     if (firstX > lastX || firstY > lastY)
                         yield break;
 
+                    if (oreForecast)
+                    {
+                        timing?.Enter(DisturbanceTiming.Phase.Cut);
+                        foreach (var sample in miningCut.ConnectedCorner(
+                            corner, outwardX, outwardY, physicalTerrainMax, plannedHeight, GetRayTerrainHeight))
+                        {
+                            if (timing != null) timing.CutCells++;
+                            AddProjected(operation, sample.Tile, sample.Height);
+                            if (sliceControl == null || phaseTimer.ElapsedMilliseconds < sliceControl.SliceBudgetMilliseconds)
+                                continue;
+                            if (sliceControl.CancellationRequested) yield break;
+                            yield return null;
+                            phaseTimer.Restart();
+                        }
+                        yield break;
+                    }
+
                     if (worldHazards && operation == AccessSideRayOperation.Fill)
                     {
                         timing?.Enter(DisturbanceTiming.Phase.Fill);
@@ -6953,6 +6972,11 @@ namespace AutoTerrainDesignations
                             && workOperation == AccessHandoffOperation.Dumping)
                         || operation == AccessSideRayOperation.None)
                         return false;
+                    // The forecast follows only cuts. If even the minimum
+                    // slope is positive, every possible origin passes the
+                    // gate below. The ray samples each crossed layer itself.
+                    if (oreForecast && (operation != AccessSideRayOperation.Cut || fallbackMiningSlope > 0f))
+                        return operation == AccessSideRayOperation.Cut;
                     if (operation == AccessSideRayOperation.Cut)
                     {
                         if (projectionPass?.RulesOnly == true)

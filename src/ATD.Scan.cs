@@ -1903,26 +1903,25 @@ namespace AutoTerrainDesignations
                 return new List<LooseProductProto>();
             }
 
-            // Get all available ores first
-            var allOres = s_protosDb.All<LooseProductProto>()
+            return ScanProductsFor(selectedOre);
+        }
+
+        private static List<LooseProductProto> ScanProductsFor(LooseProductProto selectedOre)
+        {
+            var mineable = s_protosDb!.All<LooseProductProto>()
                 .Where(product => product != LooseProductProto.Phantom)
                 .Where(product => product.Id != IdsCore.Products.MixedMinedMaterial)
-                .Where(product => product.CanBeOnTerrain || product.TerrainMaterial != null)
-                .Where(product => !IsRockProduct(product))
-                .Distinct()
-                .ToList();
-
-            if (selectedOre.Id != IdsCore.Products.MixedMinedMaterial)
-            {
-                // Individual selections can target Dirt.
-                return allOres.Contains(selectedOre)
-                    ? new List<LooseProductProto> { selectedOre }
-                    : new List<LooseProductProto>();
-            }
-
-            // The mixed product is a picker entry for the same useful products the automatic scan used.
-            return allOres.Where(product => !IsDirtProduct(product)).ToList();
+                .Where(product => product.CanBeOnTerrain || product.TerrainMaterial != null);
+            return SelectScanProducts(mineable, selectedOre);
         }
+
+        // Both common materials can be explicitly selected. Only Mixed treats
+        // them as overburden regardless of what else the area contains.
+        private static List<LooseProductProto> SelectScanProducts(
+            IEnumerable<LooseProductProto> mineable, LooseProductProto selected)
+            => selected.Id == IdsCore.Products.MixedMinedMaterial
+                ? mineable.Where(p => !IsRockProduct(p) && !IsDirtProduct(p)).Distinct().ToList()
+                : mineable.Contains(selected) ? new List<LooseProductProto> { selected } : new List<LooseProductProto>();
 
         private static bool HasTerrainDesignationsInTowerArea(IAreaManagingTower tower)
         {
@@ -1934,35 +1933,6 @@ namespace AutoTerrainDesignations
                     return true;
             }
             return false;
-        }
-
-        private static List<LooseProductProto> ResolveTargetScanProducts(
-            bool hasSelectedProduct,
-            List<LooseProductProto> candidateProducts,
-            Dictionary<LooseProductProto, int> productCounts,
-            bool hasDebris)
-        {
-            if (hasSelectedProduct)
-            {
-                return candidateProducts.Where(product => productCounts.ContainsKey(product)).ToList();
-            }
-
-            List<LooseProductProto> usefulProducts = candidateProducts
-                .Where(product => !IsDirtProduct(product) && productCounts.ContainsKey(product))
-                .ToList();
-            if (usefulProducts.Count > 0)
-            {
-                return usefulProducts;
-            }
-
-            if (hasDebris)
-            {
-                return new List<LooseProductProto>();
-            }
-
-            return candidateProducts
-                .Where(product => IsDirtProduct(product) && productCounts.ContainsKey(product))
-                .ToList();
         }
 
         internal static int GetProductPickerSortRank(ProductProto product)
@@ -2296,47 +2266,6 @@ namespace AutoTerrainDesignations
             return minHeight;
         }
 
-        private static bool TryGetResourcesFromAllTiles(
-            Tile2i tileOrigin,
-            PolygonTerrainArea2i area,
-            TerrainManager terrMgr,
-            HybridSet<LooseProductProto> productSet,
-            Lyst<ProductResource> tempResults,
-            out List<ProductResource> combinedResources)
-        {
-            combinedResources = new List<ProductResource>();
-
-            // If any subtile is outside the managed area, reject this designation tile.
-            foreach (Tile2i cell in EnumerateDesignatableTileCells(tileOrigin))
-            {
-                if (!area.ContainsTile(cell))
-                {
-                    return false;
-                }
-            }
-
-            // Collect resources from all 16 terrain cells inside the designation tile.
-            try
-            {
-                foreach (Tile2i cell in EnumerateDesignatableTileCells(tileOrigin))
-                {
-                    tempResults.Clear();
-                    GetResourceDetailsNoBedrock(terrMgr, cell, productSet, tempResults);
-
-                    for (int i = 0; i < tempResults.Count; i++)
-                    {
-                        combinedResources.Add(tempResults[i]);
-                    }
-                }
-            }
-            catch
-            {
-                return false;
-            }
-
-            return true;
-        }
-
         private static LooseProductProto SelectMostCommonProduct(Dictionary<LooseProductProto, int> productCounts)
         {
             return productCounts
@@ -2374,30 +2303,6 @@ namespace AutoTerrainDesignations
             return productId.IndexOf("dirt", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private static void GetResourceDetailsNoBedrock(
-            TerrainManager terrMgr,
-            Tile2i coord,
-            HybridSet<LooseProductProto> products,
-            Lyst<ProductResource> result)
-        {
-            ThicknessTilesF cumulativeDepth = ThicknessTilesF.Zero;
-            TerrainLayerEnumerator enumerator = terrMgr.EnumerateLayers(terrMgr.GetTileIndex(coord));
-            while (enumerator.MoveNext())
-            {
-                TerrainMaterialThicknessSlim layer = enumerator.Current;
-                if (s_bedrockTerrainMaterial != null && layer.SlimId == s_bedrockTerrainMaterial.SlimId)
-                    break;
-
-                TerrainMaterialProto mat = layer.SlimId.ToFull(terrMgr);
-                LooseProductProto minedProduct = mat.MinedProduct;
-                if (products.Contains(minedProduct))
-                {
-                    result.Add(new ProductResource(minedProduct, layer.Thickness, cumulativeDepth));
-                }
-                cumulativeDepth += layer.Thickness;
-            }
-        }
-
         private static bool TryGetDeepestResourceDepth(
             List<ProductResource> resources,
             HashSet<string> targetProductIds,
@@ -2423,56 +2328,6 @@ namespace AutoTerrainDesignations
             }
 
             return found;
-        }
-
-        /// <summary>
-        /// Returns total non-bedrock column thickness and ore thickness for a tile.
-        /// Used to compute the overburden contamination ratio.
-        /// </summary>
-        private static void GetColumnThicknesses(
-            TerrainManager terrMgr,
-            Tile2i coord,
-            HashSet<string> targetProductIds,
-            out float totalThickness,
-            out float oreThickness)
-        {
-            totalThickness = 0f;
-            oreThickness = 0f;
-            TerrainLayerEnumerator enumerator = terrMgr.EnumerateLayers(terrMgr.GetTileIndex(coord));
-            while (enumerator.MoveNext())
-            {
-                TerrainMaterialThicknessSlim layer = enumerator.Current;
-                if (s_bedrockTerrainMaterial != null && layer.SlimId == s_bedrockTerrainMaterial.SlimId)
-                    break;
-                float thickness = layer.Thickness.Value.ToFloat();
-                totalThickness += thickness;
-                TerrainMaterialProto mat = layer.SlimId.ToFull(terrMgr);
-                if (targetProductIds.Contains(mat.MinedProduct.Id.ToString()))
-                    oreThickness += thickness;
-            }
-        }
-
-        /// <summary>
-        /// Computes average purity ratio (ore / total column) across every terrain cell in a designatable tile.
-        /// Returns 0 if no column data available.
-        /// </summary>
-        private static float ComputeTilePurityRatio(
-            Tile2i tileOrigin,
-            TerrainManager terrMgr,
-            HashSet<string> targetProductIds)
-        {
-            float totalOre = 0f, totalAll = 0f;
-            foreach (Tile2i cell in EnumerateDesignatableTileCells(tileOrigin))
-            {
-                try
-                {
-                    GetColumnThicknesses(terrMgr, cell, targetProductIds, out float colTotal, out float colOre);
-                    totalAll += colTotal;
-                    totalOre += colOre;
-                }
-                catch { }
-            }
-            return totalAll > 0f ? totalOre / totalAll : 0f;
         }
 
         /// <summary>

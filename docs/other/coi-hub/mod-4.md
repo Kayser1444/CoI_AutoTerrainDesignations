@@ -77,12 +77,16 @@ For excavation without a tower, place Mining designations outside all Mine Tower
 Use the **Scanning filter** to decide what **Create Designations** does:
 
 - **Mixed mined material** is the default. It scans for useful products even when the tower area already has terrain designations. Dirt and Rock are excluded as targets.
-- **An individual product** scans for that product. Select **Dirt** directly when you want to mine it.
+- **An individual product** targets just that material. Select **Dirt** to strip soil or **Rock** to mine ordinary rock down to the first bedrock surface.
 - **None** plans accessways to existing terrain work or a planned Mine Tower. With **Global Pathfinder** enabled, an empty area away from the tower can also serve as the destination.
 
 Choose the scanning filter, ore quality and accessway mode on the tower. Click the gears beside **Create Designations** to open **Tower settings**. Under **Scanner Limits**, set the maximum number of layers and the absolute depth limit. **Vehicle Behaviors** controls idle excavators and trucks.
 
 **Ore quality** counts only material within both excavation limits. For example, with the absolute limit set to 0, iron entirely below sea level won’t qualify a cell for mining. Corridors and ramps may still pass through rock.
+
+An ore seam can continue below a layer of bedrock. If the deeper ore is within your limits, ATD includes it in the scan and counts the material between the seams when checking **Ore quality**.
+
+ATD can leave a square at the edge of a mine undesignated when it expects the ore to slide into the pit. This saves your crews some rock and dirt hauling. With **Ore quality** set to **Off**, ATD only skips a square if it predicts full recovery. Higher settings allow small losses in exchange for larger waste savings. Actual landslides can leave traces behind even at **Off**.
 
 ![image.png](/content-images/3f41494ce10ad35a656b8e2e7dd123a3103a6776d2b321a750669581b003b044/image.png)
 
@@ -155,7 +159,9 @@ The **Ore composition** panel estimates the products contained in the tower's cu
 
 Open a tower or an assigned excavator to see the estimated output per minute for each material. The tower adds up active excavators. A paused excavator still shows its own potential output. The estimates account for the mix of compatible trucks and assume enough hauling and sorting capacity.
 
-**Include landslides** is on by default. It counts material expected to slide into the excavation from surrounding banks. Turn it off to count just the material directly above the designated surfaces. Towers forecast independently, so overlapping forecasts can count the same material twice.
+On large mines, **Rough estimate…** samples the center of each designation while the full count runs. Narrow seams can fall between samples. **Direct cut only…** means ATD has counted every tile and is still estimating what will slide in from the banks.
+
+**Include landslides** is on by default. Turn it off to count just the material directly above the designated surfaces. This switch only affects the forecast. **Create Designations** still considers landslides when planning the mine. Towers forecast independently, so overlapping forecasts can count the same material twice.
 
 ### 🎯 Mining and dumping priorities
 

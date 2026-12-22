@@ -12,7 +12,7 @@ namespace AutoTerrainDesignations.Mining
 {
     internal static partial class MiningFixtures
     {
-        private static bool HaveSameGeometry(MiningPlan first, MiningPlan second)
+        internal static bool HaveSameGeometry(MiningPlan first, MiningPlan second)
             => first.Outcome == second.Outcome
                 && first.ReconcileEmpty == second.ReconcileEmpty
                 && first.Depths.Count == second.Depths.Count
@@ -151,8 +151,16 @@ namespace AutoTerrainDesignations.Mining
             if (!restored.Policy.FilterOreSpikes)
             { failure = "Ore-spike policy did not survive replay serialization."; return false; }
 #endif
-            Dictionary<Tile2i, float> cutoffs = MiningSpikeFilter.BuildOreBottomCutoffs(
-                enabled, targets, MiningSpikeFilterParameters.VanillaCorrection);
+            Dictionary<Tile2i, float> Cutoffs(MiningRequest request)
+            {
+                var result = new Dictionary<Tile2i, float>();
+                foreach (var t in MiningPlanner.Cells(origins[0]))
+                    if (MiningSpikeFilter.TryGetCutoff(request, t, columns[t], targets, int.MinValue,
+                            MiningSpikeFilterParameters.VanillaCorrection, out var h))
+                        result.Add(t, h);
+                return result;
+            }
+            var cutoffs = Cutoffs(enabled);
             if (cutoffs.Count != 1 || !cutoffs.TryGetValue(spike, out float cutoff)
                 || Math.Abs(cutoff - 30f) > 0.0001f)
             { failure = "Ore-spike r4 fixture produced the wrong cutoff."; return false; }
@@ -164,14 +172,11 @@ namespace AutoTerrainDesignations.Mining
             { failure = "Ore-spike cutoff trimmed the wrong target thickness."; return false; }
 
             MiningRequest disabled = FilterFixtureRequest(false, origins, columns);
-            if (MiningSpikeFilter.BuildOreBottomCutoffs(disabled, targets,
-                    MiningSpikeFilterParameters.VanillaCorrection).Count != 0)
+            if (Cutoffs(disabled).Count != 0)
             { failure = "Disabled ore-spike filter changed terrain interpretation."; return false; }
 
             columns[spike] = FilterFixtureColumn(34f);
-            if (MiningSpikeFilter.BuildOreBottomCutoffs(
-                    FilterFixtureRequest(true, origins, columns), targets,
-                    MiningSpikeFilterParameters.VanillaCorrection).Count != 0)
+            if (Cutoffs(FilterFixtureRequest(true, origins, columns)).Count != 0)
             { failure = "Uniform bedrock was classified as an ore spike."; return false; }
 
             failure = string.Empty;

@@ -38,12 +38,19 @@ namespace AutoTerrainDesignations.Mining
             MiningStage stage = MiningStage.Complete, IAccessSearchExecutionControl? control = null)
             => new MiningPlanner(request, control).Run(stage);
 
+        internal static IEnumerable<Tile2i>? NextCapture(MiningRequest request, MiningStage stage, MiningPlan plan)
+        {
+            if (stage == MiningStage.Body) return MiningSafety.DirectFacts(request, plan);
+            if (plan.NeedsSafetyCoverage)
+                return MiningSafety.TraceExterior(request, plan, new List<Tile2i>());
+            return plan.ContourPages is { } pages ? MiningContour.CaptureFacts(request, pages) : null;
+        }
+
         private MiningPlan Run(MiningStage stage)
         {
             BeginAction(nameof(AtdLocalization.MineScanOre));
             var targets = new HashSet<string>(m_request.ProductIds, StringComparer.Ordinal);
-            Dictionary<Tile2i, float> spikeCutoffs = MiningSpikeFilter.BuildOreBottomCutoffs(
-                m_request, targets, MiningSpikeFilterParameters.VanillaCorrection);
+            var spikeFilter = MiningSpikeFilterParameters.VanillaCorrection;
             var resources = new Dictionary<Tile2i, List<MiningOreInterval>>();
             var depths = new Dict<Tile2i, int>();
             var columns = new (Tile2i tile, CapturedTerrainColumn column)[16];
@@ -67,21 +74,32 @@ namespace AutoTerrainDesignations.Mining
                 for (int j = 0; j < count; j++)
                 {
                     var (cell, column) = columns[j];
-                    bool hasSpike = spikeCutoffs.TryGetValue(cell, out float cutoff);
+                    bool hasSpike = MiningSpikeFilter.TryGetCutoff(m_request, cell, column, targets,
+                        floor, spikeFilter, out float cutoff);
                     float columnTotal = 0f, columnOre = 0f;
-                    for (int i = 0; i < column.LayerCount; i++)
+                    int layerCount = column.MiningLayerCount(m_request.IsRockScan);
+                    float traversed = 0f;
+                    bool belowSeam = false;
+                    for (int i = 0; i < layerCount; i++)
                     {
                         CapturedTerrainLayer layer = column.LayerAt(i);
-                        if (layer.IsBedrock || layer.Top <= floor) break;
+                        if (layer.Top <= floor) break;
                         // Keep the captured thickness for uncut layers. Spike rejection
                         // discounts ore only, while depth limits also exclude waste.
                         float thickness = layer.Bottom >= floor ? layer.Thickness
                             : Math.Min(layer.Thickness, layer.Top - floor);
-                        columnTotal += thickness;
+                        // Preserve the old score above the first seam. Charge the
+                        // intervening bedrock and waste only if we actually reach
+                        // another target below it, never for a buried barren tail.
+                        traversed += thickness;
+                        belowSeam |= layer.IsBedrock;
+                        if (!belowSeam) columnTotal = traversed;
+                        if (layer.IsBedrock) continue;
                         float visibleTargetThickness = MiningSpikeFilter.VisibleTargetThickness(
                             layer, targets.Contains(layer.ProductId), hasSpike, cutoff);
                         visibleTargetThickness = Math.Min(visibleTargetThickness, thickness);
                         if (visibleTargetThickness <= 0f) continue;
+                        columnTotal = traversed;
                         columnOre += visibleTargetThickness;
                         intervals.Add(new MiningOreInterval(layer.ProductId,
                             visibleTargetThickness, layer.ResourceDepth));
@@ -108,6 +126,9 @@ namespace AutoTerrainDesignations.Mining
             FilterIsolatedDesignations(depths, targets, resources, m_policy.PurityLevel);
             if (depths.Count == 0) return Empty("NoComponents");
             BeginAction(nameof(AtdLocalization.MineShape));
+            // Hull, junction and clearance cells are structural work. Only
+            // ore-selected squares are candidates for the later edge pass.
+            var selected = new HashSet<Tile2i>(depths.Keys);
             FillRectilinearHull(depths, targets, resources, m_policy.CorridorClearance);
             if (m_policy.FlattenBottom)
                 FlattenDesignationBottom(depths, m_policy.PurityLevel, m_policy.FlatteningStrength);
@@ -125,9 +146,7 @@ namespace AutoTerrainDesignations.Mining
                 FilterIsolatedDesignations(depths, targets, resources, m_policy.PurityLevel);
             if (depths.Count == 0) return Empty("SafetyRemovedAll", true);
             BeginAction(nameof(AtdLocalization.MineSmoothCorners));
-            var corners = BuildAndSmoothCornerHeights(depths, m_policy.MaxHeightDiff,
-                m_policy.PurityLevel <= 0);
-            var plan = new MiningPlan(depths, corners, "Planned");
+            var plan = BuildFloor(depths);
             if (stage == MiningStage.DirectSafety) return plan;
             // Removing a boundary exposes previously shared faces. Only publish a
             // complete plan after its rebuilt geometry passes an entire safety pass.
@@ -144,20 +163,20 @@ namespace AutoTerrainDesignations.Mining
                     // The main thread captures its rays, seals the enlarged facts,
                     // and retries on the worker. Complete/replay still fail closed.
                     if (stage == MiningStage.SafetyCoverage && !m_request.TryGetColumn(fact, out _))
-                        return new MiningPlan(depths, corners, MiningPlan.SafetyCoverageRequired);
+                        return new MiningPlan(depths, plan.Corners, MiningPlan.SafetyCoverageRequired);
                     m_request.Column(fact);
                 }
                 if (rejected.Count == 0)
                 {
                     Checkpoint();
-                    return plan;
+                    if (stage == MiningStage.BeforeContour) return plan;
+                    return MiningContour.Tighten(m_request, plan, selected, targets,
+                        stage == MiningStage.SafetyCoverage, Checkpoint);
                 }
                 foreach (Tile2i origin in rejected) depths.Remove(origin);
                 FilterIsolatedDesignations(depths, targets, resources, m_policy.PurityLevel);
                 if (depths.Count == 0) return Empty("SafetyRemovedAll", true);
-                corners = BuildAndSmoothCornerHeights(depths, m_policy.MaxHeightDiff,
-                    m_policy.PurityLevel <= 0);
-                plan = new MiningPlan(depths, corners, "Planned");
+                plan = BuildFloor(depths);
             }
         }
 

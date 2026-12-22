@@ -14,11 +14,13 @@ namespace AutoTerrainDesignations.Mining
     {
         internal static IEnumerable<Tile2i> DirectFacts(MiningRequest request, MiningPlan plan)
         {
-            if (!request.Policy.AvoidOcean) yield break;
-            int buffer = request.Policy.RayBuffer;
+            if (!request.Policy.AvoidOcean && !request.IsRockScan) yield break;
+            int buffer = request.Policy.AvoidOcean ? request.Policy.RayBuffer : 0;
+            // A 4x4 Rock square also excavates its positive boundary points.
+            int end = Math.Max(3 + buffer, request.IsRockScan ? 4 : 3);
             foreach (Tile2i origin in plan.Depths.Keys)
-                for (int y = -buffer; y <= 3 + buffer; y++)
-                    for (int x = -buffer; x <= 3 + buffer; x++)
+                for (int y = -buffer; y <= end; y++)
+                    for (int x = -buffer; x <= end; x++)
                     {
                         Tile2i tile = origin + new RelTile2i(x, y);
                         if (request.IsValid(tile)) yield return tile;
@@ -54,8 +56,14 @@ namespace AutoTerrainDesignations.Mining
             return false;
         }
 
+        internal static float Height(MiningPlan plan, Tile2i origin, int x, int y)
+            => (plan.Corners[origin] * (4 - x) * (4 - y)
+                + plan.Corners[origin.AddX(4)] * x * (4 - y)
+                + plan.Corners[origin.AddY(4)] * (4 - x) * y
+                + plan.Corners[origin.AddXy(4)] * x * y) / 16f;
+
         internal static IEnumerable<Tile2i> TraceExterior(MiningRequest request,
-            MiningPlan plan, List<Tile2i> rejected)
+            MiningPlan plan, List<Tile2i> rejected, IEnumerable<Tile2i>? origins = null)
         {
             MiningPolicy policy = request.Policy;
             if (!policy.AvoidOcean && !policy.AvoidBuildings) yield break;
@@ -63,7 +71,7 @@ namespace AutoTerrainDesignations.Mining
                 new Tile2i(0, -1), new Tile2i(0, 1),
                 new Tile2i(-1, -1), new Tile2i(1, -1),
                 new Tile2i(-1, 1), new Tile2i(1, 1) };
-            foreach (Tile2i origin in plan.Depths.Keys)
+            foreach (Tile2i origin in origins ?? plan.Depths.Keys)
             {
                 bool hazardous = false;
                 for (int side = 0; side < directions.Length && !hazardous; side++)
@@ -85,10 +93,7 @@ namespace AutoTerrainDesignations.Mining
                             : side == 2 ? 0 : side == 3 ? 4 : step;
                         Tile2i start = origin + new RelTile2i(x, y);
                         yield return start;
-                        float height = (plan.Corners[origin] * (4 - x) * (4 - y)
-                            + plan.Corners[origin.AddX(4)] * x * (4 - y)
-                            + plan.Corners[origin.AddY(4)] * (4 - x) * y
-                            + plan.Corners[origin.AddXy(4)] * x * y) / 16f;
+                        float height = Height(plan, origin, x, y);
                         float surface = request.Column(start).SurfaceHeight;
                         bool cut = height < surface - 0.0001f;
                         if (!cut && height <= surface + 0.0001f) continue;

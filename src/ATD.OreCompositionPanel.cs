@@ -38,7 +38,6 @@ namespace AutoTerrainDesignations
         private static TerrainDesignationsManager? s_manager;
         private static readonly Dictionary<object, View> s_views = new();
         private static ConditionalWeakTable<IAreaManagingTower, Cache> s_cache = new();
-        private static int s_revision;
         private static IEntitiesManager? s_entities;
         private static readonly Queue<MineTower> s_background = new();
         private static float s_nextSweep;
@@ -54,9 +53,16 @@ namespace AutoTerrainDesignations
             manager.DesignationAdded.AddNonSaveable(s_views, Changed);
             manager.DesignationRemoved.AddNonSaveable(s_views, Changed);
             manager.DesignationUpdated.AddNonSaveable(s_views, Changed);
+            manager.DesignationManagedTowersChanged.AddNonSaveable(s_views, Changed);
         }
 
-        private static void Changed(TerrainDesignation _) => System.Threading.Interlocked.Increment(ref s_revision);
+        private static void Changed(TerrainDesignation designation)
+        {
+            // Coverage can be assigned after DesignationAdded. A tower that
+            // just lost coverage is also caught by its managed count.
+            foreach (var tower in designation.ManagedByTowers)
+                if (s_cache.TryGetValue(tower, out var cache)) cache.Invalidate();
+        }
 
         internal static void Dispose()
         {
@@ -65,6 +71,7 @@ namespace AutoTerrainDesignations
                 s_manager.DesignationAdded.RemoveNonSaveable(s_views, Changed);
                 s_manager.DesignationRemoved.RemoveNonSaveable(s_views, Changed);
                 s_manager.DesignationUpdated.RemoveNonSaveable(s_views, Changed);
+                s_manager.DesignationManagedTowersChanged.RemoveNonSaveable(s_views, Changed);
                 s_manager = null;
             }
             s_views.Clear();
@@ -156,21 +163,46 @@ namespace AutoTerrainDesignations
             return view.Panel;
         }
 
+        private enum Stage { Complete, Estimate, DirectOnly }
+
         private sealed class Cache
         {
             public OreForecast? Result;
             public float Due;
             public System.Collections.IEnumerator? Scan { get; private set; }
+            private int m_changes;
             private int m_revision;
             private OreForecast? m_pending;
             private float m_backgroundDue;
             private int m_count;
+            private bool m_refine;
 
             public bool NeedsBackground(float now) => Scan != null || Result == null || now >= m_backgroundDue;
 
+            public void Invalidate() => System.Threading.Interlocked.Increment(ref m_changes);
+
+            private bool LayoutChanged(IAreaManagingTower tower) => m_count != tower.ManagedDesignations.Count
+                || m_revision != System.Threading.Volatile.Read(ref m_changes);
+
             public bool NeedsScan(IAreaManagingTower tower, float now) =>
-                Scan != null || Result == null || now >= Due || m_count != tower.ManagedDesignations.Count
-                || m_revision != System.Threading.Volatile.Read(ref s_revision);
+                Scan != null || Result == null || now >= Due || LayoutChanged(tower)
+                || (AutoTerrainDesignationsMod.IncludeLandslides && Result.Expected == null);
+
+            public OreMix? Display(bool slides, out Stage stage)
+            {
+                if (m_pending?.Estimate is OreMix estimate)
+                {
+                    stage = Stage.Estimate;
+                    return estimate;
+                }
+                var direct = m_pending?.Direct ?? Result?.Direct;
+                // Keep the last complete forecast during routine polling. A
+                // user edit or explicit rescan should show new quantities early.
+                bool refining = slides && direct != null
+                    && (Result?.Expected == null || (m_refine && m_pending?.Direct != null));
+                stage = refining ? Stage.DirectOnly : Stage.Complete;
+                return slides && !refining ? Result?.Expected : direct;
+            }
 
             public void Cancel()
             {
@@ -180,29 +212,28 @@ namespace AutoTerrainDesignations
 
             public void Advance(IAreaManagingTower tower, float now, bool urgent)
             {
+                bool slides = AutoTerrainDesignationsMod.IncludeLandslides;
+                bool changed = LayoutChanged(tower);
+                if (changed) Cancel();
                 if (Scan == null)
                 {
+                    m_refine = changed || Due == 0;
                     m_count = tower.ManagedDesignations.Count;
-                    m_revision = System.Threading.Volatile.Read(ref s_revision);
+                    m_revision = System.Threading.Volatile.Read(ref m_changes);
                     m_pending = new OreForecast();
-                    Scan = AutoDepthDesignation.ScanOre(tower, m_pending);
-                    // The initial yield lets a newly opened inspector paint.
-                    urgent = false;
+                    Scan = AutoDepthDesignation.ScanOre(tower, m_pending, slides, preview: urgent && m_refine);
                 }
-                // Allow a second 2 ms slice only for a visible cache miss,
-                // and skip it if the first slice already ran long.
+                // Visible refreshes get the same two short slices as a first
+                // visit. Background towers still advance one slice per frame.
                 long start = System.Diagnostics.Stopwatch.GetTimestamp();
-                if (Scan.MoveNext())
+                while ((slides || m_pending!.Direct == null) && Scan.MoveNext())
                 {
                     if (!urgent || System.Diagnostics.Stopwatch.GetTimestamp() - start
-                        >= System.Diagnostics.Stopwatch.Frequency * 3 / 1000) return;
-                    if (Scan.MoveNext()) return;
+                        >= System.Diagnostics.Stopwatch.Frequency * 5 / 2000) return;
+                    urgent = false;
                 }
-                // Finish a running scan even if work elsewhere changes continuously.
-                // A changed revision schedules another scan on the next update.
                 Result = m_pending;
-                m_pending = null;
-                Scan = null;
+                Cancel();
                 Due = now + 10;
                 m_backgroundDue = now + 120;
             }
@@ -222,6 +253,7 @@ namespace AutoTerrainDesignations
             private OreMix? m_shown;
             private (double Rate, int Missing) m_rates;
             private bool? m_busy;
+            private Stage m_stage;
             private float m_retry;
 
             internal View(Func<IAreaManagingTower?> tower, Func<Excavator?>? excavator)
@@ -262,6 +294,7 @@ namespace AutoTerrainDesignations
             internal void Fail(Exception ex)
             {
                 Log.Warning($"[ATD] Ore forecast: {ex}");
+                ShowStage(Stage.Complete);
                 m_retry = UnityEngine.Time.realtimeSinceStartup + 10;
                 if (m_cache != null)
                 {
@@ -275,7 +308,20 @@ namespace AutoTerrainDesignations
                 m_shown = null;
             }
 
-            internal void Advance(float now) => m_cache!.Advance(m_current!, now, m_cache.Result == null);
+            internal void Advance(float now) => m_cache!.Advance(m_current!, now, urgent: true);
+
+            private void ShowStage(Stage stage)
+            {
+                if (stage == m_stage) return;
+                m_stage = stage;
+                var title = stage switch
+                {
+                    Stage.Estimate => AtdLocalization.OreEstimate,
+                    Stage.DirectOnly => AtdLocalization.OreDirectOnly,
+                    _ => AtdLocalization.OreTitle
+                };
+                Panel.Title(title, AtdLocalization.PanelTip(AtdLocalization.OreDescription));
+            }
 
             internal void Tick(float now)
             {
@@ -298,7 +344,11 @@ namespace AutoTerrainDesignations
                 if (tower == null || m_cache == null) return;
                 bool slides = AutoTerrainDesignationsMod.IncludeLandslides;
                 if (m_toggle.GetValue() != slides) m_toggle.Value(slides);
-                if (Panel.IsCollapsed) return;
+                if (Panel.IsCollapsed)
+                {
+                    ShowStage(Stage.Complete);
+                    return;
+                }
                 bool busy = m_cache.NeedsScan(tower, now);
                 if (busy && (s_requested == null || (m_cache.Result == null && s_requested.m_cache?.Result != null)))
                     s_requested = this;
@@ -307,7 +357,8 @@ namespace AutoTerrainDesignations
                     m_busy = busy;
                     m_refresh.Enabled(!busy).Tooltip(AtdLocalization.Tip(busy ? AtdLocalization.OreScanning : AtdLocalization.OreScanTip));
                 }
-                var mix = slides ? m_cache.Result?.Expected : m_cache.Result?.Direct;
+                var mix = m_cache.Display(slides, out var stage);
+                ShowStage(stage);
                 if (mix == null)
                 {
                     if (m_content.RootElement.childCount == 0)

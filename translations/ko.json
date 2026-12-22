@@ -1354,5 +1354,13 @@
   [
     "AutoTerrainDesignations.SelectionIgnoreFarmland",
     "선택 시 <b>농지 지정</b>을 무시합니다"
+  ],
+  [
+    "AutoTerrainDesignations.OreDirectOnly",
+    "산사태 제외…"
+  ],
+  [
+    "AutoTerrainDesignations.OreEstimate",
+    "대략적 추정치…"
   ]
 ]

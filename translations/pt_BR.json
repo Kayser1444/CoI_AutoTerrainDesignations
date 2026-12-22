@@ -1354,5 +1354,13 @@
   [
     "AutoTerrainDesignations.SelectionIgnoreFarmland",
     "Ignorar <b>designações agrícolas</b> quando esta opção estiver selecionada"
+  ],
+  [
+    "AutoTerrainDesignations.OreDirectOnly",
+    "Sem desmoronamentos…"
+  ],
+  [
+    "AutoTerrainDesignations.OreEstimate",
+    "Estimativa inicial…"
   ]
 ]

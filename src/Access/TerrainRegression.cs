@@ -15,7 +15,7 @@ namespace AutoTerrainDesignations.Access;
 
 /// <summary>A bounded live terrain sample. Only inputs cross the replay boundary.
 /// The zone, quality threshold, depth cap and destination are supplied by the test.</summary>
-internal sealed class TerrainRegression
+internal sealed partial class TerrainRegression
 {
     internal const int Radius = 96;
     private const string Format = "ATD_TERRAIN_1";
@@ -92,7 +92,17 @@ internal sealed class TerrainRegression
         // mega excavator. A narrow mine corridor left no valid two-lane exit.
         if (recipe.StartsWith("nh-iron,", StringComparison.Ordinal))
             facts.Evaluate("nh-iron-auto,Product_IronOre,1464,1768,64,30,4,2,1388,1768", minElevation: 0);
-        return facts.Evaluate(recipe);
+        string route = facts.Evaluate(recipe);
+        return route + Environment.NewLine + string.Join(Environment.NewLine, facts.YieldRows(recipe));
+    }
+
+    private static Tile2i[] Square(int centerX, int centerY, int size)
+    {
+        var origins = new List<Tile2i>();
+        for (int y = -size / 2; y < size / 2; y += 4)
+        for (int x = -size / 2; x < size / 2; x += 4)
+            origins.Add(new Tile2i(centerX + x, centerY + y));
+        return origins.ToArray();
     }
 
     internal string Evaluate(string recipe, int? minElevation = null)
@@ -104,21 +114,18 @@ internal sealed class TerrainRegression
         if (Number(2) != m_x || Number(3) != m_y || side is < 8 or > 96 || side % 8 != 0
             || depth is < 1 or > 60 || quality is < 0 or > 4 || width is not (1 or 2))
             throw new InvalidDataException("Invalid zone or mismatched terrain.");
-        var origins = new List<Tile2i>();
-        for (int y = -side / 2; y < side / 2; y += 4)
-        for (int x = -side / 2; x < side / 2; x += 4)
-            origins.Add(new Tile2i(m_x + x, m_y + y));
-        var zone = origins.ToArray();
+        Tile2i[] Zone(int size) => Square(m_x, m_y, size);
+        var zone = Zone(side);
         var products = new[] { row[1] };
         int vehicleWidth = 2 * width + 1;
-        MiningPlan Plan(int strength)
+        MiningPlan Plan(int strength, MiningStage stage = MiningStage.Complete)
         {
             var policy = AutoDepthDesignation.RegressionPolicy(depth, quality, m_dumpSlope, m_mineSlope,
                 strength, minElevation, vehicleWidth);
             if (policy.CorridorClearance != width)
                 throw new InvalidDataException($"{row[0]}: AUTO mine clearance {policy.CorridorClearance} " +
                     $"does not match the {width}-lane route.");
-            return MiningPlanner.Execute(new MiningRequest(zone, products, policy, m_size, Columns, Buildings));
+            return MiningPlanner.Execute(new MiningRequest(zone, products, policy, m_size, Columns, Buildings), stage);
         }
         var mine = Plan(5);
         if (mine.Outcome != "Planned" || mine.Depths.Count == 0)
@@ -130,19 +137,147 @@ internal sealed class TerrainRegression
             CheckContour(new(-12, -12), new(-8, 0), new(-8, 12), minimumRise: 4, floor: -4);
         if (row[0] == "ys-coal")
             CheckContour(new(16, -8), new(0, 0), new(-16, 16), minimumRise: 11, floor: 35);
+        if (row[0] == "ys-copper")
+        {
+            CheckRecovery(zone, depth, 0, mine, 400, 0);
+            CheckRecovery(Zone(96), depth, 0, null, 9000, 0);
+            CheckRecovery(Zone(96), depth, 2, null, 2900, 9);
+        }
+        if (row[0] == "nh-sand")
+        {
+            CheckRecovery(Zone(96), 15, 0, null, 700, 0);
+            CheckRecovery(Zone(96), 15, 2, null, 200, 1);
+        }
+        if (row[0] == "nh-uranium")
+        {
+            CheckRecovery(Zone(96), 14, 0, null, 750, 0);
+            // The shallow uranium traces and the buried deposit are separated
+            // by bedrock across this entire 4x4 square.
+            var origin = new Tile2i(2160, 2380);
+            CheckBuried(origin, "Product_UraniumOre", 14, 23);
+            CheckBuried(origin, "Product_UraniumOre", 40, -16);
+            CheckBuried(origin, "Product_Coal", 14, null);
+            CheckBuried(origin, "Product_Coal", 40, -16);
+        }
+        if (row[0] == "dt-quartz")
+        {
+            CheckBuried(new Tile2i(644, 1184), "Product_Quartz", 40, 28);
+            CheckBuried(new Tile2i(644, 1184), "Product_Quartz", 60, -15);
+        }
+        if (row[0] == "nh-iron")
+        {
+            CheckRecovery(Zone(96), 20, 0, null, 3900, 0);
+            CheckMaterial("Product_Dirt", 0, 256);
+            CheckMaterial("Product_Dirt", 2, 104);
+            CheckMaterial("Product_Rock", 0, 252);
+            CheckMaterial("Product_Rock", 2, 78);
+        }
+
+        void CheckBuried(Tile2i origin, string product, int layers, int? expectedFloor)
+        {
+            var policy = AutoDepthDesignation.RegressionPolicy(layers, 0, m_dumpSlope, m_mineSlope, 0, null, 3);
+            var request = new MiningRequest(new[] { origin }, new[] { product }, policy, m_size, Columns, Buildings);
+            var body = MiningPlanner.Execute(request, MiningStage.Body);
+            int? floor = body.Depths.TryGetValue(origin, out int h) ? h : null;
+            if (floor != expectedFloor)
+                throw new InvalidDataException($"{product} at {origin}, {layers} layers: expected floor " +
+                    $"{expectedFloor?.ToString() ?? "none"}, got {floor?.ToString() ?? "none"}.");
+        }
+
+        void CheckMaterial(string product, int level, int expected)
+        {
+            var policy = AutoDepthDesignation.RegressionPolicy(20, level, m_dumpSlope, m_mineSlope, 5, null, 3);
+            var request = new MiningRequest(Zone(64), new[] { product }, policy, m_size, Columns, Buildings);
+            var result = MiningPlanner.Execute(request);
+            if (result.Depths.Count != expected)
+                throw new InvalidDataException($"{product} quality {level} expected {expected} squares, got {result.Depths.Count}.");
+            if (!request.IsRockScan) return;
+            foreach (var o in result.Depths.Keys)
+            for (int y = 0; y <= 4; y++)
+            for (int x = 0; x <= 4; x++)
+            {
+                var t = o + new RelTile2i(x, y);
+                var column = Columns[t];
+                if (!column.TryGetBedrockTop(out float top) || MiningSafety.Height(result, o, x, y) < top)
+                    throw new InvalidDataException($"Rock floor crosses bedrock at {t}.");
+            }
+        }
+
+        void CheckRecovery(Tile2i[] area, int layers, int level, MiningPlan? result,
+            double minimumSaving, double maximumLoss)
+        {
+            string label = $"{row[0]} quality {level}";
+            var policy = AutoDepthDesignation.RegressionPolicy(layers, level, m_dumpSlope, m_mineSlope,
+                5, minElevation, vehicleWidth);
+            var request = new MiningRequest(area, products, policy, m_size, Columns, Buildings);
+            var baseline = MiningPlanner.Execute(request, MiningStage.BeforeContour);
+            result ??= MiningPlanner.Execute(request);
+            // Mimic the in-game capture coroutine starting with just the tower area.
+            var captured = area.SelectMany(MiningPlanner.Cells).ToDictionary(t => t, t => Columns[t]);
+            var staged = new MiningRequest(area, products, policy, m_size, captured, Buildings);
+            var stage = MiningStage.Body;
+            while (true)
+            {
+                var plan = MiningPlanner.Execute(staged.Seal(), stage);
+                var facts = MiningPlanner.NextCapture(staged, stage, plan);
+                if (facts == null)
+                {
+                    if (!MiningFixtures.HaveSameGeometry(plan, result))
+                        throw new InvalidDataException($"{label} staged and complete contours differ.");
+                    break;
+                }
+                int before = captured.Count;
+                foreach (var tile in facts) captured[tile] = Columns[tile];
+                if (stage != MiningStage.Body && captured.Count == before)
+                    throw new InvalidDataException($"{label} staged capture made no progress.");
+                stage = MiningStage.SafetyCoverage;
+            }
+            var removed = baseline.Depths.Keys.Where(t => !result.Depths.ContainsKey(t)).ToArray();
+            if (removed.Length == 0 || result.Depths.Count + removed.Length != baseline.Depths.Count ||
+                result.Corners.Any(p => !baseline.Corners.TryGetValue(p.Key, out int h) || h != p.Value))
+                throw new InvalidDataException($"{label} did not trim the original footprint cleanly.");
+
+            // Measure the entire change against a fresh untrimmed projection.
+            // Resetting the budgets after each square would fail this check.
+            foreach (float factor in new[] { 1f, 1.25f })
+            {
+                var copy = new Mafi.Collections.Dict<Tile2i, int>();
+                foreach (var pair in baseline.Depths) copy.Add(pair.Key, pair.Value);
+                var comparison = new MiningContourProjection(request,
+                    new MiningPlan(copy, baseline.Corners, baseline.Outcome), baseline.Depths.Keys.ToArray(),
+                    new HashSet<string>(products), factor, new HashSet<Tile2i>(), () => { });
+                if (!comparison.Initialize()) throw new InvalidDataException($"{label} bank was outside capture.");
+                foreach (var o in removed)
+                {
+                    copy.Remove(o);
+                    comparison.SetRemoved(o, true);
+                }
+                if (!comparison.Evaluate() || comparison.AdditionalLoss > maximumLoss ||
+                    comparison.Savings < minimumSaving)
+                    throw new InvalidDataException($"{label} slope {factor} " +
+                        $"lost {comparison.AdditionalLoss} target material and avoided {comparison.Savings} waste.");
+            }
+        }
 
         void CheckContour(RelTile2i deep, RelTile2i middle, RelTile2i rim, int minimumRise, int floor)
         {
             var center = new Tile2i(m_x, m_y);
-            var footprint = new HashSet<Tile2i>(mine.Depths.Keys);
+            // A deeper floor can bring an extra rim cell into collapse range.
+            // Test the flattening footprint before that independent decision.
+            var baseline = Plan(5, MiningStage.BeforeContour);
+            var footprint = new HashSet<Tile2i>(baseline.Depths.Keys);
             // Check the actual route input first, before running additional scans.
             foreach (int strength in new[] { 5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10 })
             {
-                var plan = strength == 5 ? mine : Plan(strength);
+                var plan = strength == 5 ? baseline : Plan(strength, MiningStage.BeforeContour);
                 string label = $"{row[0]} bottom flattening {strength}";
                 if (plan.Outcome != "Planned" || !footprint.SetEquals(plan.Depths.Keys)
-                    || plan.Corners.Count != mine.Corners.Count)
+                    || plan.Corners.Count != baseline.Corners.Count)
                     throw new InvalidDataException($"{label} changed the mine footprint.");
+                var trimmed = strength == 5 ? mine : Plan(strength);
+                if (trimmed.Depths.Count == 0 || !footprint.IsSupersetOf(trimmed.Depths.Keys)
+                    || trimmed.Corners.Any(p => !plan.Corners.TryGetValue(p.Key, out int h) || h != p.Value))
+                    throw new InvalidDataException($"{label} contour pass changed the retained floor.");
                 if (strength == 10)
                 {
                     if (plan.Corners.Values.Any(h => h != floor))

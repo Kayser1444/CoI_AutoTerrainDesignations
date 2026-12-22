@@ -16,7 +16,7 @@ public static partial class AutoDepthDesignation
     internal static bool ValidateDisturbanceCorners(out string failure)
     {
         if (!ValidateDisturbanceMarkings(out failure) || !ValidateOpposingWork(out failure)
-            || !ValidateRefreshBuffers(out failure))
+            || !ValidateRefreshBuffers(out failure) || !ValidateOreCorners(out failure))
             return false;
         var empty = new Dictionary<Tile2i, float>();
         var origin = new Tile2i(128, 128);
@@ -120,6 +120,61 @@ public static partial class AutoDepthDesignation
                 failure = $"A distant edit changed the reachable local cut area (width={width}, reach={reach}).";
                 return false;
             }
+        }
+        failure = string.Empty;
+        return true;
+    }
+
+    private static bool ValidateOreCorners(out string failure)
+    {
+        var layers = new ArraySegment<AccessTerrainLayer>(new[] {
+            new AccessTerrainLayer(24, 6, 0.5f, "dirt"),
+            new AccessTerrainLayer(6, -8, 1.5f, "rock")
+        });
+        var cut = new MiningCutProjection(0.5f, (_, _) => layers);
+        var max = new Tile2i(22, 14);
+        foreach (var corner in new[] { new Tile2i(9, 8), Tile2i.Zero, max })
+        foreach (int sx in new[] { -1, 1 })
+        foreach (int sy in new[] { -1, 1 })
+        {
+            // Compare the sparse traversal to the full marker grid, including
+            // islands of high ground behind breaks on axes and diagonals.
+            float Ground(Tile2i tile) => (tile.X * 5 + tile.Y * 7) % 13 == 3 ? 0f : 20f;
+            var actual = cut.ConnectedCorner(corner, sx, sy, max, 0f, Ground)
+                .ToDictionary(item => item.Tile, item => item.Height);
+            var previous = new float[max.X + 2];
+            var current = new float[previous.Length];
+            int y = corner.Y - (sy < 0 ? 1 : 0);
+            for (int dy = 1; y >= 0 && y <= max.Y; dy++, y += sy)
+            {
+                int x = corner.X - (sx < 0 ? 1 : 0);
+                for (int dx = 1; x >= 0 && x <= max.X; dx++, x += sx)
+                {
+                    var tile = new Tile2i(x, y);
+                    float height = cut.AdvanceCorner(tile, dx, dy, 0f, previous, current);
+                    current[dx] = Ground(tile) > height ? height : float.PositiveInfinity;
+                    if (Ground(tile) <= height) continue;
+                    if (!actual.TryGetValue(tile, out float value) || value != height)
+                    {
+                        failure = $"Ore forecast disagrees with the marker grid at {tile}.";
+                        return false;
+                    }
+                    actual.Remove(tile);
+                }
+                (previous, current) = (current, previous);
+            }
+            if (actual.Count != 0)
+            {
+                failure = "Ore corner crossed a gap or the map boundary.";
+                return false;
+            }
+        }
+        int reads = 0;
+        if (cut.ConnectedCorner(Tile2i.Zero, 1, 1, new Tile2i(8191, 8191), 0f,
+                _ => { reads++; return 0f; }).Any() || reads != 1)
+        {
+            failure = "An empty ore corner must stop at the first tile, regardless of map size.";
+            return false;
         }
         failure = string.Empty;
         return true;

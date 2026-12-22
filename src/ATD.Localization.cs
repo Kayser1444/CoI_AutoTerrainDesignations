@@ -654,6 +654,10 @@ namespace AutoTerrainDesignations
             Loc.Str("AutoTerrainDesignations.OreScanning", "Scanning…", "Ore composition forecast.");
         public static LocStr OreCalculating =
             Loc.Str("AutoTerrainDesignations.OreCalculating", "Calculating composition…", "Ore composition forecast.");
+        public static readonly LocStr OreEstimate =
+            Loc.Str("AutoTerrainDesignations.OreEstimate", "Rough estimate…", "Temporary ore composition title while only the center of each designation has been sampled.");
+        public static readonly LocStr OreDirectOnly =
+            Loc.Str("AutoTerrainDesignations.OreDirectOnly", "Direct cut only…", "Temporary ore composition title while landslides are being estimated.");
         public static LocStr OreFailed =
             Loc.Str("AutoTerrainDesignations.OreFailed", "Composition unavailable. Try refreshing.", "Ore composition forecast.");
         public static LocStr OreTotal =

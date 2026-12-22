@@ -1354,5 +1354,13 @@
   [
     "AutoTerrainDesignations.SelectionIgnoreFarmland",
     "选中时忽略<b>农田指定</b>"
+  ],
+  [
+    "AutoTerrainDesignations.OreDirectOnly",
+    "不含塌方…"
+  ],
+  [
+    "AutoTerrainDesignations.OreEstimate",
+    "初步估算…"
   ]
 ]

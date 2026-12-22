@@ -140,7 +140,7 @@ public static partial class AutoDepthDesignation
                 for (int i = 0; i < column.LayerCount; i++)
                 {
                     var layer = column.LayerAt(i);
-                    if (layer.IsBedrock) break;
+                    if (layer.IsBedrock) continue;
                     if (layer.ProductId.Length == 0 || layer.ProductId is "Product_Rock" or "Product_Dirt") continue;
                     rows.Add(FormattableString.Invariant(
                         $"{x},{y},{column.SurfaceHeight:F2},{layer.ProductId},{layer.Thickness:F2},{layer.ResourceDepth:F2}"));

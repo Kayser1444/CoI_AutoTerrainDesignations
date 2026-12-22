@@ -48,6 +48,7 @@ namespace AutoTerrainDesignations.Mining
     {
         public readonly Tile2i[] Origins;
         public readonly string[] ProductIds;
+        public bool IsRockScan => ProductIds.Length == 1 && ProductIds[0] == "Product_Rock";
         public readonly MiningPolicy Policy;
         public readonly Tile2i TerrainSize;
         private readonly Dictionary<Tile2i, CapturedTerrainColumn> m_columns;
@@ -76,7 +77,7 @@ namespace AutoTerrainDesignations.Mining
             new HashSet<Tile2i>(m_buildings));
     }
 
-    internal enum MiningStage { Body, DirectSafety, Complete, SafetyCoverage }
+    internal enum MiningStage { Body, DirectSafety, Complete, SafetyCoverage, BeforeContour }
 
     internal sealed class MiningPlan
     {
@@ -86,8 +87,14 @@ namespace AutoTerrainDesignations.Mining
         public readonly bool ReconcileEmpty;
         public readonly string Outcome;
         public bool NeedsSafetyCoverage => Outcome == SafetyCoverageRequired;
+        // Only returned to the capture coroutine. Complete and offline replay
+        // keep the safe plan if the optional contour forecast lacks terrain.
+        public Tile2i[]? ContourPages { get; }
         public MiningPlan(Dict<Tile2i, int> depths, Dict<Tile2i, int> corners,
-            string outcome, bool reconcileEmpty = false)
-        { Depths = depths; Corners = corners; Outcome = outcome; ReconcileEmpty = reconcileEmpty; }
+            string outcome, bool reconcileEmpty = false, Tile2i[]? contourPages = null)
+        {
+            Depths = depths; Corners = corners; Outcome = outcome;
+            ReconcileEmpty = reconcileEmpty; ContourPages = contourPages;
+        }
     }
 }

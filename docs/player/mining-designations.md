@@ -110,11 +110,33 @@ Sets an absolute minimum elevation that ATD is allowed to dig to.
 
 Controls how aggressively the scan rejects poor or contaminated ore. The scan counts only material within both depth limits. For example, with an absolute limit of 0, iron entirely below sea level cannot qualify a cell for mining. Connecting corridors and access ramps may still need to cut through rock.
 
-- `Off` includes all matching tiles within the depth limits.
+Some deposits have a layer of bedrock between two seams of ore. ATD
+looks below that layer for the selected resources, including in **Mixed**
+scans. If the deeper ore is within your depth limits, the bedrock and
+other material above it count toward contamination. A thin seam can be
+worth digging through while a thick one can make the ore too poor for
+your chosen quality. Selecting **Rock** directly still stops at the
+first bedrock surface.
+
+- `Off` considers all matching tiles within the depth limits.
 - `Low` rejects only very weak ore.
 - `Med` is a balanced setting for mixed deposits.
 - `High` focuses on rich ore columns.
 - `Max` is very selective and targets near-pure ore only.
+
+When you create a mine, ATD checks whether ore along the outer edge will slide into the pit on its own. It can leave out a 4 × 4 square even at **Off** if it predicts that all the ore will still be recovered. The remaining floor heights stay the same. The **Include landslides** switch in Ore composition only changes the displayed estimate.
+
+ATD checks each selected product separately against the original plan. Both limits below must hold in the normal forecast and in a second forecast with 25% steeper banks.
+
+| Ore quality | Maximum predicted loss in any affected square | Maximum predicted loss across the mine |
+|---|---:|---:|
+| Off | 0% | 0% |
+| Low | 2% | 0.1% |
+| Med | 5% | 0.25% |
+| High | 10% | 0.5% |
+| Max | 20% | 1% |
+
+Each removal must save rock or dirt. If it leaves any ore behind, it must save at least five times that volume in rock or dirt. Actual landslides can differ from the forecast, so small traces of ore may remain even at **Off**.
 
 ### `Bottom flattening`
 
@@ -128,8 +150,10 @@ This setting applies to newly generated plans across your towers.
   mean digging through extra rock under the shallower parts of a deposit.
 
 With **Ore quality** set to **Off**, smoothing can dig deeper under bumps
-but never raises a target above the selected ore. To replace a plan made
-with an earlier setting, use **Clear** and then **Create Designations**.
+to reach the selected ore. When scanning for **Rock**, the bedrock surface
+takes priority at every strength. At **10**, the highest bedrock point can
+raise the entire connected floor. To replace a plan made with an earlier
+setting, use **Clear** and then **Create Designations**.
 
 ### `Corridor clearance`
 
@@ -143,7 +167,7 @@ Controls whether ATD connects separated ore regions with passable corridors.
 
 - **Mixed mined material** is the default for new towers. It scans for useful products, excluding Dirt and Rock as targets, even when the tower area already has terrain designations.
 - **None** plans accessways to existing terrain work or a planned Mine Tower. With **Global Pathfinder** enabled, an area away from the tower with no terrain work or tower ghosts can also serve as the destination.
-- **An individual product** limits the scan to that product. Select **Dirt** directly to scan for it. Debris cleanup uses the separate **Remove Debris** action.
+- **An individual product** limits the scan to that product. Select **Dirt** to follow the soil layer. Select **Rock** to mine ordinary rock down to the bedrock surface. ATD checks the full square, including its shared edges. A high spot in the bedrock can leave some rock in nearby low spots. Debris cleanup uses the separate **Remove Debris** action.
 
 ### `Dumping priority`
 
@@ -170,7 +194,11 @@ The forecast assumes a typical working face, continuous operation and adequate h
 
 ATD scans mine towers one at a time in the background. Opening a tower or an assigned excavator shows the last available forecast immediately. If there is no forecast yet, the panel shows placeholder cards and gives that tower priority.
 
-While the panel is open, it refreshes about every ten seconds and after designation edits. The previous results stay visible during a scan. The refresh button is disabled until the new figures are ready.
+When you open a large mine without a cached forecast, edit its designations or press refresh, you may see **Rough estimate…** first. ATD samples the center of each 4 × 4 designation and estimates the quantities and rates for the direct cut. Narrow seams can fall between samples. The full count checks all 16 tiles in each designation.
+
+**Direct cut only…** means the full direct count is ready and ATD is still estimating landslides. When that estimate is ready, the heading returns to **Ore composition** and the amounts and rates include the surrounding banks. Turning off **Include landslides** skips that calculation.
+
+While the panel is open, it also refreshes about every ten seconds. These automatic refreshes keep the last complete forecast visible until the next one is ready. The refresh button is disabled while a scan is running.
 
 ## Ore Sorting Plant outputs and exports
 

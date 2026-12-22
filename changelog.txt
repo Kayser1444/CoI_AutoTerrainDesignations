@@ -1,3 +1,10 @@
+v0.15.3 | 2026-12-22
+
+* **Create Designations** now uses predicted landslides to leave out edge squares that would add unnecessary rock and dirt. **Ore quality** controls how much ore ATD may leave behind. At **Off**, ATD requires full predicted recovery
+* **Ore composition** updates sooner on Mine Towers and assigned excavators. Large mines show a rough estimate first, then the full direct cut and any material expected from landslides
+* Fixed: Scans could miss ore beneath a layer of bedrock. ATD now finds deeper seams within your depth limits and counts the intervening waste when checking **Ore quality**
+* Fixed: Selecting **Rock** now mines ordinary rock down to the first bedrock surface. **Mixed mined material** still excludes Rock and Dirt
+
 v0.15.2 | 2026-12-21
 
 * Fixed: **Ore quality** could count ore below the excavation limits. Recreate existing mining designations to apply the fix

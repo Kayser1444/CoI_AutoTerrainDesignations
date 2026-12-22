@@ -975,6 +975,73 @@ namespace AutoTerrainDesignations.Mining
             }
         }
 
+        private MiningPlan BuildFloor(Dict<Tile2i, int> depths)
+        {
+            var corners = BuildAndSmoothCornerHeights(depths, m_policy.MaxHeightDiff,
+                m_policy.PurityLevel <= 0);
+            var plan = new MiningPlan(depths, corners, "Planned");
+            if (!m_request.IsRockScan) return plan;
+
+            // Bedrock also yields Rock. Excluding bedrock layers in the
+            // scan cannot prevent a rounded or smoothed floor from cutting it.
+            // Check every point used by the game, including shared boundaries.
+            var limits = new Dictionary<Tile2i, int>();
+            foreach (var o in depths.Keys)
+            {
+                Checkpoint();
+                for (int y = 0; y <= 4; y++)
+                for (int x = 0; x <= 4; x++)
+                {
+                    var tile = o + new RelTile2i(x, y);
+                    if (!m_request.IsValid(tile)) continue;
+                    if (!m_request.Column(tile).TryGetBedrockTop(out float top)
+                        || MiningSafety.Height(plan, o, x, y) >= top) continue;
+                    int floor = (int)Math.Ceiling(top);
+                    // Only corners with a positive interpolation weight matter.
+                    if (x < 4 && y < 4) Limit(o, floor);
+                    if (x > 0 && y < 4) Limit(o.AddX(4), floor);
+                    if (x < 4 && y > 0) Limit(o.AddY(4), floor);
+                    if (x > 0 && y > 0) Limit(o.AddXy(4), floor);
+                }
+            }
+
+            // Propagate uphill corrections by raising deeper neighbors. Running
+            // ordinary smoothing again would lower the protected points.
+            bool flat = m_policy.FlattenBottom && m_policy.FlatteningStrength >= 10;
+            foreach (var pair in limits) corners[pair.Key] = pair.Value;
+            var raised = new Queue<Tile2i>(flat ? corners.Keys : limits.Keys);
+            while (raised.Count != 0)
+            {
+                Checkpoint();
+                var p = raised.Dequeue();
+                foreach (var direction in s_cardinalDirections)
+                {
+                    var q = Offset(p, direction);
+                    if (!corners.TryGetValue(q, out int h)) continue;
+                    // At strength 10 keep a level floor up to the highest
+                    // bedrock point. Do not spread that level across a gap.
+                    int step = m_policy.MaxHeightDiff;
+                    if (flat)
+                    {
+                        var start = new Tile2i(Math.Min(p.X, q.X), Math.Min(p.Y, q.Y));
+                        var other = p.X == q.X ? start.AddX(-4) : start.AddY(-4);
+                        if (depths.ContainsKey(start) || depths.ContainsKey(other)) step = 0;
+                    }
+                    int minimum = corners[p] - step;
+                    if (h >= minimum) continue;
+                    corners[q] = minimum;
+                    raised.Enqueue(q);
+                }
+            }
+            return plan;
+
+            void Limit(Tile2i p, int floor)
+            {
+                if (corners[p] < floor && (!limits.TryGetValue(p, out int current) || current < floor))
+                    limits[p] = floor;
+            }
+        }
+
         private Dict<Tile2i, int> BuildAndSmoothCornerHeights(Dict<Tile2i, int> tileDepths, int maxAllowedDiff = 1, bool preserveDeepestTileBottom = false)
         {
             var corners = new Dict<Tile2i, int>();

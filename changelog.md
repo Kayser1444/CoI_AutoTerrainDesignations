@@ -1,5 +1,13 @@
 v0.15.3 [unreleased]
 
+- Full regression run `20261222-064039-841` on Captain of Industry 0.8.9 build 639 with AutoHelpers `3d9aef9` passed 20 terrain cases, 155 yield baselines, 14 embedded fixture groups and eight live scenarios. The You Shall Not Pass copper mine now uses 44 squares instead of 45 because the edge ore falls into the cut in both projections. The live route retained its maximum cut, ramp count and cost.
+- Translate the two interim Ore composition labels in all ten bundles. Native export matched all 341 entries plus eight generated `{entity}` names. Swedish and French reported no ATD translation errors.
+- Add offline baselines for projected ore recovery, excavation efficiency and waste reduction across 31 scans at all five Ore quality settings. Include buried uranium, coal, quartz and iron, plus explicit Dirt and Rock scans.
+- Find buried resources beneath finite bedrock seams. Count the intervening waste in Ore quality, include deeper seams in Ore composition and protect their recovery when trimming a mine.
+- Fix the Rock scanning filter so it plans a mine for ordinary rock and stops the floor at bedrock. Mixed mined material still excludes both Dirt and Rock.
+- Trim the outer edge of newly generated mines when landslides can recover ore with less rock and dirt. Check each selected product against the Ore quality limits on individual squares and across the mine. Off requires zero predicted loss even with steeper banks.
+- Speed up Ore composition in the tower and excavator inspectors. For large mines, show a rough estimate from the center of each designation while counting the full direct cut. Skip landslide calculations when disabled and follow connected ground from exposed mine edges when enabled. Edits to unrelated towers no longer restart the active scan.
+
 v0.15.2 [released]
 
 - Built from ATD `394e222` and AutoHelpers `3d9aef9`. Verified all 21 ZIP entries, including the bundled Json.NET DLL and notice, load order, save compatibility flags and public notes. The extracted DLL passed all 12 Release fixture groups and four standalone Mono checks for blueprint loading and sharing. ZIP SHA-256 `C2C7C7B951F4FC9F300A35A2A1033EC4B08021E686D5503201F3D37233FB1177`.

@@ -1354,5 +1354,13 @@
   [
     "AutoTerrainDesignations.SelectionIgnoreFarmland",
     "Если выбрано, игнорировать <b>разметку сельхозугодий</b>"
+  ],
+  [
+    "AutoTerrainDesignations.OreDirectOnly",
+    "Без обвалов…"
+  ],
+  [
+    "AutoTerrainDesignations.OreEstimate",
+    "Грубая оценка…"
   ]
 ]

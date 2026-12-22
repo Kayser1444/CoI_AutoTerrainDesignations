@@ -1354,5 +1354,13 @@
   [
     "AutoTerrainDesignations.SelectionIgnoreFarmland",
     "Ignorera <b>odlingsanvisningar</b> när knappen är markerad"
+  ],
+  [
+    "AutoTerrainDesignations.OreDirectOnly",
+    "Utan ras…"
+  ],
+  [
+    "AutoTerrainDesignations.OreEstimate",
+    "Grov uppskattning…"
   ]
 ]

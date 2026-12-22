@@ -30,46 +30,51 @@ namespace AutoTerrainDesignations.Mining
     {
         private const float Epsilon = 0.0001f;
 
-        internal static Dictionary<Tile2i, float> BuildOreBottomCutoffs(
-            MiningRequest request, HashSet<string> targets,
-            MiningSpikeFilterParameters parameters)
+        internal static bool TryGetCutoff(MiningRequest request, Tile2i tile,
+            CapturedTerrainColumn center, HashSet<string> targets, int floor,
+            MiningSpikeFilterParameters parameters, out float cutoff)
         {
-            var cutoffs = new Dictionary<Tile2i, float>();
-            if (!request.Policy.FilterOreSpikes || targets.Count == 0)
-                return cutoffs;
+            cutoff = 0f;
+            if (!request.Policy.FilterOreSpikes || targets.Count == 0
+                || !center.TryGetBedrockTop(out float firstBedrock)) return false;
 
-            foreach (Tile2i origin in request.Origins)
-            foreach (Tile2i tile in MiningPlanner.Cells(origin))
+            // Compare like surfaces. A deeper base below an unrelated seam must
+            // not turn a shallow target into a spike. Only use that base when
+            // we can actually reach the selected product below the seam.
+            int count = center.MiningLayerCount(request.IsRockScan);
+            float deepest = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
             {
-                if (cutoffs.ContainsKey(tile)
-                    || !request.TryGetColumn(tile, out CapturedTerrainColumn center)
-                    || !TryGetBedrockTopAndDeepestTargetBottom(center, targets,
-                        out float centerBedrockTop, out float deepestTargetBottom))
-                    continue;
-
-                var neighborBedrockTops = new List<float>(8);
-                for (int y = -1; y <= 1; y++)
-                for (int x = -1; x <= 1; x++)
-                {
-                    if (x == 0 && y == 0) continue;
-                    Tile2i neighbor = tile + new RelTile2i(x, y);
-                    if (request.TryGetColumn(neighbor, out CapturedTerrainColumn column)
-                        && TryGetBedrockTop(column, out float bedrockTop))
-                        neighborBedrockTops.Add(bedrockTop);
-                }
-                if (neighborBedrockTops.Count < parameters.MinimumBedrockNeighbors)
-                    continue;
-
-                neighborBedrockTops.Sort();
-                int middle = neighborBedrockTops.Count / 2;
-                float median = neighborBedrockTops.Count % 2 == 0
-                    ? (neighborBedrockTops[middle - 1] + neighborBedrockTops[middle]) * 0.5f
-                    : neighborBedrockTops[middle];
-                float raise = median - centerBedrockTop - parameters.AllowedBedrockResidual;
-                if (raise > Epsilon)
-                    cutoffs[tile] = deepestTargetBottom + raise;
+                var layer = center.LayerAt(i);
+                if (layer.Top <= floor) break;
+                if (!layer.IsBedrock && targets.Contains(layer.ProductId)) deepest = layer.Bottom;
             }
-            return cutoffs;
+            if (float.IsPositiveInfinity(deepest)) return false;
+            bool buried = deepest < firstBedrock;
+            float reference = firstBedrock;
+            if (buried && !center.TryGetBedrockTop(out reference, stopAtFirstBedrock: false)) return false;
+
+            var neighbors = new List<float>(8);
+            for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++)
+            {
+                if (x == 0 && y == 0) continue;
+                Tile2i neighbor = tile + new RelTile2i(x, y);
+                if (request.TryGetColumn(neighbor, out var column)
+                    && column.TryGetBedrockTop(out float top, stopAtFirstBedrock: !buried))
+                    neighbors.Add(top);
+            }
+            if (neighbors.Count < parameters.MinimumBedrockNeighbors) return false;
+
+            neighbors.Sort();
+            int middle = neighbors.Count / 2;
+            float median = neighbors.Count % 2 == 0
+                ? (neighbors[middle - 1] + neighbors[middle]) * 0.5f
+                : neighbors[middle];
+            float raise = median - reference - parameters.AllowedBedrockResidual;
+            if (raise <= Epsilon) return false;
+            cutoff = buried ? Math.Min(firstBedrock, deepest + raise) : deepest + raise;
+            return true;
         }
 
         internal static float VisibleTargetThickness(CapturedTerrainLayer layer,
@@ -82,44 +87,6 @@ namespace AutoTerrainDesignations.Mining
             // independently captured thickness arithmetic.
             if (layer.Bottom >= cutoff - Epsilon) return layer.Thickness;
             return Math.Max(0f, Math.Min(layer.Thickness, layer.Top - cutoff));
-        }
-
-        private static bool TryGetBedrockTopAndDeepestTargetBottom(
-            CapturedTerrainColumn column, HashSet<string> targets,
-            out float bedrockTop, out float deepestTargetBottom)
-        {
-            deepestTargetBottom = float.MaxValue;
-            bool foundTarget = false;
-            for (int i = 0; i < column.LayerCount; i++)
-            {
-                CapturedTerrainLayer layer = column.LayerAt(i);
-                if (layer.IsBedrock)
-                {
-                    bedrockTop = layer.Top;
-                    return foundTarget;
-                }
-                if (targets.Contains(layer.ProductId))
-                {
-                    deepestTargetBottom = Math.Min(deepestTargetBottom, layer.Bottom);
-                    foundTarget = true;
-                }
-            }
-            bedrockTop = 0f;
-            return false;
-        }
-
-        private static bool TryGetBedrockTop(CapturedTerrainColumn column,
-            out float bedrockTop)
-        {
-            for (int i = 0; i < column.LayerCount; i++)
-            {
-                CapturedTerrainLayer layer = column.LayerAt(i);
-                if (!layer.IsBedrock) continue;
-                bedrockTop = layer.Top;
-                return true;
-            }
-            bedrockTop = 0f;
-            return false;
         }
     }
 }

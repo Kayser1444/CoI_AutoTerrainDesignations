@@ -1354,5 +1354,13 @@
   [
     "AutoTerrainDesignations.SelectionIgnoreFarmland",
     "Ignore <b>Farmland designations</b> when selected"
+  ],
+  [
+    "AutoTerrainDesignations.OreDirectOnly",
+    "Direct cut only…"
+  ],
+  [
+    "AutoTerrainDesignations.OreEstimate",
+    "Rough estimate…"
   ]
 ]

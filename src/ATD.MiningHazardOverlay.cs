@@ -171,7 +171,8 @@ namespace AutoTerrainDesignations
                 fallbackMiningSlope: fallbackMiningSlope,
                 vehicleDisturbanceRadius: 0,
                 projectionResult,
-                sliceControl, rules?.Slopes, worldHazards: oreForecast || rules != null, timing: timing, projectionPass: projectionPass);
+                sliceControl, rules?.Slopes, worldHazards: oreForecast || rules != null, timing: timing,
+                projectionPass: projectionPass, oreForecast: oreForecast);
             return true;
         }
 

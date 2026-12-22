@@ -51,6 +51,32 @@ namespace AutoTerrainDesignations.Planning
             m_layers = new List<CapturedTerrainLayer>(layers).ToArray();
         }
 
+        // The game appends one synthetic bedrock layer after the stored
+        // layers. A stored layer may itself be bedrock, even above an ore body.
+        // Partial fixture columns without a synthetic bottom keep all layers.
+        public int MiningLayerCount(bool stopAtFirstBedrock)
+        {
+            if (stopAtFirstBedrock)
+                for (int i = 0; i < m_layers.Length; i++)
+                    if (m_layers[i].IsBedrock) return i;
+            return m_layers.Length > 0 && m_layers[m_layers.Length - 1].IsBedrock
+                ? m_layers.Length - 1 : m_layers.Length;
+        }
+
+        public bool TryGetBedrockTop(out float top, bool stopAtFirstBedrock = true)
+        {
+            int boundary = MiningLayerCount(stopAtFirstBedrock);
+            if (boundary == m_layers.Length)
+            {
+                top = 0f;
+                return false;
+            }
+            // Consecutive bedrock at the bottom is one continuous floor.
+            while (boundary > 0 && m_layers[boundary - 1].IsBedrock) boundary--;
+            top = m_layers[boundary].Top;
+            return true;
+        }
+
         // Preserve the existing access replay representation and its numeric
         // endpoints while both live consumers use the same primitive collector.
         public AccessTerrainColumn ToAccessColumn()

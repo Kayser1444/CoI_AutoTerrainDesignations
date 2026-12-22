@@ -1914,11 +1914,6 @@ namespace AutoTerrainDesignations
                         {
                             break;
                         }
-                        if (s_bedrockTerrainMaterial != null && layer.SlimId == s_bedrockTerrainMaterial.SlimId)
-                        {
-                            break;
-                        }
-
                         TerrainMaterialProto mat = layer.SlimId.ToFull(terrMgr);
                         LooseProductProto minedProduct = mat.MinedProduct;
                         if (IsUsefulProduct(minedProduct))
