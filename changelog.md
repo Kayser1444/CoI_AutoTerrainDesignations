@@ -1,5 +1,6 @@
-v0.15.3 [unreleased]
+v0.15.3 [packaged]
 
+- Built from ATD `2729111` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, both dependency DLLs, the Json.NET notice, save compatibility flags and all ten translation bundles. The extracted Release DLL passed all 12 fixture groups and the capture lifecycle and projection check. ZIP SHA-256 `18339BE528499CF071CA6CC880F7DB8AD578C65C532C786EBB78563DA7DB9FF0`.
 - Full regression run `20261222-064039-841` on Captain of Industry 0.8.9 build 639 with AutoHelpers `3d9aef9` passed 20 terrain cases, 155 yield baselines, 14 embedded fixture groups and eight live scenarios. The You Shall Not Pass copper mine now uses 44 squares instead of 45 because the edge ore falls into the cut in both projections. The live route retained its maximum cut, ramp count and cost.
 - Translate the two interim Ore composition labels in all ten bundles. Native export matched all 341 entries plus eight generated `{entity}` names. Swedish and French reported no ATD translation errors.
 - Add offline baselines for projected ore recovery, excavation efficiency and waste reduction across 31 scans at all five Ore quality settings. Include buried uranium, coal, quartz and iron, plus explicit Dirt and Rock scans.
