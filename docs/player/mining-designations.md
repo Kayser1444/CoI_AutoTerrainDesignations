@@ -98,6 +98,18 @@ One warning counts the clusters that lack access across monitored towers.
 **Click the warning** to move the camera to a blocked cluster and outline
 it in orange. Click again to visit the next one.
 
+ATD checks the reach and clearance of each excavator assigned to the
+tower. Without an assigned excavator, it uses the ramp planning settings.
+The tier you select still determines the size of new ramps.
+
+An excavator can work from the side if it can reach every remaining
+point. ATD accounts for boulders removed by digging and trees that will
+fall as the ground drops. A landslide can leave the last part of a cut
+out of reach. If the warning returns, check the approach near the cut.
+The excavator needs a place to stand at the right height and enough
+room to drive there. Two flat patches touching only at a corner can
+leave a gap in the route.
+
 Even a single square counts. To repair access, draw a corridor or ramp
 that connects to ground the excavator can reach. Match both corners along
 each shared edge and leave enough room for the tower's excavator along
@@ -143,6 +155,8 @@ first bedrock surface.
 - `Max` is very selective and targets near-pure ore only.
 
 When you create a mine, ATD checks whether ore along the outer edge will slide into the pit on its own. It can leave out a 4 × 4 square even at **Off** if it predicts that all the ore will still be recovered. The remaining floor heights stay the same. The **Include landslides** switch in Ore composition only changes the displayed estimate.
+
+Both the plan and the estimate account for ore held back by retaining walls. The collapse and dumping spread overlays also follow the walls. Check for hazards at gaps and around the ends of a wall.
 
 ATD checks each selected product separately against the original plan. Both limits below must hold in the normal forecast and in a second forecast with 25% steeper banks.
 

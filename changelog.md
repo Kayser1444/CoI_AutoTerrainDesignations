@@ -1,5 +1,8 @@
 v0.15.5 [unreleased]
 
+- Native localization export matched 0.15.4. All ten bundles have 344 keys. The nine other exported names contain only placeholders. Swedish and French reported no ATD translation errors.
+- Full regression run `20261223-160304-363` passed on Captain of Industry 0.8.9 build 639 with AutoHelpers `3d9aef9`. All 14 embedded fixture groups, 20 terrain cases with 155 yield checks and eight live scenarios passed with unchanged baselines. Both deep plots finished all 16 cells. All five input save hashes matched.
+- Rechecked both Jemsterr saves. The December 21 save reported four blocked groups and the December 23 save reported two. In the isolated T3 test, the last square remained in the alert after a late widening and a corner-only repair. Completing the lower approach let the excavator finish. See the [replay and observations](docs/test/gameplay-regression.md#last-point-access-after-a-late-widening).
 - Fixed missing access warnings when an excavator cannot reach the last part of a cut. ATD checks the height and clearance of the positions the game allows, including after a landslide.
 - Access warnings now check each assigned excavator type. The tower's selected tier still controls new ramp construction. For cuts that meet at a corner, ATD checks whether the excavator can still reach the whole cut after the surrounding bank settles.
 - Fixed false access warnings at mine edges, around boulders and under trees that will fall during excavation. The review also accounts for work the selected excavator can finish from beside the cut. Driving routes still need full clearance.

@@ -1,3 +1,11 @@
+v0.15.5 | 2026-12-23
+
+* Fixed: **Access warnings** now check the reach and clearance of the excavators assigned to the tower. The selected tier still controls the size of new ramps
+* Fixed: ATD could flag reachable work along mine edges. It now accounts for digging from the side, boulders removed during excavation and trees that will fall as the ground drops
+* Fixed: ATD could miss a blocked cut after a landslide. It now checks whether an excavator can reach a spot at the right height for the last scoop
+* Fixed: Mine access searches now look for nearby open ground when buildings or conveyors block the closest approach to a tower
+* Fixed: **Hazard fences**, collapse and dumping spread predictions now account for retaining walls and gaps. Mine plans and ore estimates no longer rely on ore sliding through a wall
+
 v0.15.4 | 2026-12-23
 
 * **Create Designations** avoids digging long corridors to reach traces of ore. Nearby patches at the same height can share a short approach. With **Ore quality** set to **Off**, even a single square still gets an access check when automatic access is enabled

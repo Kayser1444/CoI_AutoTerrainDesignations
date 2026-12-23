@@ -108,6 +108,8 @@ Truck pickup and delivery respect Logistics Zones.
 
 Open the terrain designation overlay to see **Show predicted collapse** and **Show predicted dumping spread** when enabled. Both are on by default and can be changed under **This World → Terrain disturbance**. Black-and-yellow stripes mark possible collapse and brown-and-yellow stripes mark possible spread. With both layers enabled, red-and-yellow checks highlight conflicting work. Ordinary Leveling contributes to either layer where applicable. The predictions refresh as nearby terrain changes. Farmland work, completed designations, and isolated hazard patches smaller than 16 terrain tiles are excluded.
 
+**Retaining walls** hold back material in both predictions. Look for exposed ground at the ends of a wall or in gaps between sections. Mine plans and ore estimates also account for ore held back by walls.
+
 **Show hazard fence** is on by default. It follows the exposed rim of a predicted pit or pile with timber posts, striped tape, and warning signs. The fence updates as designations or nearby terrain change, bridges small bays, and stops at water and map edges. It is cosmetic and remains visible with terrain designations hidden. Vehicles can drive through it, and you can build over it. Existing worlds keep their saved choices.
 
 Use **Tower settings → Visuals** to override each of these three settings for one tower. **Default** follows the world setting. **Yes** and **No** stay in effect after you close the inspector and are saved with the tower. The choices follow hazards caused by its designations, even beyond the tower boundary. A shared hazard stays visible if any contributing tower shows it.
@@ -126,7 +128,9 @@ Across captured spike-affected mines, the filter reduced planned bedrock excavat
 
 Small patches can stay separate when a long corridor would mean digging through too much rock or dirt. With automatic access enabled, ATD checks even a single square. Nearby patches at the same height can share a short approach. During planning, the cluster number in the progress message matches the label on the map.
 
-The **access warning** counts groups of designations that excavators cannot reach. Click it to visit each blocked group. To fix a route by hand, connect the work to reachable ground, match both corners along each shared edge and leave room for the excavator around bends. The warning clears when every remaining group has access.
+The **access warning** counts groups of designations that excavators cannot reach. Click it to visit each blocked group. The warning clears when every remaining group has access. ATD checks the excavators assigned to the tower. If none are assigned, it uses the ramp planning settings.
+
+An excavator can sometimes finish a cut from the side. If the warning returns after a landslide, check whether it can still reach a spot at the right height for the last scoop. To fix a route by hand, match both corners along each shared edge and leave room for the excavator around bends. Two squares that touch only at a corner leave no room to drive between them.
 
 To try automatic access again without rescanning the ore, set **Scanning filter** to **None** and click **Create Designations**.
 
