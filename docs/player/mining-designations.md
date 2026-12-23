@@ -4,13 +4,13 @@
 
 ## What it does
 
-Auto Terrain Designations scans a mine tower's work area, finds the ore or material you want to target, and places mining designations automatically. Instead of drawing a large set of manual dig orders tile by tile, you let the mod build a connected designation region that follows the deposit.
+Auto Terrain Designations scans a mine tower's work area and places mining designations that follow the selected deposit. Separate patches can have their own dig orders without a corridor between them.
 
 The core workflow has five parts:
 
 1. **Scan** — Sample the terrain under the tower and decide which 4×4 designation cells are worth mining.
 2. **Filter** — Exclude poor or isolated tiles according to the selected ore filter and purity settings.
-3. **Connect** — Fill holes and add corridors when needed so excavators and vehicles can reach the work.
+3. **Connect** — Fill holes and add corridors where the amount of material in a patch justifies the extra digging.
 4. **Ramp** — Try to add an access ramp from the tower area to the dig.
 5. **Place** — Write the final mining designations into the world.
 
@@ -90,7 +90,25 @@ Before offering a route, ATD checks whether projected dumping or collapse would 
 
 On a switchback, the upper bank needs room to settle without refilling the excavation below. ATD checks the spacing as it searches and projects cuts and fills along exposed edges and around outside corners before offering a route. It allows for the selected tower’s planned materials and the current dumping permissions in the search area. This safety margin can rule out a route that would work with a particular material.
 
-If ramp generation fails, ATD shows a warning on the tower. You can draw a ramp yourself. Match both corners along each shared edge and connect the ramp to ground the excavator can reach. ATD checks the affected work after edits and clears the warning once every remaining area has access. You can turn off these warnings for all towers under **Mod Settings → Auto Terrain Designations → Player → Notifications → Ramp warning notifications**.
+### Finding blocked work
+
+After you use **Create Designations** on a mine tower, ATD monitors its
+mining, dumping and leveling work, including orders you draw by hand.
+One warning counts the clusters that lack access across monitored towers.
+**Click the warning** to move the camera to a blocked cluster and outline
+it in orange. Click again to visit the next one.
+
+Even a single square counts. To repair access, draw a corridor or ramp
+that connects to ground the excavator can reach. Match both corners along
+each shared edge and leave enough room for the tower's excavator along
+the whole route, including bends. A single row of squares can still
+leave a T3 excavator blocked. ATD can recognize a planned route before excavation
+finishes if work can start at its entrance. Two ramps can share a stretch
+of passable ground. Completing or removing work also updates the count.
+The warning clears when no blocked clusters remain.
+
+Use **Clear** on the tower to stop monitoring it. You can turn off alerts
+under **Mod Settings → Auto Terrain Designations → Player → Notifications → Ramp warning notifications**.
 
 ### `Max layers to excavate`
 
@@ -162,6 +180,29 @@ Controls whether ATD connects separated ore regions with passable corridors.
 - `Off` leaves components separate.
 - `1` allows narrow corridors for small and medium vehicles.
 - `2` uses wider corridors suitable for mega vehicles.
+
+ATD starts with the patch containing the most selected material. For each
+other patch, it counts the 4 × 4 squares needed to cross the gap at the
+chosen width. A gap three squares long and two lanes wide requires at
+least six cubic tiles of the selected material in that patch.
+
+With automatic access enabled, ATD looks for a short flat route from the
+mine floor to two or more nearby small patches before trying separate
+ramps. The patches must share a target height. Each extension can cross
+at most two empty rows. ATD counts the extra squares needed at the
+vehicle's full width and skips a shared route if separate approaches
+would cost fewer squares by its estimate. An isolated trace still gets
+its own access check.
+
+**Ore quality Off** keeps even traces eligible. A tiny patch can stay
+separate from the main mine. With automatic access enabled, ATD checks
+every patch and tries to provide a route where one is missing. Many
+separate patches can take longer to plan. If terrain safety or vehicle
+clearance rules prevent a route, the patch stays in the warning until
+it has access or the work ends. To retry access planning for existing
+orders, choose **None** under **Scanning filter** and click **Create
+Designations**. Choose **Low** or higher under **Ore quality** to
+filter out poor deposits.
 
 ### `Scanning filter`
 
@@ -425,7 +466,7 @@ Useful console commands:
 | `atd_set_landslide_predictor_slope_factor n` | Sets the expert slope factor behind **Safety policy**. |
 | `atd_set_landslide_buffer n` | Sets the expert protected-area buffer behind **Safety policy**. |
 | `atd_set_min_corridor_clearance` | Shows the clearance derived from the accessway mode. |
-| `atd_set_ramp_notifications on\|off` | Enables or disables ramp access warning notifications on mine towers (Failed, Truncated, NotAccessible icons). |
+| `atd_set_ramp_notifications on\|off` | Enables or disables the blocked cluster alert and access planning warnings. |
 | `atd_set_auto_release_when_idle on\|off` | Sets this world’s default for the **Auto-release when idle** feature; individual towers can override this via the inspector toggle. |
 | `atd_set_dumping_priority 1..15\|Passive` | Sets the current world's default dumping priority. Lower numbers are more urgent; `Passive` uses vanilla dumping and only imports from active exporters. |
 | `atd_set_access_astar on\|off` | Switches the access-search algorithm for the current session. A* is enabled by default and this choice is not saved. |

@@ -757,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
-    "Om ATD visar varningar för rampåtkomst på gruvtorn."
+    "Visa grupper av terränganvisningar som saknar tillfart och fel vid vägplanering. Klicka på varningen för att gå till nästa grupp utan tillfart."
   ],
   [
     "AutoTerrainDesignations.SettingsMinOreHeightLabel",
@@ -1042,10 +1042,6 @@
   [
     "AutoTerrainDesignations.CornerSaddleTip",
     "Sadelhörn. Höjer två diagonalt motsatta hörn."
-  ],
-  [
-    "AutoTerrainDesignations.NotifRampFailed",
-    "[ATD] {entity} kunde inte påbörja en åtkomstramp"
   ],
   [
     "AutoTerrainDesignations.NotifRampTruncated",
@@ -1362,5 +1358,21 @@
   [
     "AutoTerrainDesignations.OreEstimate",
     "Grov uppskattning…"
+  ],
+  [
+    "AutoTerrainDesignations.AccessClusterProgress",
+    "Grupp C{0} ({1}/{2})"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedCluster",
+    "[ATD] 1 grupp av terränganvisningar saknar tillfart"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedClusters",
+    "[ATD] {0} grupper av terränganvisningar saknar tillfart"
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessFailed",
+    "[ATD] {entity} kunde inte planera en väg till det valda målet"
   ]
 ]

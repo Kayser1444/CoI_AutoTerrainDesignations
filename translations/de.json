@@ -757,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
-    "Ob ATD Rampenzugangs-Warnungen an Minentürmen anzeigt."
+    "Zeigt Gruppen von Markierungen ohne Zufahrt und Fehler bei der Wegplanung an. Klicke auf die Warnung, um zur nächsten Gruppe ohne Zufahrt zu springen."
   ],
   [
     "AutoTerrainDesignations.SettingsMinOreHeightLabel",
@@ -1042,10 +1042,6 @@
   [
     "AutoTerrainDesignations.CornerSaddleTip",
     "Sattelecke. Zwei gegenüberliegende Ecken anheben."
-  ],
-  [
-    "AutoTerrainDesignations.NotifRampFailed",
-    "[ATD] {entity} konnte keine Zugangsrampe beginnen"
   ],
   [
     "AutoTerrainDesignations.NotifRampTruncated",
@@ -1362,5 +1358,21 @@
   [
     "AutoTerrainDesignations.OreEstimate",
     "Grobe Schätzung…"
+  ],
+  [
+    "AutoTerrainDesignations.AccessClusterProgress",
+    "Gruppe C{0} ({1}/{2})"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedCluster",
+    "[ATD] 1 Gruppe von Markierungen hat keine Zufahrt"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedClusters",
+    "[ATD] {0} Gruppen von Markierungen haben keine Zufahrt"
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessFailed",
+    "[ATD] {entity} konnte keinen Weg zum gewählten Ziel planen"
   ]
 ]

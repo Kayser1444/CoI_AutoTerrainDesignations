@@ -330,6 +330,48 @@ namespace AutoTerrainDesignations.Access.V2
             HandoffEvaluations = handoffEvaluations;
             QuickHandoffAccepts = quickHandoffAccepts;
         }
+
+        // A diagonal sweeps both adjacent centers. Two cardinal moves need
+        // only one. Neither the ramp profiles nor any handoff may change.
+        internal AccessV2SearchResult? RepairGroundTurns(
+            Func<Tile2i, bool> blocked, float maxCost, AccessV2GroundGraph? graph = null)
+        {
+            var steps = new List<AccessV2RouteStep>(RouteSteps.Count);
+            float extra = 0f;
+            for (int i = 0; i < RouteSteps.Count; i++)
+            {
+                var step = RouteSteps[i];
+                steps.Add(step);
+                if (!(step.GroundCenter is Tile2i from)) continue;
+                if (blocked(from)) return null;
+                if (i + 1 == RouteSteps.Count || !(RouteSteps[i + 1].GroundCenter is Tile2i to)
+                    || Math.Abs(from.X - to.X) != 1 || Math.Abs(from.Y - to.Y) != 1)
+                    continue;
+
+                var x = new Tile2i(to.X, from.Y);
+                var y = new Tile2i(from.X, to.Y);
+                bool blockedX = blocked(x), blockedY = blocked(y);
+                if (!blockedX && !blockedY) continue;
+                if (blockedX && blockedY) return null;
+                // Never drop a charged cleanup from the swept path.
+                if (CleanupCost > 0f && (graph == null
+                    || graph.TryGetCleanupInfo(blockedX ? x : y, out _)))
+                    return null;
+                extra += 2f - AccessV2GroundGraph.DiagonalCost;
+                steps.Add(new AccessV2RouteStep(step.State, null, null, blockedX ? y : x));
+            }
+            if (extra == 0f) return null;
+            var repaired = new AccessV2SearchResult(
+                true, string.Empty, States, GeneratedProfiles, Cost + extra, TraversalCost + extra,
+                GeneratedWorkCost, DirectWorkCost, GeneratedFixedCost, ExteriorRayCost, CleanupCost,
+                Handoff, steps.Where(s => s.IsGround).Select(s => s.GroundCenter!.Value).ToArray(),
+                steps, StraightTransitions, StrafeTransitions, TurnTransitions, Visited, Pending,
+                MaxHistoryOrigins, MaxRayConstraints, Rejections, UsedAStar,
+                HandoffEvaluations, QuickHandoffAccepts);
+            // Compare the stored float. Mono can keep Cost + extra at higher
+            // precision and reject a repeat of the incumbent on the next pass.
+            return repaired.Cost <= maxCost ? repaired : null;
+        }
     }
 
     internal sealed class AccessV2RouteData
@@ -447,6 +489,7 @@ namespace AutoTerrainDesignations.Access.V2
             new Dictionary<string, int>(StringComparer.Ordinal);
         private int m_queueCount;
         private int m_startTierIndex = -1;
+        private readonly HashSet<Tile2i> m_rejectedHeadings = new HashSet<Tile2i>();
         private bool m_startTierHitCostLimit;
         private int m_visited;
         private int m_maxHistoryOrigins;
@@ -464,6 +507,7 @@ namespace AutoTerrainDesignations.Access.V2
         public int Visited => m_visited;
         public int Pending => m_queueCount;
         public int VehicleWidth { get; }
+        internal float MaxCost => m_maxCost;
         internal string Phase => m_continuation?.Phase ?? "V2 frontier";
         internal Dictionary<string, int> LiveRejections => m_rejections;
         // Diagnostic-only hook used by the access search overlay.
@@ -952,6 +996,27 @@ namespace AutoTerrainDesignations.Access.V2
             return m_visited - visitedAtStart;
         }
 
+        // Final terrain projection can invalidate a route even after it
+        // reached a goal. Retry the current tier without that heading so
+        // its cheaper labels cannot dominate a route from another side.
+        // Keep the request's visit, cost and elapsed-time budgets intact.
+        internal bool TryAlternateStartDirection()
+        {
+            if (!IsComplete || !Result.Success || Result.States.Count == 0
+                || m_visited >= m_maxVisited
+                || !m_rejectedHeadings.Add(Result.States[0].EntryDirection))
+                return false;
+            Reject("PlanGroundDisturbed");
+            m_exploredStartTierKeys.Clear();
+            m_expansionTraceProvenance?.Clear();
+            m_startTierHitCostLimit = false;
+            m_startTierIndex--;
+            if (!TryAdvanceStartTier()) return false;
+            Result = Failed("SearchNotComplete");
+            IsComplete = false;
+            return true;
+        }
+
         private bool TryAdvanceStartTier()
         {
             if (m_startTierIndex >= 0 && m_startTierHitCostLimit)
@@ -986,6 +1051,7 @@ namespace AutoTerrainDesignations.Access.V2
 
         private void AddStart(AccessV2StartFrontage start)
         {
+            if (m_rejectedHeadings.Contains(start.State.EntryDirection)) return;
             if (start.IsSourceLaunch)
             {
                 AddSourceLaunch(start);

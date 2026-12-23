@@ -469,6 +469,7 @@ namespace AutoTerrainDesignations
             var terrMgr = s_desigManager.TerrainManager;
             var towerSettings = GetOrCreateTowerSettings(tower);
             BuildBuildingOccupiedTiles(tower, forceRefresh: true);
+            if (tower is MineTower mineTower) WatchTowerAccess(mineTower.Id);
             string miningPlanFingerprint = BuildMiningPlanFingerprint(tower, towerSettings);
             bool accessOnly = GetSelectedOre(tower) == null;
 
@@ -739,6 +740,7 @@ namespace AutoTerrainDesignations
                                     allowExistingPlannedRampShortcut: true,
                                     result: rampResult,
                                     sliceControl: sliceControl,
+                                    planSharedMineAccess: true,
                                     useWorkerSearch: UseWorkerThread)),
                         () =>
                         {
@@ -797,16 +799,14 @@ namespace AutoTerrainDesignations
 
                 RampPlacementOutcome rampOutcome =
                     terminalPayload.RampResult.Outcome;
-                SetTowerLastRampOutcome(
-                    tower, rampOutcome,
-                    terminalPayload.RampResult.SuppressWarningNotification,
-                    terminalPayload.RampResult.WarningWork);
                 if (string.Equals(
                         terminalPayload.RampResult.FailureReason,
                         "SnapshotTooLarge",
                         StringComparison.Ordinal)
                     && rampOutcome == RampPlacementOutcome.Failed)
                     UpdateTowerSnapshotTooLargeWarningNotification(tower);
+                else
+                    ClearTowerSnapshotWarning(tower);
 
                 var protectedAccesswayOrigins = new HashSet<Tile2i>(preexistingTerrainWorkOrigins);
                 protectedAccesswayOrigins.UnionWith(
@@ -817,7 +817,6 @@ namespace AutoTerrainDesignations
             else
             {
                 LogDebug("Ramp generation is disabled in settings.");
-                ClearTowerLastRampOutcome(tower);
                 RemoveFulfilledDesignationsForTower(tower);
                 CleanupIsolatedLeftoverDesignationsForTower(tower, maxOreDepths);
             }
@@ -1352,6 +1351,7 @@ namespace AutoTerrainDesignations
                 allowExistingPlannedRampShortcut: true,
                 result: rampResult,
                 sliceControl: sliceControl,
+                planSharedMineAccess: true,
                 useWorkerSearch: UseWorkerThread);
             while (rampRoutine.MoveNext())
                 yield return rampRoutine.Current;
@@ -1362,15 +1362,14 @@ namespace AutoTerrainDesignations
                 repairResult.AllClustersInitiallyConnected =
                     rampResult.AllClustersInitiallyConnected;
             }
-            SetTowerLastRampOutcome(
-                tower, rampResult.Outcome,
-                rampResult.SuppressWarningNotification, rampResult.WarningWork);
             if (string.Equals(
                     rampResult.FailureReason,
                     "SnapshotTooLarge",
                     StringComparison.Ordinal)
                 && rampResult.Outcome == RampPlacementOutcome.Failed)
                 UpdateTowerSnapshotTooLargeWarningNotification(tower);
+            else
+                ClearTowerSnapshotWarning(tower);
         }
 
         private const int RAMP_ACCESS_SEARCH_MARGIN_TILES = 48;

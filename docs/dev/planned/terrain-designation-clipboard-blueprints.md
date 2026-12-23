@@ -39,9 +39,8 @@ This also works in a mixed area. The Copy or Cut action icon stays visible
 in both modes. Each gesture produces at most one clipboard entry.
 
 Each save remembers the last explicit toggle choice separately for
-Copy and Cut. Both start in automatic mode on a fresh save. Opening either
-tool from a designation tool preselects Terrain for that activation
-without changing the saved preference.
+Copy and Cut. Both start in automatic mode on a fresh save. Switching
+from a designation tool respects the same saved choice as opening from idle.
 
 Terrain mode includes four independent selection filters from the first
 milestone. **Mining**, **Dumping**, **Leveling** and **Farmland** are all
@@ -75,26 +74,25 @@ rectangle. The budget imposes no separate 128-cell limit on either axis.
 
 ### Instant copy and cut
 
-Use the player's existing remappable actions. With a terrain designation
-tool active, the default bindings work as follows.
+Use the player's existing remappable actions. In automatic mode the
+vanilla picker gets first choice, even when switching from a designation
+tool. The following actions apply when no eligible vanilla target is
+selected or the player has forced terrain capture.
 
 | Action | Default | Terrain behavior |
 | --- | --- | --- |
 | Instant Copy | C | Copy the eligible cell under the cursor and preview it for paste. |
 | Instant Cut | X | Capture and remove the eligible cell under the cursor, then preview it for paste. |
-| Copy | Ctrl+C | Enter Terrain selection mode without capturing anything yet. |
-| Cut | Ctrl+X | Enter Terrain selection mode without removing anything yet. |
+| Copy | Ctrl+C | Open Copy in its saved mode without capturing anything yet. |
+| Cut | Ctrl+X | Open Cut in its saved mode without removing anything yet. |
 
 Use the corresponding tool's saved filters. If the hovered cell is empty
-or excluded, enter that tool's Terrain selection mode without changing
+or excluded, leave the tool in its saved mode without changing
 the world or clipboard. A single Farmland cell follows the same intent
-rules as an area selection. Outside designation tools, opening the tool
-restores its saved mode. In automatic mode an instant shortcut gives
-the vanilla picker first choice. Only fall back to the tile under the
-cursor if the designation overlay was visible before activation. The
-overlay shown by Copy or Cut itself only enables deliberate selections.
-A remembered Terrain preference opens the selector without instantly
-removing work under the cursor.
+rules as an area selection. Only capture instantly if the designation
+overlay was visible before activation. Preserve the hovered tile when
+switching from a designation tool. Outside designation tools a remembered
+Terrain preference opens the selector without instantly removing work.
 
 ### Unified clipboard history
 
@@ -1146,8 +1144,8 @@ Recommended persistence boundaries:
 
 ### Milestone 1 — terrain selection, filters and transforms
 
-Add automatic and terrain-only modes to Copy and Cut, preselecting Terrain
-when invoked from a terrain designation tool. Include all four terrain
+Add automatic and terrain-only modes to Copy and Cut. Restore the saved
+mode regardless of the previous tool. Include all four terrain
 filters, enabled by default. Remember separate Copy and Cut preferences
 in each save. Test that the selection highlight, captured footprint and
 cut selection agree for mixed types and active farm plots.

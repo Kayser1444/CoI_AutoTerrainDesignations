@@ -222,6 +222,51 @@ namespace AutoTerrainDesignations.Access
         private static bool ValidateProgressPresentation(out string failure)
         {
             if (!ValidateBackgroundCaptureToast(out failure)) return false;
+            const string cluster = "Cluster C{0} ({1}/{2})";
+            var manager = new ATDAccesswayManager();
+            var handle = manager.Enqueue(new ATDAccesswayRequest("create-designations/tower:7", "sand",
+                ATDAccesswayRequestKind.CreateDesignations, ATDAccesswayPriority.Interactive,
+                () => new ATDAccesswayCoroutineWork(Stages, () => ATDAccesswayRequestResult.Succeeded(), () => 1)));
+            foreach (var expected in new[] { "Checking access", "Cluster C7 (8/29) · Capturing terrain",
+                "Cluster C7 (8/29) · Searching", "Cluster C7 (8/29) · Retrying", "Cluster C12 (9/29) · Capturing terrain" })
+            {
+                manager.Tick(suspended: false);
+                if (!manager.TryReadActive(out _, out var current)
+                    || AccesswayProgressPresentation.FormatPhase(current, cluster) != expected
+                    || current.ClusterProgress != manager.Read(handle).ClusterProgress
+                    || (current.ClusterProgress is { } clusterInfo
+                        && handle.FocusTile != new Tile2i(clusterInfo.Id, 0))
+                    || (current.Phase == "Capturing terrain" && current.VisitedNodes != 0))
+                {
+                    failure = "Access toast lost its cluster or search order at " + expected;
+                    return false;
+                }
+            }
+            manager.Tick(suspended: false);
+            if (manager.Read(handle).ClusterProgress.HasValue)
+            {
+                failure = "A completed access request retained an active cluster.";
+                return false;
+            }
+
+            static System.Collections.IEnumerator Stages(ExperimentalAccessSliceControl control)
+            {
+                control.ReportPhase("Checking access");
+                yield return null;
+                control.BeginCluster(7, 8, 29);
+                control.ReportFocusTile(new Tile2i(7, 0));
+                control.ReportPhase("Capturing terrain");
+                yield return null;
+                control.ReportWorkerProgress("Searching", 200, 30, 400);
+                yield return null;
+                control.ReportPhase("Retrying");
+                yield return null;
+                control.BeginCluster(12, 9, 29);
+                control.ReportFocusTile(new Tile2i(12, 0));
+                control.ReportPhase("Capturing terrain");
+                yield return null;
+            }
+
             var workerSnapshot = new ATDAccesswayHandleSnapshot(
                 ATDAccesswayRequestState.Active,
                 null,
@@ -669,6 +714,7 @@ namespace AutoTerrainDesignations.Access
             public ATDAccesswayExecutionBackend ExecutionBackend
                 => ATDAccesswayExecutionBackend.Cooperative;
             public Tile2i? FocusTile => null;
+            public (int Id, int Current, int Total)? ClusterProgress => null;
 
             public bool Advance()
             {

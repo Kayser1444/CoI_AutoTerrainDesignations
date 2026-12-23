@@ -82,7 +82,8 @@ public sealed class AutoTerrainDesignationsTicker : MonoBehaviour
         catch { }
         float syncInterval = gamePaused ? PAUSED_SYNC_INTERVAL_SECONDS : ACTIVE_SYNC_INTERVAL_SECONDS;
         _prioritySyncTimer += Time.unscaledDeltaTime;
-        if (_prioritySyncTimer >= syncInterval)
+        bool pollAccess = _prioritySyncTimer >= syncInterval;
+        if (pollAccess)
         {
             _prioritySyncTimer = 0f;
             try
@@ -95,8 +96,8 @@ public sealed class AutoTerrainDesignationsTicker : MonoBehaviour
                 AutoDepthDesignation.TickFarmPlacementAssist();
             }
             catch { }
-            AutoDepthDesignation.ReviewRampWarnings();
         }
+        AutoDepthDesignation.ReviewRampWarnings(gamePaused, pollAccess);
 
         if (gamePaused)
             return;

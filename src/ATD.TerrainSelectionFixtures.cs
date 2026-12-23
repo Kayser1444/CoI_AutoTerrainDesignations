@@ -189,10 +189,13 @@ public static partial class AutoDepthDesignation
             var mining = resolver.Resolve<MiningDesignationController>();
             var dumping = resolver.Resolve<DumpingDesignationController>();
             var leveling = resolver.Resolve<LevelTerrainDesignationController>();
-            if (s_miningProto?.IsUnlockedAndAvailable == true) Check(copy, mining);
-            if (s_dumpingProto?.IsUnlockedAndAvailable == true) Check(cut, dumping);
-            if (s_levelingProto?.IsUnlockedAndAvailable == true) Check(copy, leveling);
-            if (s_farmlandTool?.IsVisible == true) Check(cut, s_farmlandTool);
+            foreach (CopyEntityInputControllerBase owner in new CopyEntityInputControllerBase[] { copy, cut })
+            {
+                if (s_miningProto?.IsUnlockedAndAvailable == true) Check(owner, mining);
+                if (s_dumpingProto?.IsUnlockedAndAvailable == true) Check(owner, dumping);
+                if (s_levelingProto?.IsUnlockedAndAvailable == true) Check(owner, leveling);
+                if (s_farmlandTool?.IsVisible == true) Check(owner, s_farmlandTool);
+            }
             s_selectionHud = new HudStateManager();
             try
             {
@@ -205,8 +208,9 @@ public static partial class AutoDepthDesignation
                 if (s_miningProto?.IsUnlockedAndAvailable == true)
                 {
                     input.ActivateNewController(mining);
-                    Reopen(copy, true);
                     Reopen(copy, false);
+                    input.ActivateNewController(mining);
+                    Reopen(cut, true);
                 }
             }
             finally
@@ -232,10 +236,15 @@ public static partial class AutoDepthDesignation
                 {
                     if (source != null) input.ActivateNewController(source);
                     input.ActivateNewController(owner);
-                    if (s_selectionTool is not { } tool || tool.Owner != owner || tool.IsTerrain != (source != null))
+                    if (s_selectionTool is not { } tool || tool.Owner != owner || tool.IsTerrain)
                         throw new InvalidOperationException($"Unexpected mode from {source?.GetType().Name ?? "idle"} to {owner.GetType().Name}.");
+                    tool.CheckMode(false);
                     foreach (var sample in samples) tool.CheckSelection(sample.Value, sample.Key);
-                    if (source == null && owner == cut) drags = tool.CheckDrags();
+                    if (source == null && owner == cut)
+                    {
+                        drags = tool.CheckDrags();
+                        tool.CheckMode(true, toggle: true);
+                    }
                     routes++;
                 }
                 finally

@@ -1687,26 +1687,10 @@ namespace AutoTerrainDesignations.Access
             if (fixedProfiles.Count == 0)
                 return result;
 
-            const float epsilon = 0.0001f;
-            var fixedHeightBySample = new Dictionary<Tile2i, float>();
-            var conflictingSamples = new HashSet<Tile2i>();
-            foreach (KeyValuePair<Tile2i, AccessHeightProfile> pair
-                in fixedProfiles)
-            {
-                for (int y = 0; y <= 4; y++)
-                    for (int x = 0; x <= 4; x++)
-                    {
-                        Tile2i sample = pair.Key + new RelTile2i(x, y);
-                        float height = pair.Value.GetHeight2NumeratorAt(
-                            x, y) / 32f;
-                        if (fixedHeightBySample.TryGetValue(
-                                sample, out float existing)
-                            && Math.Abs(existing - height) > epsilon)
-                            conflictingSamples.Add(sample);
-                        else
-                            fixedHeightBySample[sample] = height;
-                    }
-            }
+            var floor = new ProjectedVehicleFloor(vehicleWidth, vehicleMaxSteepnessDelta,
+                tile => preciseTerrainHeights.TryGetValue(tile, out float h) ? h : float.NaN,
+                tile => (avoidBuildings && occupiedTiles.Contains(tile)) || (avoidOcean && oceanTiles.Contains(tile)));
+            foreach (var pair in fixedProfiles) floor.Add(pair.Key, pair.Value);
 
             int clearance = Math.Max(1, vehicleWidth);
             int half = clearance / 2;
@@ -1761,45 +1745,9 @@ namespace AutoTerrainDesignations.Access
                         || exclusion == "T1Only"))
                     return false;
 
-                Tile2i corner = center + new RelTile2i(-half, -half);
-                for (int y = 0; y < clearance; y++)
-                    for (int x = 0; x < clearance; x++)
-                    {
-                        Tile2i tile = corner + new RelTile2i(x, y);
-                        if (avoidBuildings && occupiedTiles.Contains(tile))
-                            return false;
-                        if (avoidOcean && oceanTiles.Contains(tile))
-                            return false;
-                        if (!TryGetHeight(tile, out float height)
-                            || !TryGetHeight(
-                                tile + new RelTile2i(1, 0),
-                                out float plusX)
-                            || !TryGetHeight(
-                                tile + new RelTile2i(0, 1),
-                                out float plusY))
-                            return false;
-                        if (Math.Max(
-                                Math.Abs(height - plusX),
-                                Math.Abs(height - plusY))
-                            > vehicleMaxSteepnessDelta + epsilon)
-                            return false;
-                    }
-                return true;
-            }
-
-            bool TryGetHeight(Tile2i tile, out float height)
-            {
-                if (tile.X < physicalTerrainMin.X
-                    || tile.Y < physicalTerrainMin.Y
-                    || tile.X > physicalTerrainMax.X
-                    || tile.Y > physicalTerrainMax.Y
-                    || conflictingSamples.Contains(tile))
-                {
-                    height = 0f;
-                    return false;
-                }
-                return fixedHeightBySample.TryGetValue(tile, out height)
-                    || preciseTerrainHeights.TryGetValue(tile, out height);
+                return center.X - half >= physicalTerrainMin.X && center.Y - half >= physicalTerrainMin.Y
+                    && center.X - half + clearance <= physicalTerrainMax.X
+                    && center.Y - half + clearance <= physicalTerrainMax.Y && floor.Fits(center);
             }
         }
 

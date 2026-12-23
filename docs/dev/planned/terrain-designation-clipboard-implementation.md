@@ -96,10 +96,10 @@ then opens Paste. The vanilla HUD saves the eight terrain filters and
 the two independent mode preferences. Clipboard entries remain transient.
 See the [selection checks](../../test/terrain-designation-patterns.md#phase-1c-selection-and-highlighting).
 
-1. Capture the invoking tool before `UnityInputManager.ActivateNewController`
-   deactivates it. Limit routing to vanilla Copy and Cut. Respect their
-   unlocks. Start in Terrain from Mining, Dumping, Leveling, Corner mode
-   and Farmland. Otherwise restore the saved mode, defaulting to automatic.
+1. Capture visibility and the hovered tile before `UnityInputManager.ActivateNewController`
+   deactivates the previous tool. Limit routing to vanilla Copy and Cut.
+   Respect their unlocks. Restore the saved mode, defaulting to automatic,
+   even from Mining, Dumping, Leveling, Corner mode and Farmland.
 2. With the toggle off, give vanilla eligible entities, partial transports,
    surfaces and decals priority. If the native result is empty or the last
    movement has yet to reach the picker, recheck the final unsnapped area

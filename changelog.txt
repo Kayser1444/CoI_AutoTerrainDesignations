@@ -1,3 +1,11 @@
+v0.15.4 | 2026-12-23
+
+* **Create Designations** avoids digging long corridors to reach traces of ore. Nearby patches at the same height can share a short approach. With **Ore quality** set to **Off**, even a single square still gets an access check when automatic access is enabled
+* The **access warning** counts groups of designations that excavators cannot reach. Click it to visit each blocked group. The count updates as you repair routes, finish work or remove designations
+* The progress message shows which cluster ATD is checking. Its number matches the label on the map
+* Fixed: ATD could give up on a ramp when a diagonal turn was too tight. It now tries a wider turn and other starting directions. Access checks also account for the excavator’s width along the route
+* Fixed: Switching from a terrain tool to **Copy** or **Cut** no longer forces terrain-only selection. Buildings take priority in mixed selections unless you turn on the terrain button
+
 v0.15.3 | 2026-12-22
 
 * **Create Designations** now uses predicted landslides to leave out edge squares that would add unnecessary rock and dirt. **Ore quality** controls how much ore ATD may leave behind. At **Off**, ATD requires full predicted recovery

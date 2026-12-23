@@ -757,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
-    "Whether ATD shows ramp access warning notifications on mine towers."
+    "Show blocked designation clusters and access planning errors. Click the alert to cycle through blocked clusters."
   ],
   [
     "AutoTerrainDesignations.SettingsMinOreHeightLabel",
@@ -1042,10 +1042,6 @@
   [
     "AutoTerrainDesignations.CornerSaddleTip",
     "Saddle corner. Raise two opposite corners."
-  ],
-  [
-    "AutoTerrainDesignations.NotifRampFailed",
-    "[ATD] {entity} could not start an access ramp"
   ],
   [
     "AutoTerrainDesignations.NotifRampTruncated",
@@ -1362,5 +1358,21 @@
   [
     "AutoTerrainDesignations.OreEstimate",
     "Rough estimate…"
+  ],
+  [
+    "AutoTerrainDesignations.AccessClusterProgress",
+    "Cluster C{0} ({1}/{2})"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedCluster",
+    "[ATD] 1 designation cluster lacks access"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedClusters",
+    "[ATD] {0} designation clusters lack access"
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessFailed",
+    "[ATD] {entity} could not plan access to the selected destination"
   ]
 ]

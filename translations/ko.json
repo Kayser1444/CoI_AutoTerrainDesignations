@@ -757,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
-    "채굴 관제탑에 램프 진입 경고 알림을 표시할지 여부입니다."
+    "진입로가 없는 작업 구역 그룹과 경로 계획 오류를 표시합니다. 알림을 클릭하면 진입로가 없는 다음 그룹으로 이동합니다."
   ],
   [
     "AutoTerrainDesignations.SettingsMinOreHeightLabel",
@@ -1042,10 +1042,6 @@
   [
     "AutoTerrainDesignations.CornerSaddleTip",
     "안장형 모서리. 서로 마주 보는 두 모서리를 높입니다."
-  ],
-  [
-    "AutoTerrainDesignations.NotifRampFailed",
-    "[ATD] {entity}에서 진입 램프를 시작할 수 없습니다"
   ],
   [
     "AutoTerrainDesignations.NotifRampTruncated",
@@ -1362,5 +1358,21 @@
   [
     "AutoTerrainDesignations.OreEstimate",
     "대략적 추정치…"
+  ],
+  [
+    "AutoTerrainDesignations.AccessClusterProgress",
+    "구역 그룹 C{0} ({1}/{2})"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedCluster",
+    "[ATD] 작업 구역 그룹 1개에 진입로가 없습니다"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedClusters",
+    "[ATD] 작업 구역 그룹 {0}개에 진입로가 없습니다"
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessFailed",
+    "[ATD] {entity}에서 선택한 목적지까지의 경로를 계획할 수 없습니다"
   ]
 ]

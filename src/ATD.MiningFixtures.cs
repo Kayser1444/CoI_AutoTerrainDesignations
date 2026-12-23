@@ -20,6 +20,8 @@ namespace AutoTerrainDesignations
         internal static bool ValidateMiningExtractionFixtures(out string failure)
         {
             if (!ValidateManualRampAccess(out failure)) return false;
+            if (!ValidateSharedMineAccess(out failure)) return false;
+            if (!MiningFixtures.ValidateConnections(out failure)) return false;
             if (!MiningFixtures.ValidateBuriedResources(out failure)) return false;
             if (!MiningFixtures.ValidateCommonMaterials(out failure)) return false;
             if (!MiningFixtures.ValidateOreLimits(out failure)) return false;
@@ -163,6 +165,55 @@ namespace AutoTerrainDesignations
                     actual.TryGetValue(pair.Key, out int value) && value == pair.Value);
         }
 
+        private static bool ValidateSharedMineAccess(out string failure)
+        {
+            // Sand replay, relative to the two-lane mouth of the main floor.
+            Tile2i Cell(int x, int y) => new(64 + x * 4, 64 + y * 4);
+            var floor = new HashSet<Tile2i> { Cell(0,0), Cell(1,0), Cell(0,1), Cell(1,1) };
+            var targets = new Dictionary<Tile2i, int>
+            {
+                [Cell(-2,1)] = 8, [Cell(-2,2)] = 8, [Cell(-2,4)] = 10, [Cell(0,4)] = 11,
+                [Cell(-3,5)] = 13, [Cell(-1,6)] = 14, [Cell(-2,7)] = 15, [Cell(-12,1)] = 99
+            };
+            var costs = targets.Values.Distinct().ToDictionary(id => id, id => id == 8 ? 2 : 3);
+            var branches = SharedMineCorridors.Plan(2, floor, targets, costs, _ => true)
+                .OfType<SharedMineCorridors.Branch>().ToArray();
+            failure = "The six sand patches should share a bounded two-lane corridor. Got "
+                + string.Join(" / ", branches.Select(b => string.Join(",", b.Served) + " cuts=" + b.Cuts.Count));
+            if (branches.Length != 1 || !branches[0].Served.SetEquals(new[] { 8, 10, 11, 13, 14, 15 })
+                || branches[0].Cuts.Count > branches[0].Budget || branches[0].Budget != 17
+                || branches[0].Cuts.Any(p => floor.Contains(p) || targets.ContainsKey(p))) return false;
+            failure = "The shared corridor did not carry T3 through every turn to the original mining squares.";
+            var profiles = floor.Concat(targets.Keys).Concat(branches[0].Cuts)
+                .ToDictionary(p => p, p => new AccessHeightProfile(0, 0, 0, 0));
+            var review = new RampAccessReview(profiles, new HashSet<Tile2i> { Cell(0, 0) },
+                5, _ => 1, _ => false);
+            foreach (var p in profiles.Keys) review.Add(p, (_, _) => false);
+            review.Enter(Cell(0, 0).AddXy(2));
+            while (review.Step(_ => { })) { }
+            if (targets.Any(t => review.Accessible.Contains(t.Key) != (t.Value != 99))) return false;
+            failure = "Reversing the patch order changed the shared corridor.";
+            var reverse = SharedMineCorridors.Plan(2, floor, targets.Reverse().ToDictionary(t => t.Key, t => t.Value),
+                costs, _ => true, () => true).OfType<SharedMineCorridors.Branch>().ToArray();
+            if (reverse.Length != 1 || !reverse[0].Cuts.SetEquals(branches[0].Cuts)) return false;
+            failure = "A single speck, an unavailable crossing or a spent budget bought a shared route.";
+            if (SharedMineCorridors.Plan(2, floor, targets, costs, _ => false).Any()
+                || SharedMineCorridors.Plan(2, floor, targets, costs.ToDictionary(k => k.Key, k => 0), _ => true).Any()
+                || SharedMineCorridors.Plan(2, floor, targets.Where(t => t.Value == 8 || t.Value == 99)
+                    .ToDictionary(t => t.Key, t => t.Value), costs, _ => true).Any()) return false;
+            failure = "A large budget must never extend a corridor across a long empty gap.";
+            var distant = new Dictionary<Tile2i, int> { [Cell(5, 0)] = 1, [Cell(7, 0)] = 2 };
+            if (SharedMineCorridors.Plan(1, floor, distant,
+                    new Dictionary<int, int> { [1] = 100, [2] = 100 }, _ => true).Any()) return false;
+            failure = "A one-lane approach should share two short crossings without widening.";
+            var close = new Dictionary<Tile2i, int> { [Cell(3, 0)] = 1, [Cell(5, 0)] = 2 };
+            var narrow = SharedMineCorridors.Plan(1, floor, close,
+                new Dictionary<int, int> { [1] = 1, [2] = 1 }, _ => true).SingleOrDefault();
+            if (narrow == null || !narrow.Cuts.SetEquals(new[] { Cell(2, 0), Cell(4, 0) })) return false;
+            failure = string.Empty;
+            return true;
+        }
+
         private static bool ValidateManualRampAccess(out string failure)
         {
             // A second island and a reachable but unrelated ramp must not hide a failure.
@@ -178,7 +229,27 @@ namespace AutoTerrainDesignations
                 [mouth] = new AccessHeightProfile(2, 2, 2, 2)
             };
             var reachable = new HashSet<Tile2i> { mouth, island };
-            bool Resolved() => RampWarningResolved(pending, profiles, reachable.Contains);
+            failure = "Overlapping towers must report shared work once and keep any unshared ends.";
+            var west = new AccessWatch { Blocked = { new() { mine }, new() { mouth, island } } };
+            var east = new AccessWatch { Blocked = { new() { mine, ramp, mouth } }, Accessible = { island } };
+            var shared = MergeBlockedClusters(new List<AccessWatch> { west, east }).ToList();
+            if (shared.Count != 1 || shared[0].Count != 3 ||
+                !new HashSet<Tile2i>(shared[0]).SetEquals(new[] { mine, ramp, mouth })) return false;
+            List<List<Tile2i>> Blocked()
+            {
+                var review = new RampAccessReview(profiles, reachable, 3, _ => float.NaN, _ => false);
+                foreach (var p in profiles.Keys) review.Add(p, (_, _) => false);
+                foreach (var p in reachable) review.Enter(p.AddXy(1));
+                while (review.Step(_ => { })) { }
+                return FindBlockedClusters(pending, profiles, review.Accessible);
+            }
+            bool Resolved() => Blocked().Count == 0;
+            reachable.Remove(island);
+            failure = "Every isolated square needs access, including one-cell mining traces.";
+            var disconnected = Blocked();
+            if (disconnected.Count != 2 || !disconnected[0].SequenceEqual(new[] { mine })
+                || !disconnected[1].SequenceEqual(new[] { island })) return false;
+            reachable.Add(island);
             failure = "A disconnected ramp cleared a warning.";
             if (Resolved()) return false;
             profiles[ramp] = new AccessHeightProfile(0, 2, 0, 0);
@@ -187,9 +258,50 @@ namespace AutoTerrainDesignations
             profiles[ramp] = new AccessHeightProfile(0, 2, 2, 0);
             failure = "A continuous manual ramp to reachable ground left a stale warning.";
             if (!Resolved()) return false;
+            // New Haven. Only one corner of the current bank is pathable.
+            // The first valid finished center is one tile diagonally inward.
+            var bank = new Dictionary<Tile2i, AccessHeightProfile>
+            {
+                [mine] = profiles[mine], [mine.AddY(4)] = new AccessHeightProfile(0, 0, 2, 2)
+            };
+            var lip = new RampAccessReview(bank, new HashSet<Tile2i> { mine.AddY(4) }, 3,
+                _ => 3, _ => false);
+            foreach (var p in bank.Keys) lip.Add(p, (_, _) => false);
+            lip.Enter(mine.AddY(7));
+            while (lip.Step(_ => { })) { }
+            failure = "The ready lip must allow the excavator to move onto its finished ramp.";
+            if (!lip.Accessible.Contains(mine)) return false;
+            // A vehicle can enter and leave via different level lips. The
+            // outside terrain is flat across each lip but drops off at the sides.
+            var ground = new Tile2i(29, 17);
+            var farSide = new Tile2i(14, 17);
+            bool MatchesGround(Tile2i tile, int h2) =>
+                (tile == ground && h2 == 2) || (tile == farSide && h2 == 0) || tile == new Tile2i(25, 17);
+            var groundFlood = new HashSet<Tile2i> { ground };
+            List<List<Tile2i>> Across()
+            {
+                var review = new RampAccessReview(profiles, new HashSet<Tile2i>(profiles.Keys), 3,
+                    t => t.X >= 28 ? 1 : 0, _ => false);
+                foreach (var p in profiles.Keys) review.Add(p, MatchesGround);
+                foreach (var p in groundFlood) review.Enter(p);
+                while (review.Step(t => groundFlood.Add(t))) { }
+                return FindBlockedClusters(pending, profiles, review.Accessible);
+            }
+            failure = "An accessible ramp must extend the search across ground without hiding unrelated islands.";
+            var remaining = Across();
+            if (!groundFlood.Contains(farSide) || groundFlood.Contains(new Tile2i(25, 17))
+                || remaining.Count != 1 || remaining[0].Single() != island) return false;
+            groundFlood.Clear();
+            failure = "Disconnected ramps must never establish access for each other.";
+            if (Across().Count != 2 || groundFlood.Count != 0) return false;
+            failure = "The connected approach and its target must count as one blocked cluster when the entrance is lost.";
+            reachable.Remove(mouth);
+            var joined = FindBlockedClusters(new[] { ramp, mine, mouth, island }, profiles, reachable);
+            if (joined.Count != 1 || !new HashSet<Tile2i>(joined[0]).SetEquals(new[] { mine, ramp, mouth })) return false;
+            reachable.Add(mouth);
             reachable.Remove(island);
             failure = "One connected island hid the remaining blocked work.";
-            if (Resolved()) return false;
+            if (Blocked().Count != 1 || Blocked()[0].Single() != island) return false;
             profiles.Remove(island);
             reachable.Remove(mouth);
             failure = "An unreachable ramp entrance cleared a warning.";
@@ -197,6 +309,31 @@ namespace AutoTerrainDesignations
             reachable.Add(mouth);
             failure = "Removed work kept a stale warning.";
             if (!Resolved()) return false;
+
+            var flat = new AccessHeightProfile(0, 0, 0, 0);
+            profiles.Clear();
+            for (int x = 0; x <= 20; x += 4)
+            {
+                profiles[mine.AddX(x)] = flat;
+                if (x < 8 || x >= 16) profiles[mine.AddX(x).AddY(4)] = flat;
+            }
+            bool Reached(int width, bool obstacle = false)
+            {
+                var test = new RampAccessReview(profiles, new HashSet<Tile2i> { mine }, width,
+                    _ => 2, t => obstacle && t.X == mine.X + 11);
+                foreach (var p in profiles.Keys) test.Add(p, (_, _) => false);
+                test.Enter(mine.AddXy(2));
+                while (test.Step(_ => { })) { }
+                return test.Accessible.Contains(mine.AddX(20));
+            }
+            failure = "A single-width neck should carry T1, but must leave the far T3 pocket blocked.";
+            if (!Reached(3) || Reached(5)) return false;
+            profiles[mine.AddX(8).AddY(4)] = profiles[mine.AddX(12).AddY(4)] = flat;
+            failure = "A widened path must carry T3 unless an obstruction breaks its center line.";
+            if (!Reached(5) || Reached(5, true)) return false;
+            profiles.Remove(mine.AddX(12).AddY(4));
+            failure = "Removing even one companion square must close the T3 crossing.";
+            if (Reached(5)) return false;
             failure = string.Empty;
             return true;
         }

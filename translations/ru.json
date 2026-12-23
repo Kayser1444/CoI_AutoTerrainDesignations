@@ -757,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
-    "Показывает ли «ATD» предупреждения о доступе к рампе на диспетчерских вышках."
+    "Показывать группы разметки без подъезда и ошибки планирования маршрутов. Нажмите на предупреждение, чтобы перейти к следующей группе без подъезда."
   ],
   [
     "AutoTerrainDesignations.SettingsMinOreHeightLabel",
@@ -1042,10 +1042,6 @@
   [
     "AutoTerrainDesignations.CornerSaddleTip",
     "Седловидный угол. Поднимает два противоположных угла."
-  ],
-  [
-    "AutoTerrainDesignations.NotifRampFailed",
-    "[ATD] {entity} не удалось начать строительство подъездной рампы"
   ],
   [
     "AutoTerrainDesignations.NotifRampTruncated",
@@ -1362,5 +1358,21 @@
   [
     "AutoTerrainDesignations.OreEstimate",
     "Грубая оценка…"
+  ],
+  [
+    "AutoTerrainDesignations.AccessClusterProgress",
+    "Группа C{0} ({1}/{2})"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedCluster",
+    "[ATD] Нет подъезда к 1 группе разметки"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedClusters",
+    "[ATD] Нет подъезда к группам разметки ({0})"
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessFailed",
+    "[ATD] {entity} не удалось проложить маршрут к выбранной цели"
   ]
 ]

@@ -124,19 +124,7 @@ namespace AutoTerrainDesignations
             int world = CurrentWorldGeneration;
             bool useWorkerThread = UseWorkerThread;
             var area = tower.Area;
-            ATDTowerSettings settings = GetOrCreateTowerSettings(tower);
-            int level = settings.OrePurityLevel;
-            ResolveAccessMaterialSlopes(tower, out float dumpingSlope,
-                out float fallbackMiningSlope, out _, out _, out _);
-            var policy = new MiningPolicy(level, settings.MaxHeightDiff,
-                settings.MaxLayersToExcavate, settings.MaxDepthToDigTo,
-                GetTowerCorridorClearance(tower), s_minOreHeightByLevel[level],
-                s_minOrePurityByLevel[level], s_minBottomOreDensityByLevel[level],
-                s_minComponentSizeByLevel[level], AutoTerrainDesignationsMod.BottomFlatteningEnabled,
-                AutoTerrainDesignationsMod.BottomFlatteningStrength, FilterOreSpikes,
-                AccessAvoidBuildings,
-                AccessAvoidOcean, AutoTerrainDesignationsMod.AccessRayEndBuffer,
-                BuildingSafetyBufferTiles, dumpingSlope, fallbackMiningSlope);
+            var policy = CaptureMiningPolicy(tower);
             BuildBuildingOccupiedTiles(tower, forceRefresh: true);
             var buildings = new HashSet<Tile2i>(s_buildingOccupiedTiles);
             var origins = new List<Tile2i>();
@@ -241,6 +229,23 @@ namespace AutoTerrainDesignations
                 columns.Add(tile, column);
                 return true;
             }
+        }
+
+        private static MiningPolicy CaptureMiningPolicy(IAreaManagingTower tower)
+        {
+            ATDTowerSettings settings = GetOrCreateTowerSettings(tower);
+            int level = settings.OrePurityLevel;
+            ResolveAccessMaterialSlopes(tower, out float dumpingSlope,
+                out float fallbackMiningSlope, out _, out _, out _);
+            return new MiningPolicy(level, settings.MaxHeightDiff,
+                settings.MaxLayersToExcavate, settings.MaxDepthToDigTo,
+                GetTowerCorridorClearance(tower), s_minOreHeightByLevel[level],
+                s_minOrePurityByLevel[level], s_minBottomOreDensityByLevel[level],
+                s_minComponentSizeByLevel[level], AutoTerrainDesignationsMod.BottomFlatteningEnabled,
+                AutoTerrainDesignationsMod.BottomFlatteningStrength, FilterOreSpikes,
+                AccessAvoidBuildings,
+                AccessAvoidOcean, AutoTerrainDesignationsMod.AccessRayEndBuffer,
+                BuildingSafetyBufferTiles, dumpingSlope, fallbackMiningSlope);
         }
 
         private static string FormatMiningPass(int pass, string action)

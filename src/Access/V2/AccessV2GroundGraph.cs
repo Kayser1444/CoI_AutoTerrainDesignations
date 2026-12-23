@@ -635,7 +635,7 @@ namespace AutoTerrainDesignations.Access.V2
             return foundDense;
         }
 
-        private bool TryGetCleanupInfo(
+        internal bool TryGetCleanupInfo(
             Tile2i tile,
             out AccessPropCleanupInfo info)
         {

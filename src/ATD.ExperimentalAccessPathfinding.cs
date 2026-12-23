@@ -2780,7 +2780,6 @@ namespace AutoTerrainDesignations
             ExperimentalAccessDryRunResult output,
             ExperimentalAccessSliceControl? sliceControl)
         {
-            ReportAccessClusterFocus(sliceControl, cluster);
             int worldGeneration = CurrentWorldGeneration;
             long jobId = System.Threading.Interlocked.Increment(
                 ref s_nextAccessSearchWorkerJobId);
@@ -3013,7 +3012,6 @@ namespace AutoTerrainDesignations
             ExperimentalAccessDryRunResult output,
             ExperimentalAccessSliceControl? sliceControl = null)
         {
-            ReportAccessClusterFocus(sliceControl, cluster);
             AccessSearchSnapshot snapshot = request.Snapshot;
             sliceControl?.ReportPhase("Preparing search request");
             if (sliceControl != null)
@@ -3289,7 +3287,13 @@ namespace AutoTerrainDesignations
                 request, cluster, snapshot, result, recordedElapsed,
                 frames, maxSlice, workspace,
                 sessionDiagnostics.TotalMilliseconds,
-                out AccessSearchPhaseTiming replayTiming);
+                out AccessSearchPhaseTiming replayTiming,
+                materializedPlan: session.MaterializedPlan,
+                completedTiming: session.MaterializedPlan == null ? null : new AccessSearchPhaseTiming(
+                    sessionDiagnostics.TotalMilliseconds,
+                    recordedElapsed.TotalMilliseconds - sessionDiagnostics.TotalMilliseconds
+                        - session.MaterializationMilliseconds,
+                    session.MaterializationMilliseconds));
             if (sliceControl != null)
             {
                 LogExperimentalAccessDebug(
@@ -3310,8 +3314,8 @@ namespace AutoTerrainDesignations
             long y = 0;
             foreach (AccessWorkOrigin origin in cluster.Origins)
             {
-                x += origin.Origin.X;
-                y += origin.Origin.Y;
+                x += origin.Origin.X + 2;
+                y += origin.Origin.Y + 2;
             }
             sliceControl.ReportFocusTile(new Tile2i(
                 (int)(x / cluster.Origins.Count),

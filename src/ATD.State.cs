@@ -88,11 +88,13 @@ namespace AutoTerrainDesignations
         {
             public long Revision { get; }
             public Tile2i Origin { get; }
+            public bool Managed { get; }
 
             public TerrainDesignationMutation(long revision, Tile2i origin)
             {
                 Revision = revision;
                 Origin = origin;
+                Managed = s_managedDesignationMutationDepth > 0;
             }
         }
 
@@ -129,10 +131,6 @@ namespace AutoTerrainDesignations
             public bool AutoReleaseTrucksWhenIdle => TruckIdlePolicy == TruckIdleBehavior.SoftRelease;
             public bool MiningPlanDirty { get; private set; } = true;
             public string? LastMiningPlanFingerprint { get; private set; }
-
-            /// <summary>Outcome of the most recent ramp generation attempt. Null = no scan run yet.</summary>
-            public RampPlacementOutcome? LastRampOutcome { get; set; }
-            public bool SuppressLastRampWarningNotification { get; set; }
 
             public ATDTowerSettings(int maxHeightDiff, int rampWidth, int maxLayersToExcavate, int? maxDepthToDigTo, int orePurityLevel, int corridorClearance, ExcavatorIdleBehavior excavatorIdlePolicy = ExcavatorIdleBehavior.StayPut, TruckIdleBehavior truckIdlePolicy = TruckIdleBehavior.HelpDumping, int dumpingPriority = AutoDepthDesignation.DumpingPriorityPassive)
             {
@@ -715,7 +713,6 @@ namespace AutoTerrainDesignations
             RecordTerrainDesignationMutation(origin);
             if (s_managedDesignationMutationDepth > 0)
                 return;
-            MarkRampWarningsForReview(origin);
             s_propRemovalManager?.OnExternalDesignationMutation(
                 origin, changeKind);
             var affectedTowers = new HashSet<EntityId>();
@@ -842,6 +839,12 @@ namespace AutoTerrainDesignations
                     && farmingSession.FillingAccessRampOrigins.Contains(
                         managedMutationOrigin)
                     && !settings.MiningPlanDirty;
+                if (!HasTerrainDesignationMutationSince(savedDesignationRevision, managedMutationOrigin, managedMutationOrigin)
+                    || HasTerrainDesignationMutationSince(savedDesignationRevision, managedMutationOrigin, managedMutationOrigin, externalOnly: true))
+                {
+                    failure = "ATD cleanup changes must invalidate the capture and remain distinguishable from player edits.";
+                    return false;
+                }
                 if (!managedMutationStillOwned)
                 {
                     failure =
@@ -883,6 +886,11 @@ namespace AutoTerrainDesignations
 
                 long revisionBeforeRemoval =
                     CurrentTerrainDesignationRevision;
+                if (!HasTerrainDesignationMutationSince(savedDesignationRevision, replacementOrigin, managedMutationOrigin, externalOnly: true))
+                {
+                    failure = "An external edit alongside managed cleanup must still cancel a stale search.";
+                    return false;
+                }
                 OnTerrainDesignationRemoved(origin);
                 OnTerrainDesignationRemoved(origin);
                 bool designationOwned =
@@ -1086,35 +1094,6 @@ namespace AutoTerrainDesignations
                 TryRestoreIdleReleasedVehiclesForTower(tower, settings.AutoReleaseExcavatorsWhenIdle, settings.AutoReleaseTrucksWhenIdle);
         }
 
-        internal static RampPlacementOutcome? GetTowerLastRampOutcome(IAreaManagingTower tower) => GetOrCreateTowerSettings(tower).LastRampOutcome;
-
-        internal static void SetTowerLastRampOutcome(
-            IAreaManagingTower tower,
-            RampPlacementOutcome outcome,
-            bool suppressWarningNotification = false,
-            IReadOnlyList<Tile2i>? warningWork = null)
-        {
-            WatchRampWarning(tower, suppressWarningNotification || outcome == RampPlacementOutcome.Crested
-                ? null : warningWork);
-            ATDTowerSettings settings = GetOrCreateTowerSettings(tower);
-            settings.LastRampOutcome = outcome;
-            settings.SuppressLastRampWarningNotification =
-                suppressWarningNotification;
-            if (suppressWarningNotification)
-                ClearTowerRampWarningNotification(tower);
-            else
-                UpdateTowerRampWarningNotification(tower, outcome);
-        }
-
-        internal static void ClearTowerLastRampOutcome(IAreaManagingTower tower)
-        {
-            WatchRampWarning(tower, null);
-            ATDTowerSettings settings = GetOrCreateTowerSettings(tower);
-            settings.LastRampOutcome = null;
-            settings.SuppressLastRampWarningNotification = false;
-            ClearTowerRampWarningNotification(tower);
-        }
-
         internal static bool GetTowerTerrainPanelCollapsed(IAreaManagingTower tower)
         {
             if (TryGetTowerEntityId(tower, out EntityId id) && s_terrainPanelCollapsedByEntityId.TryGetValue(id, out bool v)) return v;
@@ -1171,7 +1150,8 @@ namespace AutoTerrainDesignations
         internal static bool HasTerrainDesignationMutationSince(
             long revision,
             Tile2i watchMin,
-            Tile2i watchMax)
+            Tile2i watchMax,
+            bool externalOnly = false)
         {
             if (revision >= s_terrainDesignationRevision)
                 return false;
@@ -1186,7 +1166,7 @@ namespace AutoTerrainDesignations
             {
                 TerrainDesignationMutation mutation =
                     s_terrainDesignationMutationJournal[index];
-                if (mutation.Revision <= revision)
+                if (mutation.Revision <= revision || (externalOnly && mutation.Managed))
                     continue;
                 Tile2i origin = mutation.Origin;
                 if (origin.X >= watchMin.X && origin.X <= watchMax.X
@@ -1244,8 +1224,7 @@ namespace AutoTerrainDesignations
             s_activeCreateTower = null;
             s_miningBatchSubmitted = false;
 
-            s_desigManager?.DesignationFulfilledChanged.RemoveNonSaveable(s_rampWarnings, OnRampWorkChanged);
-            s_rampWarnings.Clear();
+            SetAccessWatchEvents(null);
             s_desigManager = null;
             s_miningProto = null;
             s_dumpingProto = null;
@@ -1312,8 +1291,8 @@ namespace AutoTerrainDesignations
             InitializePreferences(CoI.AutoHelpers.Preferences.PreferenceUi.ForPlayer(s_preferencesModId),
                 s_legacySettingsPath);
 
+            SetAccessWatchEvents(desigManager as TerrainDesignationsManager);
             s_desigManager = desigManager as TerrainDesignationsManager;
-            s_desigManager?.DesignationFulfilledChanged.AddNonSaveable(s_rampWarnings, OnRampWorkChanged);
             s_coroutineHost = coroutineHost;
             s_protosDb = protosDb;
             s_worldMapManager = worldMapManager as WorldMapManager;

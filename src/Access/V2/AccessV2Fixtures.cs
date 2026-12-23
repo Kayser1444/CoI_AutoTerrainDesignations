@@ -2695,12 +2695,13 @@ namespace AutoTerrainDesignations.Access.V2
                     0f,
                     directWorkCost: 0f,
                     generatedFixedCost: transition.Delta.Count);
-            var launchGroundSession = new AccessV2SearchSession(
+            AccessV2SearchSession LaunchSearch(int limit, params AccessV2StartFrontage[] starts)
+                => new AccessV2SearchSession(
                 new AccessV2EndpointSet(
-                    new[] { raisedLaunch },
+                    starts,
                     new AccessV2FrontageDiagnostics()),
                 Tile2i.Zero, new Tile2i(32, 32),
-                LaunchGroundEvaluator, 10000, float.MaxValue,
+                LaunchGroundEvaluator, limit, float.MaxValue,
                 (recent, _, requiredGroundEntry) =>
                 {
                     AccessV2BandState terminal = recent[0];
@@ -2728,6 +2729,7 @@ namespace AutoTerrainDesignations.Access.V2
                     };
                 },
                 groundGraph: launchGroundGraph);
+            var launchGroundSession = LaunchSearch(10000, raisedLaunch);
             while (!launchGroundSession.IsComplete)
                 launchGroundSession.Step(7);
             if (!launchGroundSession.Result.Success
@@ -2738,6 +2740,27 @@ namespace AutoTerrainDesignations.Access.V2
                     "A valid but expensive ramp-to-G handoff must not suppress a cheaper exact-terrain V continuation";
                 return false;
             }
+            var otherLaunch = raisedLaunchCandidates.Starts.First(candidate =>
+                candidate.State.EntryDirection != raisedLaunch.State.EntryDirection
+                && candidate.LaunchSuccessor?.Next.Band.Lane0.Center2 == 1
+                && candidate.LaunchSuccessor.Next.Band.Lane1.Center2 == 1);
+            var retry = LaunchSearch(10000, raisedLaunch, otherLaunch);
+            while (!retry.IsComplete) retry.Step(1);
+            int firstVisited = retry.Visited;
+            if (!retry.Result.Success)
+            { failure = "the two-heading fixture must find an initial route"; return false; }
+            Tile2i firstHeading = retry.Result.States[0].EntryDirection;
+            if (!retry.TryAlternateStartDirection()
+                || retry.IsComplete || retry.Visited != firstVisited)
+            { failure = "a rejected first launch must resume without resetting visited nodes"; return false; }
+            while (!retry.IsComplete) retry.Step(1);
+            if (!retry.Result.Success || retry.Result.States[0].EntryDirection == firstHeading
+                || retry.Result.Visited <= firstVisited || retry.TryAlternateStartDirection())
+            { failure = "each available launch heading may be tried only once"; return false; }
+            var limited = LaunchSearch(firstVisited, raisedLaunch, otherLaunch);
+            while (!limited.IsComplete) limited.Step(1);
+            if (!limited.Result.Success || limited.TryAlternateStartDirection())
+            { failure = "alternate launches must respect the original visit limit"; return false; }
             if (!TryCreateUniformState(
                     new Tile2i(16, 4), AccessV2TravelAxis.X,
                     new Tile2i(4, 0), AccessSearchMode.Flat, 0,

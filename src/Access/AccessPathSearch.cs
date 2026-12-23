@@ -284,6 +284,41 @@ namespace AutoTerrainDesignations.Access
             if (spill.BlocksGroundPath(projectedSourceFixture, new Tile2i?[] { beforeTurn, null, afterTurn })
                 || !spill.BlocksGroundPath(projectedSourceFixture, new Tile2i?[] { beforeTurn, afterTurn }))
             { failure = "a diagonal cannot clip a corner fan between two clear centers"; return false; }
+            // C7 on the sand deposit. Only one swept corner of a diagonal
+            // is disturbed by a later ramp. Both actual centers are clear.
+            var first = new AccessV2RouteStep(default, null, null, beforeTurn);
+            var last = new AccessV2RouteStep(default, null, null, afterTurn);
+            var middle = new Tile2i(12, 11);
+            AccessV2SearchResult Turn(float cost, params AccessV2RouteStep[] steps)
+                => new AccessV2SearchResult(true, string.Empty, Array.Empty<AccessV2BandState>(),
+                    new Dictionary<Tile2i, AccessHeightProfile>(), cost, 4f, cost - 4f, 0f, 0f, 0f, 0f, null,
+                    new[] { beforeTurn, afterTurn }, steps, 0, 0, 0, 17, 0, 0, 0,
+                    new Dictionary<string, int>(), true, 0, 0);
+            bool Disturbed(Tile2i center) => spill.BlocksGround(projectedSourceFixture, center);
+            var turn = Turn(10f, first, last);
+            var repaired = turn.RepairGroundTurns(Disturbed, 11f);
+            float extra = 2f - AccessV2GroundGraph.DiagonalCost;
+            if (repaired == null || !repaired.GroundPath.SequenceEqual(new[] { beforeTurn, middle, afterTurn })
+                || repaired.RouteSteps.Count != 3 || repaired.RouteSteps[0] != first || repaired.RouteSteps[2] != last
+                || repaired.RouteSteps[1].GroundCenter != middle || turn.RouteSteps.Count != 2
+                || Math.Abs(repaired.Cost - 10f - extra) > 0.0001f
+                || Math.Abs(repaired.TraversalCost - 4f - extra) > 0.0001f
+                || repaired.Visited != turn.Visited || repaired.GeneratedWorkCost != turn.GeneratedWorkCost
+                || spill.BlocksGroundPath(projectedSourceFixture, repaired.RouteSteps.Select(step => step.GroundCenter)))
+            { failure = "C7 must split only the clipped diagonal and charge the extra ground travel"; return false; }
+            if (turn.RepairGroundTurns(Disturbed, 10.5f) != null
+                || turn.RepairGroundTurns(p => Disturbed(p) || p == middle, 11f) != null
+                || turn.RepairGroundTurns(p => Disturbed(p) || p == afterTurn, 11f) != null
+                || turn.RepairGroundTurns(p => false, 11f) != null
+                || Turn(10f, first, new AccessV2RouteStep(default, null, null, null), last)
+                    .RepairGroundTurns(Disturbed, 11f) != null)
+            { failure = "turn repair must respect cost, clearance, existing clear paths and separate ground runs"; return false; }
+            // Mono can keep an addition in double precision until assignment.
+            // An improvement pass must accept the same float cost it published.
+            var c7 = Turn(296.7274f, first, last);
+            var incumbent = c7.RepairGroundTurns(Disturbed, float.MaxValue);
+            if (incumbent == null || c7.RepairGroundTurns(Disturbed, incumbent.Cost) == null)
+            { failure = "an identical C7 turn must fit the first pass's cost limit on Mono"; return false; }
             if (!spill.BlocksGroundPath(projectedSourceFixture, new Tile2i?[] { fixtureGoal, null, afterTurn }))
             { failure = "later fill cannot bury the ground approach before the ramp"; return false; }
             if (AccessRouteWork.HasLongFillRay(projectedSourceFixture, fixtureStart, fillBank)
@@ -2642,6 +2677,8 @@ namespace AutoTerrainDesignations.Access
                 private set => m_isComplete = value;
             }
             public AccessSearchResult Result { get; private set; }
+            internal AccessDesignationPlan? MaterializedPlan { get; private set; }
+            internal double MaterializationMilliseconds { get; private set; }
             public int VisitedNodes => m_v2Session?.Visited ?? m_visited;
             public int PendingNodes => m_v2Session != null
                 ? m_v2Session.Pending
@@ -2770,15 +2807,15 @@ namespace AutoTerrainDesignations.Access
                 int maxVisitedNodes,
                 AccessSearchSliceBudget? sliceBudget)
             {
+                if (IsComplete) return 0;
                 if (m_v2Session != null)
                 {
                     int visited = m_v2Session.Step(
                         maxVisitedNodes, sliceBudget);
                     if (m_v2Session.IsComplete)
-                        Result = ConvertV2Result(m_v2Session.Result);
+                        FinishV2(m_v2Session);
                     return visited;
                 }
-                if (IsComplete) return 0;
                 if (maxVisitedNodes <= 0) maxVisitedNodes = 1;
 
                 int visitedThisStep = 0;
@@ -3061,6 +3098,45 @@ namespace AutoTerrainDesignations.Access
 
                 m_diagnostics.V1GroundSuffixFallbacks++;
                 return false;
+            }
+
+            private void FinishV2(AccessV2SearchSession session)
+            {
+                var route = session.Result;
+                var candidate = ConvertV2Result(route);
+                var snapshot = m_workspace.Snapshot;
+                if (route.Success && snapshot.GlobalOrigins == null
+                    && route.GeneratedProfiles.Count > 0 && route.GroundPath.Count > 0
+                    && !StopGroundRepair())
+                {
+                    // Project the whole mine route before accepting the goal.
+                    // Both sliced and worker callers reuse the checked plan.
+                    var timer = Stopwatch.StartNew();
+                    var plan = AccessPathMaterializer.Materialize(m_workspace, candidate, out var obstruction);
+                    if (obstruction != null && !StopGroundRepair())
+                    {
+                        var repaired = route.RepairGroundTurns(
+                            center => obstruction.BlocksGround(snapshot, center),
+                            session.MaxCost, snapshot.V2GroundGraph);
+                        if (repaired != null)
+                        {
+                            var alternative = ConvertV2Result(repaired);
+                            var check = AccessPathMaterializer.Materialize(m_workspace, alternative);
+                            if (check.IsValid)
+                            {
+                                candidate = alternative;
+                                plan = check;
+                            }
+                            else
+                                candidate = ConvertV2Result(route);
+                        }
+                        if (!plan.IsValid && !StopGroundRepair() && session.TryAlternateStartDirection())
+                            return;
+                    }
+                    MaterializationMilliseconds = timer.Elapsed.TotalMilliseconds;
+                    MaterializedPlan = plan;
+                }
+                Result = candidate;
             }
 
             private AccessSearchResult ConvertV2Result(

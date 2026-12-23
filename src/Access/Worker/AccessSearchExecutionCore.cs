@@ -107,7 +107,7 @@ namespace AutoTerrainDesignations.Access.Worker
 
             AccessSearchResult result = session.Result;
             double searchMilliseconds = Math.Max(
-                0d, total.Elapsed.TotalMilliseconds - preparationMilliseconds);
+                0d, total.Elapsed.TotalMilliseconds - preparationMilliseconds - session.MaterializationMilliseconds);
             if (IsCancelled(control))
                 return Cancelled(
                     request, "Search complete", total,
@@ -120,7 +120,7 @@ namespace AutoTerrainDesignations.Access.Worker
                 session.VisitedNodes, session.PendingNodes);
             Stopwatch materialization = Stopwatch.StartNew();
             AccessDesignationPlan plan = result.Success
-                ? AccessPathMaterializer.Materialize(workspace, result)
+                ? session.MaterializedPlan ?? AccessPathMaterializer.Materialize(workspace, result)
                 : AccessDesignationPlan.Invalid(
                     result.FailureReason, result.StartOrigin);
             materialization.Stop();
@@ -128,7 +128,7 @@ namespace AutoTerrainDesignations.Access.Worker
             var timing = new AccessSearchPhaseTiming(
                 preparationMilliseconds,
                 searchMilliseconds,
-                materialization.Elapsed.TotalMilliseconds);
+                session.MaterializationMilliseconds + materialization.Elapsed.TotalMilliseconds);
             return AccessSearchExecutionOutcome.Completed(
                 result, plan, timing, total.Elapsed, session.PendingNodes);
         }

@@ -1,5 +1,15 @@
 v0.15.4 [unreleased]
 
+- Updated access messages in ten languages. The native export matched all 344 bundled keys, including four shortcut strings. The nine additional notification names contain only placeholders. Swedish and French reported no ATD translation errors.
+- Full regression run `20261223-071342-777` on Captain of Industry 0.8.9 build 639 with AutoHelpers `3d9aef9` passed 20 terrain cases, 155 yield checks, 14 embedded fixture groups and eight live scenarios. All five save hashes matched. Both deep plots finished all 16 cells.
+- The wide You Shall Not Pass copper scan at Off leaves two outlying patches separate. Predicted recovery inside the scan stays at 100%. The revised reference captures less excavation and waste, with less copper entering from outside the scan. See `docs/test/gameplay-regression.md` for the measurements.
+- Try short shared approaches to nearby mining patches before planning individual ramps. Check the excavator's clearance through planned corridors when counting blocked work.
+- Show the current cluster's map label and position in the access planning toast. The map pin follows the cluster from the start of terrain capture.
+- When projected ramp work clips a diagonal vehicle turn, try two straight moves through the clear side and recheck the complete route. If ground clearance still fails, try other starting directions within the original search limits.
+- Limit mining corridors by the amount of selected material in each patch and the distance and width of the crossing. Even isolated single squares participate in automatic access planning.
+- Count blocked designation clusters across ATD-managed mine towers. Click the warning to visit each cluster and see its outline. Repairs, completed work and removals update the count.
+- Keep Copy and Cut in automatic mode when switching from a terrain tool unless the player explicitly enabled terrain-only capture. Buildings take priority in mixed selections, and terrain-only selections still work.
+
 v0.15.3 [released]
 
 - Built from ATD `2729111` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, both dependency DLLs, the Json.NET notice, save compatibility flags and all ten translation bundles. The extracted Release DLL passed all 12 fixture groups and the capture lifecycle and projection check. ZIP SHA-256 `18339BE528499CF071CA6CC880F7DB8AD578C65C532C786EBB78563DA7DB9FF0`.

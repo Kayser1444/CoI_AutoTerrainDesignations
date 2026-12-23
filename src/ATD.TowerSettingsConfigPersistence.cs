@@ -146,6 +146,8 @@ namespace AutoTerrainDesignations
                 allEntityIds.Add(pair.Key);
             foreach (var pair in s_generatedDesignationOriginsByTowerEntityId)
                 if (pair.Value.Count > 0) allEntityIds.Add(pair.Key);
+            foreach (var pair in s_accessWatches)
+                allEntityIds.Add(pair.Key);
             foreach (var pair in s_generatedHarvestTreePositionsByTowerEntityId)
                 if (pair.Value.Count > 0) allEntityIds.Add(pair.Key);
 
@@ -166,8 +168,10 @@ namespace AutoTerrainDesignations
                 bool hasGeneratedHarvestTrees = s_generatedHarvestTreePositionsByTowerEntityId.TryGetValue(entityId, out System.Collections.Generic.HashSet<Tile2i> generatedHarvestTrees)
                     && generatedHarvestTrees.Count > 0;
 
-                // Skip towers with no non-default state to persist.
-                if ((!hasSettings || settings.MatchesWorldDefaults()) && !hasOre && (!hasPriority || priority == null) && !hasTerrainCollapsed && !hasOreCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees)
+                // Access-only towers can have entirely player-drawn work. Keep
+                // the tower's enrollment, never an alert, cluster or click index.
+                bool watchAccess = s_accessWatches.ContainsKey(entityId);
+                if ((!hasSettings || settings.MatchesWorldDefaults()) && !hasOre && (!hasPriority || priority == null) && !hasTerrainCollapsed && !hasOreCollapsed && !hasGeneratedOrigins && !hasGeneratedHarvestTrees && !watchAccess)
                 {
                     continue;
                 }
@@ -181,6 +185,7 @@ namespace AutoTerrainDesignations
                 savedCount++;
                 sb.Append("{\"entityId\":");
                 sb.Append(entityId.Value.ToString(CultureInfo.InvariantCulture));
+                if (watchAccess) sb.Append(",\"watchAccess\":true");
 
                 if (hasSettings)
                 {
@@ -425,6 +430,9 @@ namespace AutoTerrainDesignations
                 if (TryGetBool(entry, "orePanelCollapsed", out bool orePanelCollapsed))
                     s_orePanelCollapsedByEntityId[entityId] = orePanelCollapsed;
                 RestoreTileOrigins(entry, "generatedDesignationOrigins", entityId);
+                if (TryGetBool(entry, "watchAccess", out bool watchAccess) ? watchAccess
+                    : s_generatedDesignationOriginsByTowerEntityId.TryGetValue(entityId, out var work) && work.Count > 0)
+                    WatchTowerAccess(entityId);
                 RestoreTileOrigins(entry, "generatedHarvestTreePositions", entityId,
                     s_generatedHarvestTreePositionsByTowerEntityId);
 

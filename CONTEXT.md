@@ -208,6 +208,34 @@ connectivity, bottom flattening, corner smoothing, mining safety checks and
 contour tightening, before access-ramp planning or live placement.
 _Avoid_: Combined mine-and-access plan, placed mining designations
 
+**Mining corridor**:
+A connection between ore patches. Starting with the richest patch, ATD
+compares each remaining patch's volume of selected material within the
+depth limits to the gap in 4 × 4 squares along both legs times the vehicle
+clearance. Each additional square requires one cubic tile. A detached
+patch with at most one row's worth of material keeps its selected footprint
+without widening. All remaining patches participate in access planning.
+_Avoid_: Ore quality threshold, access ramp
+
+**Shared mine access**:
+A flat branch from a mine floor to at least two nearby one- or two-square
+mining patches at the same height. It is planned after ore selection and
+before individual ramps. Each link crosses at most two empty rows. The
+budget counts new squares for separate approaches at vehicle width,
+allowing up to two rows of rise and a missing launch companion. A patch
+can pay once. Shared access never changes the mining corridor budget.
+
+**Blocked designation cluster**:
+Pending mining, dumping or leveling work without an entrance the tower's
+excavator can reach. Cardinal neighbors belong to the same cluster when
+both corners of their shared target edge agree. A single square is enough.
+An unfinished approach counts when the excavator's footprint can follow
+the projected surface to reachable work that can begin. Matching edge
+heights alone do not prove clearance. Passable ground can connect two approaches. Towers that
+share a blocked square report the cluster once. A failed search alone
+cannot establish that work is blocked.
+_Avoid_: Failed ramp, number of failed searches
+
 **Contour tightening**:
 Removing individual ore-bearing squares from the original outside edge
 when predicted landslides recover enough of each selected product to meet

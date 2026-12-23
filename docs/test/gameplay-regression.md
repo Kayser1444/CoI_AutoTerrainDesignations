@@ -266,6 +266,16 @@ values after confirming the change was intentional. Review limits separately.
 Never refresh a checksum to make a failed test green without validating the
 new capture.
 
+The corridor change affects one yield reference, `ys-copper` wide at Off.
+The two outlying patches contain 2.326 and 0.696 cubic tiles of copper,
+with gaps of four squares and one square respectively. Leaving them
+separate keeps predicted recovery within the scan at 100%. The old and
+new replays predict 157,370 and 142,476 cubic tiles excavated, including
+64,905 and 60,250 of waste. Less copper is drawn in from beyond the scan
+limits, so efficiency falls from 58.7563% to 57.7120%. Contour tightening
+saves 13.3492% of waste compared with 12.3995% previously. No input,
+recovery expectation or acceptance limit changed.
+
 For 0.15.2, an independent count of ore and waste within the allowed cut
 explained the three mine counts below the old minimums. In New Haven copper,
 37 of the previous 97 cells had no reachable copper and 31 more missed the
@@ -280,14 +290,93 @@ The Dragontail gold route initially reported 6315.66 on Unity Mono and
 float cost once at double precision before formatting. Both runtimes
 reported 6315.65 on replay. The search and comparison thresholds are unchanged.
 
-For a live warning check, use a paused, disposable New Haven save. A local
-0.15.2 probe used tower 42 with T1 clearance. It seeded a failed ramp warning
-for an inaccessible Mining cell at (1112, 1484), then used the game's
-designation manager to add Leveling at (1112, 1488). A mismatched edge
-retained the notification. Replacing that cell with a matching slope to
-reachable ground cleared both the warning and the last outcome. Calling
-notification restoration did not bring the warning back. The probe removed
-the test cells and the session was closed without saving.
+For a live warning check, use a paused, disposable New Haven save, tower
+42 and T1 clearance. Enroll the tower in access monitoring and record the
+baseline count. No failed ramp attempt is needed.
+
+1. Add Mining at (1112, 1484), two levels below the lower of the ground
+   heights there and at (1112, 1488). The count should increase by one.
+2. Add flat Leveling one level higher at (1112, 1488). The mismatched
+   edge must leave the count unchanged. Replace it with a slope starting
+   at the mine's height and rising one level toward positive Y. The count
+   should return to baseline. Removing and replacing the slope should
+   raise and lower it again, including while paused.
+3. Wait for the affected tower reviews to finish after each edit. Check
+   that there is exactly one blocked-work alert for a nonzero count and
+   none at zero. In a world with several blocked clusters, click through
+   the full count and verify a distinct focus and outline each time.
+4. Purge notifications through the save hook and verify that no ATD
+   notification remains. Restoring should recreate the current count
+   once. Remove the test work and close the test session without saving.
+
+The offline mining fixtures cover isolated single squares, both corners
+of a shared edge, approaches separated by ordinary ground, overlapping
+tower areas and the loss of the only reachable entrance. The New Haven
+fixture also covers a ramp where the only reachable point on the live
+bank is one tile diagonally from the first valid finished center.
+
+The shared access fixture uses the relative positions of six sand patches
+by a two-lane floor. Check that the selected squares survive, T3 can
+reach all six across the resulting bends, the combined square budget
+holds and reversing input order leaves the cuts unchanged. An unrelated
+trace must stay separate. A forbidden crossing, a spent budget or a gap
+of more than two empty rows must prevent the link. A narrow crossing
+passes for T1 and fails for T3 until widened. Removing a companion square
+or blocking the middle of the finished corridor must break T3 access.
+
+For the paused sand replay at tower 14419, use T3, Sand, minimum
+elevation −4, 30 layers, and Ore quality Off. Compare the original
+patches by origin because merging changes the cluster numbers. Follow
+the projected vehicle centers from the main floor to (1312, 1612),
+(1320, 1612), (1320, 1624), (1328, 1624), (1316, 1628), (1324, 1632)
+and (1320, 1636). Temporarily remove the second lane at the entrance,
+keeping the target edges connected. Check that blocked work reappears
+and clears again on restoring the lane. Check membership as well as the
+count. A narrow connection can join several blocked patches into a single
+warning target.
+
+On the paused replay, two branches used 18 and 10 new squares against
+estimates of 20 and 11. The second branch reached the four patches at
+(1324, 1648), (1320, 1652), (1316, 1660) and (1328, 1660) through the
+approach at (1304, 1644). Removing (1324, 1608) cut off the seven patches
+on the first branch and left all four on the second connected. The tower
+reported 10, 12 and 10 blocked groups before, during and after that edit.
+All 52,657 traversable centers matched on restoration. These are replay
+observations, not required counts for future layouts. No vehicles moved.
+
+Before the turn repair, a paused sand check at T3 clearance, minimum elevation −4 and
+Ore quality Off submitted all 29 groups for access planning, including
+all 22 single-square mining groups. One single square failed its own
+route check and gained access through its neighbor's accepted route.
+The final review found 21 blocked groups at the sand tower, including 19
+single squares, plus one group at another tower. All 22 click targets
+were distinct. Removing a blocked square reduced the count to 21.
+These observations describe that save and are not release thresholds.
+
+To check the two-wide route planner on the same paused sand save, run
+Create Designations at tower 14419 with those settings. Look for the
+single square at (1312, 1612). In the original scan it was C7, eighth
+of 29 in nearest-first order. The toast should show the map label and
+ordinal during capture and search. Its pin should target (1314, 1614).
+Check for successful placement validation and an access provider for C7.
+
+The original path ran diagonally from (1305, 1610) to (1304, 1609).
+The ramp's projected fill reached (1302, 1612), inside the T3 footprint
+at the swept center (1304, 1610). The turn through (1305, 1609) clears
+the fill. In a replay with that second center also blocked, the planner
+should try another starting direction. The offline fixtures check the
+extra travel cost, clearance, separate ground runs and shared visit limit.
+Run the same fixtures under Unity Mono to check the cost limit. A second
+pass with the first repaired route's stored cost as its ceiling must accept
+the identical repair. Comparing the intermediate sum with the stored
+cost made Mono restart the search for C7 even after finding a valid route.
+
+On the paused sand save the revised planner placed routes for nine of
+29 clusters, up from six. C7 and C16 passed placement validation and C9
+was accepted pending prop removal. The separate access review confirmed
+that C7 was reachable and found 18 blocked groups at this tower, down
+from 21. The aggregate request still reported failure at C27, which
+had no feasible launch. These counts are observations for this save.
 
 The switch to local bottom smoothing changed the maximum cut or access
 measurements in 13 of the 20 terrain cases. The mine counts, input hashes

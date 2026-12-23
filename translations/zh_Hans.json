@@ -757,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
-    "ATD 是否在矿塔上显示坡道通行警告通知。"
+    "显示车辆无法到达的指定区组和路线规划错误。点击警报可依次查看无法到达的区域组。"
   ],
   [
     "AutoTerrainDesignations.SettingsMinOreHeightLabel",
@@ -1042,10 +1042,6 @@
   [
     "AutoTerrainDesignations.CornerSaddleTip",
     "鞍形转角。抬高两个对角。"
-  ],
-  [
-    "AutoTerrainDesignations.NotifRampFailed",
-    "[ATD] {entity}无法生成斜坡"
   ],
   [
     "AutoTerrainDesignations.NotifRampTruncated",
@@ -1362,5 +1358,21 @@
   [
     "AutoTerrainDesignations.OreEstimate",
     "初步估算…"
+  ],
+  [
+    "AutoTerrainDesignations.AccessClusterProgress",
+    "指定区组 C{0} ({1}/{2})"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedCluster",
+    "[ATD] 有 1 组指定区无法到达"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedClusters",
+    "[ATD] 有 {0} 组指定区无法到达"
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessFailed",
+    "[ATD] {entity} 无法规划通往所选目的地的路线"
   ]
 ]

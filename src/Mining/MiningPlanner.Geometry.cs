@@ -77,136 +77,137 @@ namespace AutoTerrainDesignations.Mining
                 LogDebug(string.Format("Filtered out {0} tiles from isolated designations below threshold", tilesToRemove.Count));
         }
 
-        /// <summary>
-        /// Connects surviving secondary components to the main (largest) component
-        /// by adding fixed-width rectilinear corridors and then filling enclosed holes.
-        /// </summary>
+        // A cubic tile of selected material pays for one additional 4x4 corridor
+        // square. Charge the gap at the vehicle's full width, not the endpoints.
+        // This is a construction budget only. All selected depths remain in place.
         private void FillRectilinearHull(
-            Dict<Tile2i, int> maxOreDepths,
-            HashSet<string> targetProductIds,
-            Dictionary<Tile2i, List<MiningOreInterval>> resourceDetailsByTile,
-            int corridorClearance)
+            Dict<Tile2i, int> depths,
+            HashSet<string> targets,
+            Dictionary<Tile2i, List<MiningOreInterval>> resources,
+            int width)
         {
-            if (maxOreDepths.Count == 0)
-                return;
-
-            // Re-compute components after filtering
-            var visited = new HashSet<Tile2i>();
+            if (width <= 0) return;
             var components = new List<List<Tile2i>>();
-            foreach (var tile in maxOreDepths.Keys)
+            var visited = new HashSet<Tile2i>();
+            foreach (var tile in depths.Keys)
+            {
+                if (visited.Contains(tile)) continue;
+                var component = new List<Tile2i>();
+                FloodFill(tile, depths, visited, component);
+                components.Add(component);
+            }
+            if (components.Count == 1)
+            {
+                FinishHull(depths, width);
+                return;
+            }
+
+            // Start with the richest patch. A rejected patch must not become
+            // a stepping stone, or be joined again by the two-lane clearance pass.
+            var groups = new List<Dict<Tile2i, int>>();
+            bool hasDetachedTraces = false;
+            var ranked = components.Select(c => (Tiles: c, Volume: c.Sum(t =>
+                (double)GetTargetProductAmount(t, targets, resources))))
+                .OrderByDescending(c => c.Volume).ThenByDescending(c => c.Tiles.Count)
+                .ThenBy(c => c.Tiles[0].Y).ThenBy(c => c.Tiles[0].X);
+            foreach (var patch in ranked)
             {
                 Checkpoint();
-                if (!visited.Contains(tile))
+                Dict<Tile2i, int>? nearest = null;
+                Tile2i from = default, to = default;
+                long bestDistance = long.MaxValue;
+                bool needsPath = false;
+                if (patch.Volume >= width)
                 {
-                    var comp = new List<Tile2i>();
-                    FloodFill(tile, maxOreDepths, visited, comp);
-                    components.Add(comp);
+                    foreach (var group in groups)
+                    foreach (var a in group.Keys)
+                    foreach (var b in patch.Tiles)
+                    {
+                        Checkpoint();
+                        // Keep the usual closest-pair choice among affordable
+                        // routes, but charge for both legs of the actual L.
+                        long dx = Math.Abs(a.X - b.X), dy = Math.Abs(a.Y - b.Y);
+                        long distance = dx * dx + dy * dy;
+                        long gap = (dx + dy) / 4 - 1;
+                        if (distance >= bestDistance || gap * width > patch.Volume) continue;
+                        bestDistance = distance;
+                        needsPath = gap > 0;
+                        nearest = group;
+                        from = a;
+                        to = b;
+                    }
+                }
+
+                if (nearest == null)
+                {
+                    // A trace that can't justify even one row stays at its
+                    // selected footprint. A larger distant patch gets its own mine.
+                    if (groups.Count > 0 && patch.Volume <= width)
+                    {
+                        hasDetachedTraces = true;
+                        continue;
+                    }
+                    nearest = new Dict<Tile2i, int>();
+                    groups.Add(nearest);
+                }
+                foreach (var tile in patch.Tiles) nearest[tile] = depths[tile];
+                if (needsPath)
+                    JoinPatches(nearest, from, to, width);
+            }
+
+            // Clearance ties depend on scan order. Keep the original order of
+            // ore squares when every patch shares one connected mine.
+            if (groups.Count == 1 && !hasDetachedTraces)
+            {
+                foreach (var pair in groups[0])
+                    if (!depths.ContainsKey(pair.Key)) depths.Add(pair.Key, pair.Value);
+                FinishHull(depths, width);
+                return;
+            }
+            foreach (var group in groups)
+            {
+                FinishHull(group, width);
+                foreach (var pair in group)
+                {
+                    Checkpoint();
+                    // A route to another patch may cross an original ore square.
+                    // Keep the ore depth instead of the corridor's estimate.
+                    if (!depths.ContainsKey(pair.Key)) depths.Add(pair.Key, pair.Value);
                 }
             }
+        }
 
-            if (corridorClearance > 0 && components.Count > 1)
+        private void JoinPatches(Dict<Tile2i, int> depths, Tile2i from, Tile2i to, int width)
+        {
+            var path = ComputeRectilinearPath(from, to);
+            foreach (var tile in path)
+                if (!depths.ContainsKey(tile)) depths[tile] = NearestDepth(tile, depths);
+            if (width < 2) return;
+
+            // Complete 2x2 junctions with a single missing square at the bend
+            // or where the corridor meets an existing body.
+            foreach (var tile in path)
             {
-                // Largest first
-                components.Sort((a, b) => b.Count.CompareTo(a.Count));
-
-                // Start with main component
-                var connectedSet = new HashSet<Tile2i>(components[0]);
-
-                // Connect each secondary to the growing connected set
-                for (int i = 1; i < components.Count; i++)
+                Checkpoint();
+                for (int dy = 0; dy >= -4; dy -= 4)
+                for (int dx = 0; dx >= -4; dx -= 4)
                 {
-                Checkpoint();
-                    var secondary = components[i];
-
-                    // Find closest tile pair between connected and secondary (by squared distance)
-                    Tile2i bestA = default, bestB = default;
-                    long bestDist = long.MaxValue;
-
-                    foreach (var a in connectedSet)
-                    {
-                Checkpoint();
-                        foreach (var b in secondary)
-                        {
-                Checkpoint();
-                            long dx = (long)(a.X - b.X);
-                            long dy = (long)(a.Y - b.Y);
-                            long dist = dx * dx + dy * dy;
-                            if (dist < bestDist)
-                            {
-                                bestDist = dist;
-                                bestA = a;
-                                bestB = b;
-                            }
-                        }
-                    }
-
-                    // Draw L-shaped rectilinear path: X-align first, then Y-align
-                    var pathTiles = ComputeRectilinearPath(bestA, bestB);
-                    int pathCount = AddFixedWidthHullPath(pathTiles, maxOreDepths, connectedSet);
-
-                    // For clearance=2, square off single-tile notches at the junction
-                    // where the new corridor spine meets an existing designation body.
-                    //
-                    // When the spine ends at a tile that already has 3 of its 4 anchor
-                    // neighbours present (cost=1), the one missing tile is always safe to
-                    // add: it completes a 2×2 block whose other 3 corners are already in
-                    // the designation.  This prevents the "staircase inner-corner notch"
-                    // that appears at every corridor-to-body attachment point.
-                    if (corridorClearance >= 2)
-                    {
-                        foreach (var pathTile in pathTiles)
-                        {
-                Checkpoint();
-                            Tile2i[] jAnchors = {
-                                new Tile2i(pathTile.X,     pathTile.Y    ),
-                                new Tile2i(pathTile.X - 4, pathTile.Y    ),
-                                new Tile2i(pathTile.X,     pathTile.Y - 4),
-                                new Tile2i(pathTile.X - 4, pathTile.Y - 4)
-                            };
-                            foreach (var ja in jAnchors)
-                            {
-                Checkpoint();
-                                if (IsFullTwoByTwoAtAnchor(ja, maxOreDepths)) continue;
-                                if (CountMissingInAnchor(ja, maxOreDepths) != 1) continue;
-                                GetTwoByTwoBlock(ja, out Tile2i j00, out Tile2i j10, out Tile2i j01, out Tile2i j11);
-                                Tile2i jMissing = !maxOreDepths.ContainsKey(j00) ? j00
-                                               : !maxOreDepths.ContainsKey(j10) ? j10
-                                               : !maxOreDepths.ContainsKey(j01) ? j01 : j11;
-                                maxOreDepths[jMissing] = NearestDepth(jMissing, maxOreDepths);
-                                connectedSet.Add(jMissing);
-                            }
-                        }
-                    }
-
-                    // Add secondary component to connected set
-                    foreach (var t in secondary)
-                        connectedSet.Add(t);
-
-                    LogDebug(string.Format(
-                        "Connected component ({0} tiles) via {1}-tile corridor",
-                        secondary.Count,
-                        pathCount));
+                    var anchor = tile + new RelTile2i(dx, dy);
+                    if (CountMissingInAnchor(anchor, depths) != 1) continue;
+                    GetTwoByTwoBlock(anchor, out var a, out var b, out var c, out var d);
+                    var missing = !depths.ContainsKey(a) ? a : !depths.ContainsKey(b) ? b
+                        : !depths.ContainsKey(c) ? c : d;
+                    depths[missing] = NearestDepth(missing, depths);
                 }
             }
+        }
 
-            if (corridorClearance > 0)
-            {
-                int interiorFilled = FillInteriorHoles(maxOreDepths);
-                if (interiorFilled > 0)
-                    LogDebug(string.Format("Filled {0} enclosed interior hull tiles", interiorFilled));
-            }
-
-            if (corridorClearance >= 2)
-            {
-                int widthEnforced = EnforceMinimumClearanceTwo(maxOreDepths);
-                if (widthEnforced > 0)
-                    LogDebug(string.Format("Added {0} tiles to enforce minimum clearance=2 across the full designation", widthEnforced));
-
-                // Clearance expansion can create new enclosed holes; fill them.
-                int postFilled = FillInteriorHoles(maxOreDepths);
-                if (postFilled > 0)
-                    LogDebug(string.Format("Filled {0} enclosed interior tiles after clearance expansion", postFilled));
-            }
+        private void FinishHull(Dict<Tile2i, int> depths, int width)
+        {
+            FillInteriorHoles(depths);
+            if (width < 2) return;
+            EnforceMinimumClearanceTwo(depths);
+            FillInteriorHoles(depths);
         }
 
         /// <summary>
@@ -633,32 +634,6 @@ namespace AutoTerrainDesignations.Mining
             return count;
         }
 
-        // Lays a single-tile-wide spine along pathTiles.  For clearance=2 the corridor
-        // is widened later by EnforceMinimumClearanceTwo; stamping 2×2 blocks here would
-        // cause double-widening because those tiles seed the clearance algorithm.
-        private int AddFixedWidthHullPath(List<Tile2i> pathTiles, Dict<Tile2i, int> maxOreDepths, HashSet<Tile2i> connectedSet)
-        {
-            int added = 0;
-            for (int i = 0; i < pathTiles.Count; i++)
-                AddHullTile(pathTiles[i], maxOreDepths, connectedSet, ref added);
-            return added;
-        }
-
-        private void AddHullTile(
-            Tile2i tile,
-            Dict<Tile2i, int> maxOreDepths,
-            HashSet<Tile2i> connectedSet,
-            ref int added)
-        {
-            if (!maxOreDepths.ContainsKey(tile))
-            {
-                maxOreDepths[tile] = NearestDepth(tile, maxOreDepths);
-                added++;
-            }
-
-            connectedSet.Add(tile);
-        }
-
         private int FillInteriorHoles(Dict<Tile2i, int> maxOreDepths)
         {
             var visited = new HashSet<Tile2i>();
@@ -772,9 +747,7 @@ namespace AutoTerrainDesignations.Mining
             while (x != tx)
             {
                 Checkpoint();
-                var tile = new Tile2i(x, y);
-                if (!path.Contains(tile))
-                    path.Add(tile);
+                path.Add(new Tile2i(x, y));
                 x += xStep;
             }
 
@@ -783,16 +756,11 @@ namespace AutoTerrainDesignations.Mining
             while (y != ty)
             {
                 Checkpoint();
-                var tile = new Tile2i(x, y);
-                if (!path.Contains(tile))
-                    path.Add(tile);
+                path.Add(new Tile2i(x, y));
                 y += yStep;
             }
 
-            // Ensure target is included
-            var targetTile = new Tile2i(tx, ty);
-            if (!path.Contains(targetTile))
-                path.Add(targetTile);
+            path.Add(to);
 
             return path;
         }

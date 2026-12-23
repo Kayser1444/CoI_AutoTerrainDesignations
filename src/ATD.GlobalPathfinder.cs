@@ -97,7 +97,7 @@ namespace AutoTerrainDesignations
             finally { (request as IDisposable)?.Dispose(); }
             if (tower.IsDestroyed) yield break;
             if (completion.Snapshot.State == ATDAccesswayRequestState.Failed)
-                SetTowerLastRampOutcome(tower, RampPlacementOutcome.Failed);
+                NotifyAccessPlanningFailure(tower, s_rampAccessFailedNotificationProto);
             if (result.Connected)
             {
                 OreCompositionPanel.ResetContent(panel);

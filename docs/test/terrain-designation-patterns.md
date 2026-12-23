@@ -89,7 +89,9 @@ Expect `modes=OK icons=OK` after both tools reopen. The check verifies the
 pressed state, green tint, filter visibility and primary action toolbox.
 The terrain toggle must stay at the right edge beside the tool icon as
 the filters switch and the selection count changes.
-It also verifies that automatic Terrain selection leaves the saved choice intact.
+Both tools must start in automatic mode from idle, Mining, Dumping,
+Leveling and Farmland on a fresh HUD. Switching from Mining must also
+respect an explicit terrain-only preference for Cut independently of Copy.
 Check for `frameFeedback=OK` as well. The fixture checks hover continuity
 on mouse-down and changes the selection between synchronization callbacks,
 then compares it to a fresh capture.
@@ -110,7 +112,8 @@ divider and the primary action icon in both modes. Physical input and
 Corner mode still need a manual check.
 
 For a manual check in Release or Debug, open Copy and Cut both from idle and from
-each terrain tool, including Corner mode. Confirm that automatic mode keeps
+each terrain tool, including Corner mode. Confirm that the previous tool
+never turns on the terrain toggle. Automatic mode keeps
 the native filters and Terrain shows only the four designation types. Hover,
 drag and release near a building and a pending surface order. Only eligible
 cells should be highlighted, in green for Copy and amber for Cut. Choose
@@ -263,9 +266,9 @@ unlocked. Run each command separately and check the game log.
 
 | Command | Coverage |
 | --- | --- |
-| [`atd_terrain_cut_fixture`](../../src/ATD.TerrainCutFixtures.cs) | Inject the registered actions and cursor coordinates. Check hidden Copy and Cut, visible automatic Copy, empty Copy and excluded Cut fallback, automatic terrain-only areas with the button off, independent filters, instant Farmland Cut, rapid Paste, cancellation and browsing after recreating a source. |
+| [`atd_terrain_cut_fixture`](../../src/ATD.TerrainCutFixtures.cs) | Inject the registered actions and cursor coordinates. Check that switching from a designation tool preserves the native first pick and uses the original cursor when the picker finds nothing. Cover hidden Copy and Cut, forced Copy, empty Copy, excluded Cut, automatic terrain-only areas, independent filters, instant Farmland Cut, rapid Paste, cancellation and browsing after recreating a source. |
 | [`atd_terrain_paste_fixture`](../../src/ATD.TerrainPasteFixtures.cs) | Change preparation to filling after capture. Retarget another plot and replace two ordinary orders before the cut executes. Check the surviving work, unrelated farm, support and dependent farm cancellation. |
-| [`atd_terrain_clipboard_fixture`](../../src/ATD.TerrainClipboardFixtures.cs) | Recall a building with a surface and decal. Browse with the history modifier and scroll. Promote translated terrain and a duplicate building, evict each kind at capacity and verify vanilla cannot recall a displaced building. |
+| [`atd_terrain_clipboard_fixture`](../../src/ATD.TerrainClipboardFixtures.cs) | Switch from Mining to Copy and check that a mixed area captures buildings. Force terrain over the same area and check the opposite result. Recall a building with a surface and decal. Browse with the history modifier and scroll. Promote translated terrain and a duplicate building, evict each kind at capacity and verify vanilla cannot recall a displaced building. |
 
 On CoI 0.8.9 build 638, the first instant-action run exposed a cursor
 handoff issue. The native tool clears its cursor on deactivation. Capturing

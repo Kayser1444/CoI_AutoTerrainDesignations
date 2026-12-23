@@ -143,6 +143,7 @@ partial class AutoDepthDesignation
         if (!tickerActive || !IsWorldGenerationActive(worldGeneration)) return;
 
         DrawGlobalAccessPreview();
+        DrawBlockedAccessHighlight();
         DrawExperimentalAccessSearchOverlay();
         DrawExperimentalAccessPotentialOverlay();
         DrawV2PathabilityOverlay();

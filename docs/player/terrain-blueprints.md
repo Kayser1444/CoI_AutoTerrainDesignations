@@ -18,11 +18,15 @@
 Cancelling the paste leaves them removed. Press **Ctrl+V** to pick the
 pattern up again.
 
+Switching from a terrain tool keeps Copy and Cut in automatic mode by
+default. Buildings take priority in a mixed selection. If there's only
+terrain work, you can copy or cut it without pressing the terrain button.
+Each save remembers that button separately for Copy and Cut.
+
 **C** and **X** can instantly copy or cut a single designation only if
 it was visible when you pressed the key. If designations were hidden
 and there’s no building under the cursor, the tool reveals them and
-waits for you to select an area. Buildings still take priority in
-automatic mode.
+waits for you to select an area.
 
 ## Adjust the preview
 

@@ -396,9 +396,7 @@ namespace AutoTerrainDesignations
                     if (snapshot.State == ATDAccesswayRequestState.Succeeded
                         && payload != null)
                     {
-                        ClearTransientTowerNotification(
-                            tower,
-                            TransientNotificationKind.RampAccessSnapshotTooLarge);
+                        ClearTowerSnapshotWarning(tower);
                         AdoptTerminalFarmingAccessOwnership(
                             snapshot, ownedRamps);
                         session.LastAccessRampRequestKey = requestFingerprint;
@@ -449,9 +447,7 @@ namespace AutoTerrainDesignations
                                 StringComparison.Ordinal))
                             UpdateTowerSnapshotTooLargeWarningNotification(tower);
                         else
-                            ClearTransientTowerNotification(
-                                tower,
-                                TransientNotificationKind.RampAccessSnapshotTooLarge);
+                            ClearTowerSnapshotWarning(tower);
                         bool stoppedByUser = snapshot.State
                                 == ATDAccesswayRequestState.Cancelled
                             && string.Equals(

@@ -272,13 +272,15 @@ namespace AutoTerrainDesignations
                     ? (Stopwatch.GetTimestamp() - s_createDesignationsStartedTimestamp)
                         / (double)Stopwatch.Frequency
                     : null;
+                string phase = AccesswayProgressPresentation.FormatPhase(
+                    snapshot, AtdLocalization.AccessClusterProgress.TranslatedString);
                 var progressText = new LocStrFormatted(
 #if ATD_REPLAY_LAB
                     captureMode ? $"[ATD] {snapshot.Phase}" :
 #endif
                     isCreateDesignations
-                            ? $"[ATD] {AtdLocalization.DesigCreateBtn.TranslatedString} · {snapshot.Phase}"
-                            : $"[ATD] {snapshot.Phase}; finding {workType}");
+                            ? $"[ATD] {AtdLocalization.DesigCreateBtn.TranslatedString} · {phase}"
+                            : $"[ATD] {phase} · finding {workType}");
                 var statsText = new LocStrFormatted(
                     AccesswayProgressPresentation.FormatStats(
                         snapshot,

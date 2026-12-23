@@ -757,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
-    "Se o ATD mostra avisos de acesso por rampa nas torres de mineração."
+    "Exibe os grupos de designações sem acesso e os erros de planejamento de rotas. Clique no alerta para ir ao próximo grupo sem acesso."
   ],
   [
     "AutoTerrainDesignations.SettingsMinOreHeightLabel",
@@ -1042,10 +1042,6 @@
   [
     "AutoTerrainDesignations.CornerSaddleTip",
     "Canto em sela. Eleva dois cantos opostos."
-  ],
-  [
-    "AutoTerrainDesignations.NotifRampFailed",
-    "[ATD] {entity} não pôde iniciar uma rampa de acesso"
   ],
   [
     "AutoTerrainDesignations.NotifRampTruncated",
@@ -1362,5 +1358,21 @@
   [
     "AutoTerrainDesignations.OreEstimate",
     "Estimativa inicial…"
+  ],
+  [
+    "AutoTerrainDesignations.AccessClusterProgress",
+    "Grupo C{0} ({1}/{2})"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedCluster",
+    "[ATD] 1 grupo de designações sem acesso"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedClusters",
+    "[ATD] {0} grupos de designações sem acesso"
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessFailed",
+    "[ATD] {entity} não conseguiu planejar uma rota até o destino selecionado"
   ]
 ]

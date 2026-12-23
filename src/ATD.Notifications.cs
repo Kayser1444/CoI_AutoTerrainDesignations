@@ -16,11 +16,21 @@ using Mafi.Core.Entities;
 using Mafi.Core.Mods;
 using Mafi.Core.Notifications;
 using Mafi.Core.Prototypes;
+using Mafi.Unity.UiStatic.Notifications;
 
 namespace AutoTerrainDesignations
 {
+    [GlobalDependency(RegistrationMode.AsAllInterfaces, false, false)]
+    public sealed class BlockedAccessClickHandler : INotificationClickHandler
+    {
+        public void Register(GenericNotificationHandlersManager manager)
+            => manager.RegisterHandler(AtdNotifications.BlockedAccessId, _ => AutoDepthDesignation.FocusNextBlockedCluster());
+    }
+
     internal static class AtdNotifications
     {
+        internal static readonly GeneralNotificationProto<int>.ID BlockedAccessId =
+            new GeneralNotificationProto<int>.ID("AutoTerrainDesignations.BlockedAccess");
         internal static readonly EntityNotificationProto<string>.ID RampAccessFailedId =
             new EntityNotificationProto<string>.ID("ATD_RampAccessFailed");
         internal static readonly EntityNotificationProto<string>.ID RampAccessTruncatedId =
@@ -40,6 +50,7 @@ namespace AutoTerrainDesignations
 
         private static readonly HashSet<string> s_protoIds = new HashSet<string>
         {
+            BlockedAccessId.Value,
             "ATD_RampAccessWarning",
             RampAccessFailedId.Value,
             RampAccessTruncatedId.Value,
@@ -53,14 +64,25 @@ namespace AutoTerrainDesignations
 
         internal static void RegisterPrototypes(ProtoRegistrator registrator)
         {
+            registrator.NotificationProtoBuilder.StartFormatted("{0}", BlockedAccessId)
+                .SetType(NotificationType.Continuous)
+                .SetStyle(NotificationStyle.Warning)
+                .MuteAudio()
+                .AddIcon("Assets/Unity/UserInterface/EntityIcons/Designation.png")
+                .SetMessageFormatter((_, count) => count == 1
+                    ? AtdLocalization.BlockedCluster.TranslatedString
+                    : AtdLocalization.BlockedClusters.TranslatedString.Replace("{0}", count.ToString()))
+                .BuildAndAdd();
+            // A global destination request can fail without any designation
+            // cluster. Report that command separately from the live work list.
             RegisterLocalizedEntity(
                 registrator,
-                () => AtdLocalization.NotifRampFailed.TranslatedString,
+                () => AtdLocalization.GlobalAccessFailed.TranslatedString,
                 RampAccessFailedId,
-                NotificationType.Continuous,
+                NotificationType.OneTimeOnly,
                 NotificationStyle.Warning,
                 "Assets/Unity/UserInterface/EntityIcons/Designation.png",
-                "Assets/Unity/UserInterface/EntityIcons/Warning.png");
+                timeToLive: Duration.FromSec(20));
             RegisterLocalizedEntity(
                 registrator,
                 () => AtdLocalization.NotifRampTruncated.TranslatedString,
@@ -183,60 +205,25 @@ namespace AutoTerrainDesignations
 
     public static partial class AutoDepthDesignation
     {
-        private enum TransientNotificationKind
-        {
-            RampAccessFailed,
-            RampAccessTruncated,
-            RampAccessNotAccessible,
-            RampAccessSnapshotTooLarge,
-        }
-
-        private readonly struct TransientNotificationKey
-        {
-            public readonly EntityId EntityId;
-            public readonly TransientNotificationKind Kind;
-
-            public TransientNotificationKey(EntityId entityId, TransientNotificationKind kind)
-            {
-                EntityId = entityId;
-                Kind = kind;
-            }
-
-            public override bool Equals(object? obj)
-            {
-                return obj is TransientNotificationKey other
-                    && EntityId.Equals(other.EntityId)
-                    && Kind == other.Kind;
-            }
-
-            public override int GetHashCode()
-            {
-                unchecked
-                {
-                    return (EntityId.GetHashCode() * 397) ^ (int)Kind;
-                }
-            }
-        }
-
+        private static readonly Dictionary<EntityId, NotificationId> s_snapshotAlerts = new();
+        private static readonly HashSet<EntityId> s_oversizedTowers = new();
+        private static NotificationId? s_blockedAccessId;
+        private static int s_blockedAccessCount;
+        private static GeneralNotificationProto<int>? s_blockedAccessProto;
         private static INotificationsManager? s_notificationsManager;
         private static EntityNotificationProto<string>? s_rampAccessFailedNotificationProto;
-        private static EntityNotificationProto<string>? s_rampAccessTruncatedNotificationProto;
-        private static EntityNotificationProto<string>? s_rampAccessNotAccessibleNotificationProto;
         private static EntityNotificationProto<string>? s_rampAccessSnapshotTooLargeNotificationProto;
         private static EntityNotificationProto<string>? s_farmingCompleteNotificationProto;
         private static EntityNotificationProto<string>? s_excavatorCompletedNotificationProto;
         private static EntityNotificationProto<string>? s_debrisCleanupNoneFoundNotificationProto;
         private static EntityNotificationProto<string>? s_debrisCleanupNoneReachableNotificationProto;
-        private static readonly Dictionary<TransientNotificationKey, NotificationId> s_transientNotificationsByKey =
-            new Dictionary<TransientNotificationKey, NotificationId>();
 
         private static void InitializeTransientNotifications(INotificationsManager? notificationsManager, ProtosDb protosDb)
         {
             s_notificationsManager = notificationsManager;
 
             TryInitializeTransientNotificationProto(protosDb, AtdNotifications.RampAccessFailedId, ref s_rampAccessFailedNotificationProto);
-            TryInitializeTransientNotificationProto(protosDb, AtdNotifications.RampAccessTruncatedId, ref s_rampAccessTruncatedNotificationProto);
-            TryInitializeTransientNotificationProto(protosDb, AtdNotifications.RampAccessNotAccessibleId, ref s_rampAccessNotAccessibleNotificationProto);
+            TryInitializeTransientNotificationProto(protosDb, AtdNotifications.BlockedAccessId, ref s_blockedAccessProto);
             TryInitializeTransientNotificationProto(protosDb, AtdNotifications.RampAccessSnapshotTooLargeId, ref s_rampAccessSnapshotTooLargeNotificationProto);
             TryInitializeTransientNotificationProto(protosDb, AtdNotifications.FarmingCompleteId, ref s_farmingCompleteNotificationProto);
             TryInitializeTransientNotificationProto(protosDb, AtdNotifications.ExcavatorCompletedId, ref s_excavatorCompletedNotificationProto);
@@ -258,96 +245,65 @@ namespace AutoTerrainDesignations
         private static void ResetTransientNotifications()
         {
             s_notificationsManager = null;
+            s_snapshotAlerts.Clear();
+            s_oversizedTowers.Clear();
             s_rampAccessFailedNotificationProto = null;
-            s_rampAccessTruncatedNotificationProto = null;
-            s_rampAccessNotAccessibleNotificationProto = null;
+            s_blockedAccessProto = null;
+            s_blockedAccessCount = 0;
+            s_blockedAccessId = null;
             s_rampAccessSnapshotTooLargeNotificationProto = null;
             s_farmingCompleteNotificationProto = null;
             s_excavatorCompletedNotificationProto = null;
             s_debrisCleanupNoneFoundNotificationProto = null;
             s_debrisCleanupNoneReachableNotificationProto = null;
-            s_transientNotificationsByKey.Clear();
         }
 
-        private static void UpdateTowerRampWarningNotification(IAreaManagingTower tower, RampPlacementOutcome outcome)
+        // World-level alert. A tower attached as its subject would take
+        // precedence over the registered click handler in the vanilla HUD.
+        private static void UpdateBlockedAccessNotification(int count)
         {
-            if (!AutoTerrainDesignationsMod.RampNotificationsEnabled)
-            {
-                ClearTowerRampWarningNotification(tower);
-                return;
-            }
-
-            if (!TryGetRampWarningNotification(outcome, out TransientNotificationKind kind, out EntityNotificationProto<string>? proto))
-            {
-                ClearTowerRampWarningNotification(tower);
-                return;
-            }
-
-            if (HasTransientTowerNotification(tower, kind))
-                return;
-
-            ClearTowerRampWarningNotification(tower);
-            AddTransientTowerNotification(tower, kind, proto);
+            if (s_notificationsManager == null || s_blockedAccessProto == null) return;
+            if (!AutoTerrainDesignationsMod.RampNotificationsEnabled) count = 0;
+            if (s_blockedAccessCount == count) return;
+            RemoveBlockedAccessNotification();
+            if (count == 0) return;
+            s_blockedAccessId = s_notificationsManager.AddNotification(
+                s_blockedAccessProto, Option.None, Option<object>.Create(count));
+            s_blockedAccessCount = count;
         }
 
-        private static void UpdateTowerSnapshotTooLargeWarningNotification(
-            IAreaManagingTower tower)
+        private static void RemoveBlockedAccessNotification()
         {
-            if (!AutoTerrainDesignationsMod.RampNotificationsEnabled)
-            {
-                ClearTowerRampWarningNotification(tower);
-                return;
-            }
-
-            if (HasTransientTowerNotification(
-                    tower,
-                    TransientNotificationKind.RampAccessSnapshotTooLarge))
-                return;
-
-            ClearTransientTowerNotification(
-                tower,
-                TransientNotificationKind.RampAccessFailed);
-            ClearTransientTowerNotification(
-                tower,
-                TransientNotificationKind.RampAccessTruncated);
-            ClearTransientTowerNotification(
-                tower,
-                TransientNotificationKind.RampAccessNotAccessible);
-            AddTransientTowerNotification(
-                tower,
-                TransientNotificationKind.RampAccessSnapshotTooLarge,
-                s_rampAccessSnapshotTooLargeNotificationProto);
+            if (s_blockedAccessId.HasValue)
+                s_notificationsManager?.RemoveNotification(s_blockedAccessId.Value);
+            s_blockedAccessId = null;
+            s_blockedAccessCount = 0;
         }
 
-        private static bool TryGetRampWarningNotification(
-            RampPlacementOutcome outcome,
-            out TransientNotificationKind kind,
-            out EntityNotificationProto<string>? proto)
+        private static void UpdateTowerSnapshotTooLargeWarningNotification(IAreaManagingTower tower)
         {
-            if (outcome == RampPlacementOutcome.Failed)
-            {
-                kind = TransientNotificationKind.RampAccessFailed;
-                proto = s_rampAccessFailedNotificationProto;
-                return true;
-            }
+            if (!TryGetTowerEntityId(tower, out var id)) return;
+            s_oversizedTowers.Add(id);
+            if (!AutoTerrainDesignationsMod.RampNotificationsEnabled || s_notificationsManager == null
+                || s_rampAccessSnapshotTooLargeNotificationProto == null || s_snapshotAlerts.ContainsKey(id)
+                || tower is not IObjectWithTitle title) return;
+            s_snapshotAlerts[id] = s_notificationsManager.AddNotification(s_rampAccessSnapshotTooLargeNotificationProto,
+                Option<IObjectWithTitle>.Create(title), string.Empty);
+        }
 
-            if (outcome == RampPlacementOutcome.Truncated)
-            {
-                kind = TransientNotificationKind.RampAccessTruncated;
-                proto = s_rampAccessTruncatedNotificationProto;
-                return true;
-            }
+        private static void ClearTowerSnapshotWarning(IAreaManagingTower tower)
+        {
+            if (!TryGetTowerEntityId(tower, out var id)) return;
+            s_oversizedTowers.Remove(id);
+            if (s_snapshotAlerts.TryGetValue(id, out var alert))
+                s_notificationsManager?.RemoveNotification(alert);
+            s_snapshotAlerts.Remove(id);
+        }
 
-            if (outcome == RampPlacementOutcome.NotAccessible)
-            {
-                kind = TransientNotificationKind.RampAccessNotAccessible;
-                proto = s_rampAccessNotAccessibleNotificationProto;
-                return true;
-            }
-
-            kind = default;
-            proto = null;
-            return false;
+        private static void NotifyAccessPlanningFailure(IAreaManagingTower tower, EntityNotificationProto<string>? proto)
+        {
+            if (AutoTerrainDesignationsMod.RampNotificationsEnabled && proto != null && tower is IObjectWithTitle title)
+                s_notificationsManager?.AddNotification(proto, Option<IObjectWithTitle>.Create(title), string.Empty);
         }
 
         internal static void PurgeTransientNotificationsForSave()
@@ -355,9 +311,9 @@ namespace AutoTerrainDesignations
             if (s_notificationsManager == null)
                 return;
 
-            foreach (NotificationId notificationId in s_transientNotificationsByKey.Values.ToList())
-                s_notificationsManager.RemoveNotification(notificationId);
-            s_transientNotificationsByKey.Clear();
+            RemoveBlockedAccessNotification();
+            foreach (var alert in s_snapshotAlerts.Values) s_notificationsManager.RemoveNotification(alert);
+            s_snapshotAlerts.Clear();
 
             foreach (INotification notification in s_notificationsManager.FetchAllNotifications().ToList())
             {
@@ -368,19 +324,11 @@ namespace AutoTerrainDesignations
 
         internal static void RestoreTransientNotificationsAfterSave()
         {
-            if (s_entitiesManager == null)
-                return;
-            foreach (KeyValuePair<EntityId, ATDTowerSettings> kvp in s_towerSettingsByEntityId.ToList())
-            {
-                if (!kvp.Value.LastRampOutcome.HasValue)
-                    continue;
-                if (kvp.Value.SuppressLastRampWarningNotification)
-                    continue;
-
-                if (s_entitiesManager.TryGetEntity<IEntity>(kvp.Key, out IEntity entity) && entity is IAreaManagingTower tower)
-                    UpdateTowerRampWarningNotification(tower, kvp.Value.LastRampOutcome.Value);
-            }
-
+            UpdateBlockedAccessNotification(s_blockedClusters.Count);
+            if (s_entitiesManager == null) return;
+            foreach (var id in s_oversizedTowers.ToArray())
+                if (s_entitiesManager.TryGetEntity<IEntity>(id, out var entity) && entity is IAreaManagingTower tower)
+                    UpdateTowerSnapshotTooLargeWarningNotification(tower);
         }
 
         private static void AddTowerDebrisCleanupEmptyNotification(
@@ -397,14 +345,6 @@ namespace AutoTerrainDesignations
                 proto,
                 Option<IObjectWithTitle>.Create(objectWithTitle),
                 string.Empty);
-        }
-
-        private static void ClearTowerRampWarningNotification(IAreaManagingTower tower)
-        {
-            ClearTransientTowerNotification(tower, TransientNotificationKind.RampAccessFailed);
-            ClearTransientTowerNotification(tower, TransientNotificationKind.RampAccessTruncated);
-            ClearTransientTowerNotification(tower, TransientNotificationKind.RampAccessNotAccessible);
-            ClearTransientTowerNotification(tower, TransientNotificationKind.RampAccessSnapshotTooLarge);
         }
 
         private static void AddFarmingCompleteNotification(IAreaManagingTower tower)
@@ -432,54 +372,5 @@ namespace AutoTerrainDesignations
                 vehicleTypeName);
         }
 
-        private static bool HasTransientTowerNotification(IAreaManagingTower tower, TransientNotificationKind kind)
-        {
-            if (!TryGetTowerEntityId(tower, out EntityId entityId))
-                return false;
-
-            TransientNotificationKey key = new TransientNotificationKey(entityId, kind);
-            return s_transientNotificationsByKey.ContainsKey(key);
-        }
-
-        private static void AddTransientTowerNotification(
-            IAreaManagingTower tower,
-            TransientNotificationKind kind,
-            EntityNotificationProto<string>? proto)
-        {
-            if (s_notificationsManager == null || proto == null)
-                return;
-
-            if (!TryGetTowerEntityId(tower, out EntityId entityId))
-                return;
-
-            TransientNotificationKey key = new TransientNotificationKey(entityId, kind);
-            if (s_transientNotificationsByKey.ContainsKey(key))
-                return;
-
-            if (!(tower is IObjectWithTitle objectWithTitle))
-                return;
-
-            NotificationId notificationId = s_notificationsManager.AddNotification(
-                proto,
-                Option<IObjectWithTitle>.Create(objectWithTitle),
-                string.Empty);
-            s_transientNotificationsByKey[key] = notificationId;
-        }
-
-        private static void ClearTransientTowerNotification(IAreaManagingTower tower, TransientNotificationKind kind)
-        {
-            if (s_notificationsManager == null)
-                return;
-
-            if (!TryGetTowerEntityId(tower, out EntityId entityId))
-                return;
-
-            TransientNotificationKey key = new TransientNotificationKey(entityId, kind);
-            if (s_transientNotificationsByKey.TryGetValue(key, out NotificationId notificationId))
-            {
-                s_notificationsManager.RemoveNotification(notificationId);
-                s_transientNotificationsByKey.Remove(key);
-            }
-        }
     }
 }

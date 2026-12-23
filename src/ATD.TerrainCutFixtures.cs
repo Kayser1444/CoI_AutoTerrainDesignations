@@ -36,25 +36,23 @@ public static partial class AutoDepthDesignation
 
     private sealed partial class TerrainSelectionTool
     {
-        internal void CheckAction(Tile2i tile, bool instant)
+        internal void CheckAction(Tile2i tile, bool instant, bool wasVisible, bool forced)
         {
-            var area = TerrainSelection.Align(new RectangleTerrainArea2i(tile, RelTile2i.Zero));
-            CheckClipboard(IsTerrain && (instant ? m_completed?.Origin == area.Origin : m_completed == null),
-                $"{Owner.GetType().Name} terrain={IsTerrain} instant={instant} expected={area.Origin} actual={m_completed?.Origin}.");
+            CheckMode(forced);
+            CheckClipboard(m_renderer.IsActive && (forced || !OwnsInput),
+                "Automatic selection must reveal terrain without intercepting the native picker.");
+            if (instant && !forced)
+            {
+                CheckClipboard(Owner.m_isFirstUpdate, "Native first pick disabled.");
+                // Simulate the native picker's first update finding no building.
+                Owner.m_isFirstUpdate = false;
+                Owner.m_hoveredEntity = Option.None;
+                UpdateFrame();
+            }
+            var expected = forced ? TerrainDesignation.GetOrigin(tile) : tile;
+            CheckClipboard(instant && wasVisible ? m_completed?.Origin == expected : m_completed == null,
+                $"{Owner.GetType().Name} forced={forced} instant={instant} visible={wasVisible} cursor={tile} actual={m_completed?.Origin}.");
             if (instant) Sync(null!);
-        }
-
-        internal void CheckAutomaticAction(bool wasVisible)
-        {
-            CheckClipboard(!IsTerrain && Owner.m_isFirstUpdate && m_renderer.IsActive,
-                "Automatic selection must reveal terrain and leave the native first pick enabled.");
-            // Simulate the native picker's first update finding no building.
-            Owner.m_isFirstUpdate = false;
-            Owner.m_hoveredEntity = Option.None;
-            UpdateFrame();
-            CheckClipboard(m_completed.HasValue == wasVisible,
-                $"{Owner.GetType().Name} instant capture with prior visibility {wasVisible}.");
-            Sync(null!);
         }
 
         internal void ReleaseTestArea(Tile2i start, Tile2i end)
@@ -118,16 +116,18 @@ public static partial class AutoDepthDesignation
                             CheckClipboard(cut.IsActive && History.Count == 0 && s_terrainEdits.IsEmpty, "Excluded instant Cut ran.");
                             Open(copy, a, false);
                             CheckClipboard(copy.IsActive && History.Count == 0, "Area Copy captured immediately.");
-                            m_input.DeactivateController(copy);
-                            m_input.ActivateNewController(copy);
-                            CheckClipboard(!s_selectionTool!.IsTerrain, "Automatic Copy forced the terrain toggle.");
                             s_selectionTool!.ReleaseTestArea(a, b);
                             CheckClipboard(m_active && History.Current!.Terrain!.Cells.Count == 2, "Automatic Copy lost a cell.");
                             // Paste is showing the overlay without a designation tool active.
-                            Open(copy, a, true, automatic: true);
+                            Open(copy, a, true, fromDesignation: false);
                             CheckClipboard(m_active && CurrentKind() == Kind.Mining, "Visible automatic Copy failed.");
                             Open(copy, a, true);
                             CheckClipboard(m_active && CurrentKind() == Kind.Mining && manager.HasDesignationAt(a), "Instant Copy failed.");
+                            var copyFilters = new TerrainSelection(s_selectionHud, isCut: false);
+                            copyFilters.RememberMode(true);
+                            Open(copy, a, true, forced: true);
+                            CheckClipboard(m_active && CurrentKind() == Kind.Mining, "Forced instant Copy failed.");
+                            copyFilters.RememberMode(false);
                             Open(cut, farm, true);
                             CheckClipboard(m_active && m_pendingCut != null && History.Count == 3 && CurrentKind() == Kind.Farmland
                                 && Native.m_context.TerrainDesignationsRenderer.IsActive
@@ -141,9 +141,6 @@ public static partial class AutoDepthDesignation
                                 "Recall resubmitted a cut.");
                             Open(cut, b, false);
                             CheckClipboard(cut.IsActive && History.Count == 3 && s_terrainEdits.IsEmpty, "Area action cut immediately.");
-                            m_input.DeactivateController(cut);
-                            m_input.ActivateNewController(cut);
-                            CheckClipboard(!s_selectionTool!.IsTerrain, "Automatic Cut forced the terrain toggle.");
                             s_selectionTool!.ReleaseTestArea(a, b);
                             CheckClipboard(m_pendingCut != null && CurrentKind() == Kind.Dumping
                                 && Native.m_context.TerrainDesignationsRenderer.IsActive && m_preview.Plan == null,
@@ -167,7 +164,7 @@ public static partial class AutoDepthDesignation
                             CheckClipboard(CurrentKind() == Kind.Dumping && manager.HasDesignationAt(b)
                                 && s_terrainEdits.IsEmpty && !cut.m_performCut && !cut.m_pendingCutCmd.HasValue,
                                 "Browsing replayed removal or touched building Cut.");
-                            s_log.Info(CutLog + "OK instant=3 area=2 automatic=2 fallback=2 hidden=2 rapidPaste=OK cancel=OK recall=OK");
+                            s_log.Info(CutLog + "OK instant=4 area=2 automatic=2 forced=OK fallback=2 hidden=2 rapidPaste=OK cancel=OK recall=OK");
                             break;
                     }
                 }
@@ -188,18 +185,18 @@ public static partial class AutoDepthDesignation
             void CheckHidden(CopyEntityInputControllerBase owner, Tile2i tile)
             {
                 CheckClipboard(!Native.m_context.TerrainDesignationsRenderer.IsActive, "Expected hidden designations.");
-                Open(owner, tile, true, automatic: true);
+                Open(owner, tile, true, fromDesignation: false);
                 CheckClipboard(owner.IsActive && History.Count == 0 && m_pendingCut == null
                     && s_terrainEdits.IsEmpty && manager.HasDesignationAt(tile), "Hidden designation was captured.");
                 m_input.DeactivateController(owner);
             }
 
-            void Open(CopyEntityInputControllerBase owner, Tile2i tile, bool instant, bool automatic = false)
+            void Open(CopyEntityInputControllerBase owner, Tile2i tile, bool instant, bool fromDesignation = true, bool forced = false)
             {
                 bool farmland = tile == farm;
-                if (!automatic) m_input.ActivateNewController(farmland ? s_farmlandTool! : mining);
+                if (fromDesignation) m_input.ActivateNewController(farmland ? s_farmlandTool! : mining);
                 bool visible = Native.m_context.TerrainDesignationsRenderer.IsActive;
-                var cursor = automatic ? owner.m_areaSelectionTool.TerrainCursor
+                var cursor = !fromDesignation ? owner.m_areaSelectionTool.TerrainCursor
                     : farmland ? s_farmlandTool!.Cursor : s_terrainCursor!;
                 var keys = Native.m_context.ShortcutsManager;
                 var saved = (keys.m_keyDown, keys.m_keysOn, keys.m_modifiersOn);
@@ -215,15 +212,12 @@ public static partial class AutoDepthDesignation
                     keys.m_keyDown = chord.Key;
                     keys.m_modifiersOn = chord.Modifiers;
                     CheckClipboard(keys.IsDown(action), $"Unrecognized shortcut for {action}.");
-                    if (automatic) m_input.ActivateNewController(owner);
+                    if (!fromDesignation) m_input.ActivateNewController(owner);
                     cursor.m_cursorPosition = new Tile3f((ushort)(tile.X + 2), (ushort)(tile.Y + 1), (short)height);
                     cursor.m_isValid = cursor.m_hasValue = true;
-                    if (automatic) s_selectionTool!.CheckAutomaticAction(visible);
-                    else
-                    {
-                        m_input.ActivateNewController(owner);
-                        s_selectionTool!.CheckAction(tile, instant);
-                    }
+                    var hovered = cursor.Tile2i;
+                    if (fromDesignation) m_input.ActivateNewController(owner);
+                    s_selectionTool!.CheckAction(hovered, instant, visible, forced);
                 }
                 finally
                 {

@@ -187,6 +187,8 @@ namespace AutoTerrainDesignations
 
         public static readonly LocStr MinePassProgress =
             Loc.Str("AutoTerrainDesignations.MinePassProgress", "Mine pass {0} · {1}", "Progress toast. {0} is the mining pass number, {1} is the current action.");
+        public static readonly LocStr AccessClusterProgress =
+            Loc.Str("AutoTerrainDesignations.AccessClusterProgress", "Cluster C{0} ({1}/{2})", "Access progress toast. C{0} matches the map overlay. {1} is position in search order and {2} is the total requiring access checks.");
         public static readonly LocStr MineTotalElapsed =
             Loc.Str("AutoTerrainDesignations.MineTotalElapsed", "Total elapsed {0:0.0}s", "Progress toast. {0} is total seconds since the request started.");
         public static readonly LocStr MineCaptureTerrain =
@@ -605,7 +607,7 @@ namespace AutoTerrainDesignations
         public static LocStr SettingsRampNotificationsLabel =
             Loc.Str("AutoTerrainDesignations.SettingsRampNotificationsLabel", "Ramp warning notifications", "Settings toggle label for ramp warning notifications.");
         public static LocStr SettingsRampNotificationsTooltip =
-            Loc.Str("AutoTerrainDesignations.SettingsRampNotificationsTooltip", "Whether ATD shows ramp access warning notifications on mine towers.", "Tooltip for ramp warning notifications.");
+            Loc.Str("AutoTerrainDesignations.SettingsRampNotificationsTooltip", "Show blocked designation clusters and access planning errors. Click the alert to cycle through blocked clusters.", "Tooltip for ramp warning notifications.");
         public static LocStr SettingsMinOreHeightLabel =
             Loc.Str("AutoTerrainDesignations.SettingsMinOreHeightLabel", "Minimum ore height", "Settings row label for minimum ore height threshold.");
         public static LocStr SettingsMinOreHeightTooltip =
@@ -798,8 +800,12 @@ namespace AutoTerrainDesignations
         // ------------------------------------------------------------------ //
         // Notifications
         // ------------------------------------------------------------------ //
-        public static LocStr NotifRampFailed =
-            Loc.Str("AutoTerrainDesignations.NotifRampFailed", "[ATD] {entity} could not start an access ramp", "Notification: ramp generation failed. {entity} is substituted by the game.");
+        public static readonly LocStr BlockedCluster =
+            Loc.Str("AutoTerrainDesignations.BlockedCluster", "[ATD] 1 designation cluster lacks access", "Click the alert to locate the blocked cluster.");
+        public static readonly LocStr BlockedClusters =
+            Loc.Str("AutoTerrainDesignations.BlockedClusters", "[ATD] {0} designation clusters lack access", "{0} is the number of blocked clusters. Click to cycle through them.");
+        public static readonly LocStr GlobalAccessFailed =
+            Loc.Str("AutoTerrainDesignations.GlobalAccessFailed", "[ATD] {entity} could not plan access to the selected destination", "Global pathfinder request failed. {entity} is the tower name.");
         public static LocStr NotifRampTruncated =
             Loc.Str("AutoTerrainDesignations.NotifRampTruncated", "[ATD] {entity} could not fit a full access ramp", "Notification: ramp was truncated. {entity} is substituted by the game.");
         public static LocStr NotifRampNotAccessible =

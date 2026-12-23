@@ -757,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
-    "Afficher les alertes d’accès aux rampes sur les tours de contrôle des mines."
+    "Afficher les groupes de désignations inaccessibles et les erreurs de planification des accès. Cliquez sur l’alerte pour passer au groupe inaccessible suivant."
   ],
   [
     "AutoTerrainDesignations.SettingsMinOreHeightLabel",
@@ -1042,10 +1042,6 @@
   [
     "AutoTerrainDesignations.CornerSaddleTip",
     "Angle en selle : relever deux angles opposés."
-  ],
-  [
-    "AutoTerrainDesignations.NotifRampFailed",
-    "[ATD] {entity} n’a pas pu amorcer une rampe d’accès"
   ],
   [
     "AutoTerrainDesignations.NotifRampTruncated",
@@ -1362,5 +1358,21 @@
   [
     "AutoTerrainDesignations.OreEstimate",
     "Estimation rapide…"
+  ],
+  [
+    "AutoTerrainDesignations.AccessClusterProgress",
+    "Groupe C{0} ({1}/{2})"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedCluster",
+    "[ATD] 1 groupe de désignations est inaccessible"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedClusters",
+    "[ATD] {0} groupes de désignations sont inaccessibles"
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessFailed",
+    "[ATD] {entity} n’a pas pu planifier de trajet vers la destination choisie"
   ]
 ]

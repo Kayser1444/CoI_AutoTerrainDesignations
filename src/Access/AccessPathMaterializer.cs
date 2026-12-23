@@ -26,7 +26,7 @@ namespace AutoTerrainDesignations.Access
 #endif
             if (!result.Success) return AccessDesignationPlan.Invalid("SearchFailed", result.StartOrigin);
             if (result.V2Route != null)
-                return MaterializeV2(workspace, result);
+                return MaterializeV2(workspace, result, out obstruction);
             if (result.Path.Count == 0) return AccessDesignationPlan.Invalid("EmptyPath", result.StartOrigin);
             if (!snapshot.TryGetFixedProfile(result.StartOrigin, out AccessHeightProfile previousProfile))
                 return AccessDesignationPlan.Invalid("MissingStartProfile", result.StartOrigin);
@@ -309,8 +309,9 @@ namespace AutoTerrainDesignations.Access
 
         private static AccessDesignationPlan MaterializeV2(
             AccessSearchWorkspace workspace,
-            AccessSearchResult result)
+            AccessSearchResult result, out AccessRouteWork? obstruction)
         {
+            obstruction = null;
             AccessSearchSnapshot snapshot = workspace.Snapshot;
             AccessV2RouteData route = result.V2Route!;
             if (!AccessV2Replay.TryReplay(
@@ -455,7 +456,10 @@ namespace AutoTerrainDesignations.Access
                 : route.RouteSteps.Select(step => step.GroundCenter);
             if (work.BlocksGroundPath(snapshot, groundSteps)
                 || handoffs.Any(h => h.EscapeCenters.Any(center => work.BlocksGround(snapshot, center))))
+            {
+                obstruction = work;
                 return Invalid("PlanGroundDisturbed", result, designations, fixedOrigins.Count, groundNodes);
+            }
             return new AccessDesignationPlan(
                 true, string.Empty, result.StartOrigin,
                 handoffGround, commonOperation,

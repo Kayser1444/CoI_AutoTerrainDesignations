@@ -145,6 +145,7 @@ namespace AutoTerrainDesignations.Access
         double StatusElapsedMilliseconds { get; }
         ATDAccesswayExecutionBackend ExecutionBackend { get; }
         Tile2i? FocusTile { get; }
+        (int Id, int Current, int Total)? ClusterProgress { get; }
     }
 
     internal sealed class ATDAccesswayRequest
@@ -219,6 +220,7 @@ namespace AutoTerrainDesignations.Access
         public double ProcessingMilliseconds { get; }
         public double StatusElapsedMilliseconds { get; }
         public ATDAccesswayExecutionBackend ExecutionBackend { get; }
+        public (int Id, int Current, int Total)? ClusterProgress { get; }
 
         public bool IsTerminal
             => State == ATDAccesswayRequestState.Succeeded
@@ -236,7 +238,8 @@ namespace AutoTerrainDesignations.Access
             string phase = "Preparing",
             double? statusElapsedMilliseconds = null,
             ATDAccesswayExecutionBackend executionBackend =
-                ATDAccesswayExecutionBackend.Cooperative)
+                ATDAccesswayExecutionBackend.Cooperative,
+            (int Id, int Current, int Total)? clusterProgress = null)
         {
             State = state;
             Result = result;
@@ -247,6 +250,7 @@ namespace AutoTerrainDesignations.Access
             StatusElapsedMilliseconds = Math.Max(
                 0d, statusElapsedMilliseconds ?? processingMilliseconds);
             ExecutionBackend = executionBackend;
+            ClusterProgress = clusterProgress;
         }
     }
 
@@ -449,7 +453,8 @@ namespace AutoTerrainDesignations.Access
                     work?.StatusElapsedMilliseconds
                         ?? handle.LastStatusElapsedMilliseconds,
                     work?.ExecutionBackend
-                        ?? handle.LastExecutionBackend);
+                        ?? handle.LastExecutionBackend,
+                    work?.ClusterProgress);
             }
         }
 
@@ -478,7 +483,8 @@ namespace AutoTerrainDesignations.Access
                     work?.StatusElapsedMilliseconds
                         ?? handle.LastStatusElapsedMilliseconds,
                     work?.ExecutionBackend
-                        ?? handle.LastExecutionBackend);
+                        ?? handle.LastExecutionBackend,
+                    work?.ClusterProgress);
                 return true;
             }
         }
@@ -543,7 +549,11 @@ namespace AutoTerrainDesignations.Access
                 try
                 {
                     if (active.Handle.Work!.Advance())
+                    {
+                        // The toast pin reads the live handle while the search runs.
+                        active.Handle.FocusTile = active.Handle.Work.FocusTile ?? active.Handle.FocusTile;
                         return true;
+                    }
                     Complete(active, active.Handle.Work.GetTerminalResult());
                 }
                 catch (Exception ex)

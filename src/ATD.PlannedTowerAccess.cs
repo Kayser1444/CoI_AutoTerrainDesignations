@@ -261,6 +261,7 @@ namespace AutoTerrainDesignations
             }
 #endif
             var dryRun = new ExperimentalAccessDryRunResult();
+            ReportAccessClusterFocus(sliceControl, cluster);
             IEnumerator search = RunExperimentalAccessDryRunConfigured(
                 request,
                 snapshotBuild.Workspace,
@@ -331,7 +332,6 @@ namespace AutoTerrainDesignations
             {
                 LastExperimentalAccessSearch = searchResult;
                 LastExperimentalAccessPlan = plan;
-                SetTowerLastRampOutcome(tower, RampPlacementOutcome.Crested);
                 result.Connected = true;
                 LogExperimentalAccessDebug(
                     $"{label} goal={reachedGoal} selected=existing-route");
@@ -420,7 +420,6 @@ namespace AutoTerrainDesignations
 #endif
             ClearLastExperimentalCleanupMaterialization();
             LastExperimentalAccessSearch = searchResult;
-            SetTowerLastRampOutcome(tower, RampPlacementOutcome.Crested);
             result.Connected = true;
             LogExperimentalAccessDebug(
                 $"{label} ghost={selectedGhost?.Id} goal={reachedGoal} cost={searchResult.Cost:0.##} " +

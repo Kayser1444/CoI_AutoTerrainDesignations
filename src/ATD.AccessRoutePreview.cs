@@ -58,6 +58,75 @@ namespace AutoTerrainDesignations
                 terrain.GetHeight(tile).ToUnityUnits() + 0.6f, tile.Y * 2f);
         }
 
+        private static readonly List<(Vector3 From, Vector3 To)> s_blockedEdges = new();
+        private static float s_highlightUntil;
+
+        private static void ClearAccessHighlight() => s_blockedEdges.Clear();
+
+        internal static void FocusNextBlockedCluster()
+        {
+            if (s_blockedClusters.Count == 0 || s_desigManager == null || s_uiContext == null) return;
+            int last = s_lastFocusedCluster.HasValue
+                ? s_blockedClusters.FindIndex(c => c.Contains(s_lastFocusedCluster.Value)) : -1;
+            var cluster = s_blockedClusters[(last + 1) % s_blockedClusters.Count];
+            // A concave cluster's midpoint can be empty. Pan to actual work.
+            double x = 0, y = 0;
+            foreach (var t in cluster) { x += t.X; y += t.Y; }
+            x /= cluster.Count;
+            y /= cluster.Count;
+            Tile2i center = cluster[0];
+            double nearest = double.MaxValue;
+            foreach (var t in cluster)
+            {
+                double d = (t.X - x) * (t.X - x) + (t.Y - y) * (t.Y - y);
+                if (d >= nearest) continue;
+                center = t;
+                nearest = d;
+            }
+            s_lastFocusedCluster = center;
+            s_uiContext.CameraController.PanTo((center + new RelTile2i(2, 2)).CenterTile2f);
+            var terrain = s_desigManager.TerrainManager;
+            ClearAccessHighlight();
+            foreach (var edge in GlobalAccessPlanner.CorridorEdges(AccessTileCoverage.Create(cluster)))
+                if (terrain.IsValidCoord(edge.From) && terrain.IsValidCoord(edge.To))
+                    s_blockedEdges.Add((Project(edge.From), Project(edge.To)));
+            s_highlightUntil = Time.unscaledTime + 6f;
+            LogDebug($"[ATD Access Alert] focused={center} squares={cluster.Count} clusters={s_blockedClusters.Count}");
+
+            Vector3 Project(Tile2i tile) => new Vector3(tile.X * 2f,
+                terrain.GetHeight(tile).ToUnityUnits() + 0.6f, tile.Y * 2f);
+        }
+
+        private static void DrawBlockedAccessHighlight()
+        {
+            if (s_blockedEdges.Count == 0 || UnityEngine.Event.current.type != EventType.Repaint) return;
+            if (Time.unscaledTime >= s_highlightUntil || !AutoTerrainDesignationsMod.RampNotificationsEnabled)
+            {
+                ClearAccessHighlight();
+                return;
+            }
+            Camera camera = Camera.main;
+            if (camera == null) return;
+            var previous = GUI.color;
+            var matrix = GUI.matrix;
+            try
+            {
+                foreach (var edge in s_blockedEdges)
+                {
+                    var a = camera.WorldToScreenPoint(edge.From);
+                    var b = camera.WorldToScreenPoint(edge.To);
+                    if (a.z <= 0 || b.z <= 0) continue;
+                    DrawRouteSegment(new Vector2(a.x, Screen.height - a.y),
+                        new Vector2(b.x, Screen.height - b.y), new Color(1f, 0.5f, 0.08f), 3f, matrix);
+                }
+            }
+            finally
+            {
+                GUI.matrix = matrix;
+                GUI.color = previous;
+            }
+        }
+
         private static void DrawGlobalAccessPreview()
         {
             if (s_coarseRoute.Count == 0 || s_previewRoute != null || s_terrainAnalysisToastHidden

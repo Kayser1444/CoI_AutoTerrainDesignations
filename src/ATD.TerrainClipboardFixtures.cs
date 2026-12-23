@@ -18,6 +18,7 @@ using Mafi.Core.Terrain.Designation;
 using Mafi.Core.Terrain.Surfaces;
 using Mafi.Core.UiState;
 using Mafi.Unity.InputControl;
+using Mafi.Unity.Ui.Controllers.Designations;
 using Mafi.Unity.Ui.Controllers.LayoutEntityPlacing;
 using Mafi.Unity.Ui.Controllers.Roads;
 using Mafi.Unity.Ui.Controllers.Tools;
@@ -68,6 +69,7 @@ public static partial class AutoDepthDesignation
         internal void CheckHandoff(DependencyResolver resolver)
         {
             var copy = resolver.Resolve<CopyPasteEntityInputController>();
+            var mining = resolver.Resolve<MiningDesignationController>();
             var ramp = resolver.Resolve<ModularVehicleRampBuildController>();
             var placer = Native.m_entityPlacer.Instance;
             var hud = s_selectionHud;
@@ -152,6 +154,7 @@ public static partial class AutoDepthDesignation
             finally
             {
                 m_input.DeactivateController(copy);
+                m_input.DeactivateController(mining);
                 m_input.DeactivateController(ramp);
                 m_input.DeactivateController(Native);
                 m_input.DeactivateController(this);
@@ -164,6 +167,7 @@ public static partial class AutoDepthDesignation
             void CheckMixedCapture()
             {
                 s_selectionHud = new HudStateManager();
+                m_input.ActivateNewController(mining);
                 m_input.ActivateNewController(copy);
                 var tool = s_selectionTool!;
                 CheckClipboard(!tool.IsTerrain && copy.FilterToolbox.Value.AreEntitiesAllowed,

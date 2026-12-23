@@ -57,6 +57,13 @@ namespace AutoTerrainDesignations.Access
         public double WorkerElapsedMilliseconds
             => m_workerElapsedMilliseconds;
         public Tile2i? FocusTile { get; private set; }
+        public (int Id, int Current, int Total)? ClusterProgress { get; private set; }
+
+        public void BeginCluster(int id, int current, int total)
+        {
+            ClusterProgress = (id, current, total);
+            ReportProgress(0, 0);
+        }
 
         public void ReportFocusTile(Tile2i focusTile)
             => FocusTile = focusTile;
@@ -289,6 +296,7 @@ namespace AutoTerrainDesignations.Access
         public ATDAccesswayExecutionBackend ExecutionBackend
             => m_sliceControl.ExecutionBackend;
         public Tile2i? FocusTile => m_sliceControl.FocusTile;
+        public (int Id, int Current, int Total)? ClusterProgress => m_sliceControl.ClusterProgress;
 
         public bool Advance()
         {

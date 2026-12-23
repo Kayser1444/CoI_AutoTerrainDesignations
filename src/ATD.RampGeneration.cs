@@ -150,8 +150,6 @@ namespace AutoTerrainDesignations
             public string FailureReason = string.Empty;
             public bool InitialReachabilityEvaluated;
             public bool AllClustersInitiallyConnected;
-            public bool SuppressWarningNotification;
-            public readonly List<Tile2i> WarningWork = new();
         }
 
         private struct RampVertexEdge
@@ -545,7 +543,8 @@ namespace AutoTerrainDesignations
             ExperimentalAccessSliceControl? sliceControl = null,
             bool useWorkerSearch = false,
             Action<IReadOnlyList<Tile2i>>? onRampCommitted = null,
-            HashSet<Tile2i>? excludedPlacementOrigins = null)
+            HashSet<Tile2i>? excludedPlacementOrigins = null,
+            bool planSharedMineAccess = false)
         {
             result.TopRowTile = default;
             result.Outcome = RampPlacementOutcome.Failed;
@@ -591,6 +590,19 @@ namespace AutoTerrainDesignations
 
             // 1. Group active designations into origin clusters
             List<List<Tile2i>> rawClusters = BuildDesignationOriginClusters(accessWorkDepths, terrMgr);
+            bool placedSharedAccess = false;
+            if (planSharedMineAccess && rawClusters.Count >= 3 && configuredRampWidth > 0
+                && !IsLegacyRampMode(GetTowerVehicleClearance(tower)))
+            {
+                int before = accessWorkDepths.Count;
+                var shared = PlanSharedMineAccess(tower, terrMgr, rawClusters, accessWorkDepths,
+                    cornerHeights, placedRampOrigins, sliceControl);
+                while (shared.MoveNext()) yield return shared.Current;
+                if (sliceControl?.CancellationRequested == true) yield break;
+                placedSharedAccess = accessWorkDepths.Count > before;
+                if (placedSharedAccess)
+                    rawClusters = BuildDesignationOriginClusters(accessWorkDepths, terrMgr);
+            }
             if (rawClusters.Count == 0)
             {
                 result.TopRowTile = default;
@@ -775,7 +787,7 @@ namespace AutoTerrainDesignations
                     return TryClusterEdgeConnectsToAccess(origin, neighbor, direction, accessWorkDepths, accesswayProto, terrMgr, out _);
                 });
             result.InitialReachabilityEvaluated = true;
-            result.AllClustersInitiallyConnected = originClusters.All(c =>
+            result.AllClustersInitiallyConnected = !placedSharedAccess && originClusters.All(c =>
                 states[c] == AccessClusterState.AccessibleDirect
                 || states[c] == AccessClusterState.AccessibleViaProvider);
             bool usesGroundGoalOverride =
@@ -825,11 +837,12 @@ namespace AutoTerrainDesignations
             });
 
             RampPlacementOutcome worstOutcome = RampPlacementOutcome.Crested;
-            bool placedAny = false;
+            bool placedAny = placedSharedAccess;
             bool validatedExistingRoute = false;
 
             // 5. Generate missing providers closest-first
             int unreachableClusterCount = unreachableClusters.Count;
+            int retriedCluster = -1;
             for (int clusterLoopIndex = 0; clusterLoopIndex < unreachableClusters.Count; clusterLoopIndex++)
             {
                 var cluster = unreachableClusters[clusterLoopIndex];
@@ -841,6 +854,10 @@ namespace AutoTerrainDesignations
                     continue;
                 }
 
+                // Use the nearest-first work order. Retries and outside-area
+                // searches stay on the same cluster, including terrain capture.
+                sliceControl?.BeginCluster(cluster.ClusterId, currentClusterOrdinal, unreachableClusterCount);
+                ReportAccessClusterFocus(sliceControl, cluster);
                 var clusterTileDepths = new Dict<Tile2i, int>();
                 foreach (var origin in cluster.Origins)
                 {
@@ -850,7 +867,6 @@ namespace AutoTerrainDesignations
                 bool containsExternalTerrainEndpoint = cluster.Origins.Any(
                     origin => origin.Kind == AccessWorkOriginKind.ExternalTerrainWorkEndpoint);
                 EvaluatedAccessCandidate? experimentalCandidate = null;
-                bool experimentalCandidateUsesOutsideArea = false;
                 // Never replace a hybrid choice with an unreviewed straight ramp.
                 bool skipLegacy = suppressLegacyAccessRamps;
 #if ATD_REPLAY_LAB
@@ -979,6 +995,20 @@ namespace AutoTerrainDesignations
                             refreshedSnapshot, cluster, accessibleFixedGoals,
                             groundGoalOverride: groundGoalOverride,
                             sourceOriginsOverride: reducedDomain?.SelectedSources);
+                        // A previous route can still be staging debris removal
+                        // during this capture. Rebuild once before dispatch. A
+                        // player edit or unknown history still cancels as usual.
+                        long captured = refreshedSnapshot.CaptureRevision.TerrainDesignationRevision;
+                        if (retriedCluster != cluster.ClusterId && placedAny
+                            && sliceControl?.CancellationRequested != true
+                            && HasTerrainDesignationMutationSince(captured, request.BoundsMin, request.BoundsMax)
+                            && !HasTerrainDesignationMutationSince(captured, request.BoundsMin, request.BoundsMax, externalOnly: true))
+                        {
+                            retriedCluster = cluster.ClusterId;
+                            LogExperimentalAccessDebug($"[ATD Access] Refreshing cluster {cluster.ClusterId} after managed terrain edits.");
+                            clusterLoopIndex--;
+                            continue;
+                        }
                         double requestBuildMilliseconds =
                             AtdDiagnostics.ElapsedSince(requestBuildStart)
                             * 1000d / System.Diagnostics.Stopwatch.Frequency;
@@ -1131,8 +1161,6 @@ namespace AutoTerrainDesignations
                                     yield return outsideSearch.Current;
                                 experimentalResult = outsideDryRun.SearchResult!;
                                 experimentalDryRun = outsideDryRun;
-                                experimentalCandidateUsesOutsideArea =
-                                    experimentalResult.Success;
                                 LogExperimentalAccessDebug(
                                     $"[ATD Outside-Area Fallback] cluster={cluster.ClusterId} " +
                                     $"width={request.RequiredWidth} " +
@@ -1453,8 +1481,6 @@ namespace AutoTerrainDesignations
                         {
                             result.TopRowTile = experimentalTopTile;
                             placedAny = true;
-                            if (experimentalCandidateUsesOutsideArea)
-                                result.SuppressWarningNotification = true;
                             placedRampOrigins?.AddRange(localPlacedOrigins);
                             RegisterGeneratedAccesswayOrigins(tower, localPlacedOrigins);
                             onRampCommitted?.Invoke(localPlacedOrigins);
@@ -1567,8 +1593,6 @@ namespace AutoTerrainDesignations
                         onRampCommitted?.Invoke(localPlacedOrigins);
 
                         // Keep track of worst outcome
-                        if (placementOutcome != RampPlacementOutcome.Crested)
-                            result.WarningWork.AddRange(cluster.Origins.Select(o => o.Origin));
                         if (placementOutcome == RampPlacementOutcome.NotAccessible)
                         {
                             if (worstOutcome != RampPlacementOutcome.Failed && worstOutcome != RampPlacementOutcome.NotAccessible)
@@ -1619,7 +1643,6 @@ namespace AutoTerrainDesignations
                     else
                     {
                         worstOutcome = RampPlacementOutcome.Failed;
-                        result.WarningWork.AddRange(cluster.Origins.Select(o => o.Origin));
                         states[cluster] = AccessClusterState.Blocked;
                         RecordAccessClusterOverlay(originClusters, states);
                         AccessDiagnostics.LogClusterState(new AccessAnalysisResult(cluster, AccessClusterState.Blocked, AccessNeed.Mining, null, null, GetBlockedReason(experimentalFailureSummary), 0f));
@@ -1630,7 +1653,6 @@ namespace AutoTerrainDesignations
                 else
                 {
                     worstOutcome = RampPlacementOutcome.Failed;
-                    result.WarningWork.AddRange(cluster.Origins.Select(o => o.Origin));
                     states[cluster] = AccessClusterState.Blocked;
                     RecordAccessClusterOverlay(originClusters, states);
                     AccessDiagnostics.LogClusterState(new AccessAnalysisResult(cluster, AccessClusterState.Blocked, AccessNeed.Mining, null, null, GetBlockedReason(experimentalFailureSummary), 0f));

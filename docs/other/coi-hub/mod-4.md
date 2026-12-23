@@ -124,7 +124,11 @@ Across captured spike-affected mines, the filter reduced planned bedrock excavat
 
 **AUTO** sizes the mine corridors and ramp for the same excavator. A T3/Mega excavator needs a two-lane approach. Choose **T1**, **T2** or **T3** to set the clearance yourself. Legacy straight ramps remain available in the Legacy modes and as an explicit fallback.
 
-If ATD can’t find a ramp, you can draw one yourself. Match both corners along each shared edge and connect the ramp to ground the excavator can reach. The tower warning clears once all affected areas have access.
+Small patches can stay separate when a long corridor would mean digging through too much rock or dirt. With automatic access enabled, ATD checks even a single square. Nearby patches at the same height can share a short approach. During planning, the cluster number in the progress message matches the label on the map.
+
+The **access warning** counts groups of designations that excavators cannot reach. Click it to visit each blocked group. To fix a route by hand, connect the work to reachable ground, match both corners along each shared edge and leave room for the excavator around bends. The warning clears when every remaining group has access.
+
+To try automatic access again without rescanning the ore, set **Scanning filter** to **None** and click **Create Designations**.
 
 Large accessway searches run in short slices and can use a dedicated worker thread.
 
@@ -219,6 +223,8 @@ Small arrows point uphill on sloped designations and placement previews. Hide th
 1. Press **Ctrl+C** and drag over a ramp or another group of designations. Buildings, surfaces and decals take priority in a mixed selection. Turn on the terrain button beside the tool icon to select only terrain. Press a filter to exclude a designation type and press it again to include it.
 2. Move the preview into position. **R** rotates, **F** flips and **Q/E** adjust the height. Nearby designations guide the height automatically. Press **J** to toggle snapping for this paste session.
 3. Click to place a copy. Drag for a line or **Shift-drag** for a grid. Adjust the spacing with **Ctrl + scroll** while dragging. Right-click to cancel a drag or leave the single-copy preview.
+
+Switching from a terrain tool leaves **Copy** and **Cut** in automatic mode unless you turned on the terrain button. Each save remembers that choice separately for the two tools.
 
 To copy or cut a single designation, point at it and press **C** or **X**. These shortcuts only pick up terrain designations that were visible when you pressed the key.
 

@@ -273,7 +273,6 @@ namespace AutoTerrainDesignations
                     {
                         var tower = getTower();
                         if (tower == null) return;
-                        AutoDepthDesignation.ClearTowerLastRampOutcome(tower);
                         bool markUnreachable = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
                         // The prop-removal manager now suspends and restores any
                         // existing designation, so cleanup no longer needs an
@@ -294,7 +293,6 @@ namespace AutoTerrainDesignations
                     {
                         var tower = getTower();
                         if (tower == null) return;
-                        AutoDepthDesignation.ClearTowerLastRampOutcome(tower);
                         AutoDepthDesignation.ClearDiagnosticOverlays();
                         if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
                             AutoDepthDesignation.ClearDesignationsForTower(tower);

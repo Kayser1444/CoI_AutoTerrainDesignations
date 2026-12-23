@@ -757,7 +757,7 @@
   ],
   [
     "AutoTerrainDesignations.SettingsRampNotificationsTooltip",
-    "Se ATD mostra avvisi di accesso rampa sulle torri minerarie."
+    "Mostra i gruppi di designazioni inaccessibili e gli errori di pianificazione dei percorsi. Fai clic sull’avviso per passare al gruppo inaccessibile successivo."
   ],
   [
     "AutoTerrainDesignations.SettingsMinOreHeightLabel",
@@ -1042,10 +1042,6 @@
   [
     "AutoTerrainDesignations.CornerSaddleTip",
     "Angolo a sella. Alza due angoli opposti."
-  ],
-  [
-    "AutoTerrainDesignations.NotifRampFailed",
-    "[ATD] {entity} non è riuscita ad avviare una rampa di accesso"
   ],
   [
     "AutoTerrainDesignations.NotifRampTruncated",
@@ -1362,5 +1358,21 @@
   [
     "AutoTerrainDesignations.OreEstimate",
     "Stima iniziale…"
+  ],
+  [
+    "AutoTerrainDesignations.AccessClusterProgress",
+    "Gruppo C{0} ({1}/{2})"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedCluster",
+    "[ATD] 1 gruppo di designazioni è inaccessibile"
+  ],
+  [
+    "AutoTerrainDesignations.BlockedClusters",
+    "[ATD] {0} gruppi di designazioni sono inaccessibili"
+  ],
+  [
+    "AutoTerrainDesignations.GlobalAccessFailed",
+    "[ATD] {entity} non ha potuto pianificare un percorso verso la destinazione selezionata"
   ]
 ]

@@ -19,6 +19,12 @@ namespace AutoTerrainDesignations.Access
                 || snapshot.Phase.StartsWith("Cancelling access replay", StringComparison.Ordinal);
 #endif
 
+        internal static string FormatPhase(ATDAccesswayHandleSnapshot snapshot, string clusterFormat)
+            => snapshot.ClusterProgress is { } cluster
+                ? string.Format(CultureInfo.CurrentCulture, clusterFormat,
+                    cluster.Id, cluster.Current, cluster.Total) + " · " + snapshot.Phase
+                : snapshot.Phase;
+
         internal static string FormatStats(
             ATDAccesswayHandleSnapshot snapshot,
             int maxVisitedNodes,

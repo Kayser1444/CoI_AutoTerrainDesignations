@@ -42,8 +42,7 @@ internal sealed class TerrainSelection
             m_enabled[(int)type] = load(m_key + type) ?? true;
     }
 
-    // Entering from a designation tool temporarily selects Terrain. Only an
-    // explicit toggle should change the default for later toolbar openings.
+    // Only the player's explicit toggle changes the mode for this tool.
     public void RememberMode(bool terrain)
     {
         m_save(m_key + "TerrainOnly", terrain);
