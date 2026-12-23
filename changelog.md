@@ -1,4 +1,4 @@
-v0.15.5 [packaged]
+v0.15.5 [released]
 
 - Built from ATD `c2458a1` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, save compatibility flags and the ten language bundles. Only the ATD DLL, manifest, public changelog and readme changed from 0.15.4. The extracted Release DLL passed all 12 fixture groups and the capture lifecycle and projection check. ZIP SHA-256 `E922DAE9EFB3F47E6359DDE249877AE360A3177A282ADC979B181A6CBC4FC55F`.
 - Native localization export matched 0.15.4. All ten bundles have 344 keys. The nine other exported names contain only placeholders. Swedish and French reported no ATD translation errors.
