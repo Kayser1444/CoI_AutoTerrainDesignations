@@ -1,5 +1,6 @@
-v0.15.4 [unreleased]
+v0.15.4 [packaged]
 
+- Built from ATD `7af7ade` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, both dependency DLLs, the Json.NET notice, save compatibility flags and all ten language bundles. The extracted Release DLL passed all 12 fixture groups and the capture lifecycle and projection check. ZIP SHA-256 `A5309DD96769D0678C30982F86E4580B6C9262BA28A13D59C0B629E17A3C6647`.
 - Updated access messages in ten languages. The native export matched all 344 bundled keys, including four shortcut strings. The nine additional notification names contain only placeholders. Swedish and French reported no ATD translation errors.
 - Full regression run `20261223-071342-777` on Captain of Industry 0.8.9 build 639 with AutoHelpers `3d9aef9` passed 20 terrain cases, 155 yield checks, 14 embedded fixture groups and eight live scenarios. All five save hashes matched. Both deep plots finished all 16 cells.
 - The wide You Shall Not Pass copper scan at Off leaves two outlying patches separate. Predicted recovery inside the scan stays at 100%. The revised reference captures less excavation and waste, with less copper entering from outside the scan. See `docs/test/gameplay-regression.md` for the measurements.
