@@ -535,6 +535,7 @@ namespace AutoTerrainDesignations
             private readonly bool m_combined;
             private readonly IEvent<ReadOnlyArraySlice<Tile2iAndIndex>>? m_heightChanges, m_materialChanges;
             private readonly DisturbanceCutBounds? m_bounds;
+            private readonly uint m_retainingMask;
             // Only the main rebuild uses these buffers. Tower previews can run
             // between its slices and must keep their own scratch space.
             private readonly FencePerimeter.Workspace m_fenceWorkspace = new();
@@ -630,6 +631,9 @@ namespace AutoTerrainDesignations
                             ?.GetValue(manager.TerrainManager) as IEvent<ReadOnlyArraySlice<Tile2iAndIndex>>;
                     m_heightChanges = Batch("HeightChangedBatch");
                     m_materialChanges = Batch("MaterialsChangedBatch");
+                    m_retainingMask = RetainingVertices(manager.TerrainManager)?.FlagMask ?? 0;
+                    if (m_retainingMask != 0)
+                        manager.TerrainManager.TileFlagsChanged.AddNonSaveable(this, OnTerrainFlagsChanged);
                     if (m_heightChanges != null && m_materialChanges != null)
                     {
                         m_bounds = new DisturbanceCutBounds(manager.TerrainManager.TerrainSize);
@@ -749,6 +753,17 @@ namespace AutoTerrainDesignations
                 if (designation.Prototype == s_dumpingProto || designation.Prototype == s_levelingProto)
                     lock (m_publicationGate)
                         m_coverageChanges.Add(designation.OriginTileCoord);
+            }
+
+            // A wall can be built or removed without changing any heights.
+            // Ignore unrelated flags, including physics queue membership.
+            private void OnTerrainFlagsChanged(Tile2iAndIndex tile, uint changed)
+            {
+                if ((changed & m_retainingMask) == 0) return;
+                if (m_bounds != null) m_bounds.InvalidateVertex(tile);
+                else
+                    lock (m_publicationGate)
+                        Interlocked.Increment(ref m_revision);
             }
 
             // These events run on the simulation thread. A replacement can remove
@@ -1514,6 +1529,8 @@ namespace AutoTerrainDesignations
                     return;
                 m_disposed = true;
                 SetFenceTarget(null);
+                if (m_retainingMask != 0)
+                    m_manager.TerrainManager.TileFlagsChanged.RemoveNonSaveable(this, OnTerrainFlagsChanged);
                 if (m_combined)
                 {
                     m_manager.DesignationManagedTowersChanged.RemoveNonSaveable(this, OnTowerCoverageChanged);

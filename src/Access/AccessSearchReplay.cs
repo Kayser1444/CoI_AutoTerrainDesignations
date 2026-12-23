@@ -3112,6 +3112,9 @@ namespace AutoTerrainDesignations.Access
                 // other field's exact key and order below.
                 if (type == typeof(AccessSearchSnapshot) && count == fields.Length - 1)
                     fields = fields.Where(field => field.Name != "<GlobalOrigins>k__BackingField").ToArray();
+                // Older mining captures had no wall information. Preserve their open terrain.
+                if (type == typeof(Planning.CapturedTerrainColumn) && count == fields.Length - 1)
+                    fields = fields.Where(field => field.Name != nameof(Planning.CapturedTerrainColumn.IsRetained)).ToArray();
                 bool legacyMiningPolicy = type.FullName ==
                         "AutoTerrainDesignations.Mining.MiningPolicy"
                     && count == fields.Length - 1;

@@ -78,6 +78,7 @@ internal sealed class MiningContourProjection
     }
 
     private float Ground(Tile2i tile) => At(tile)?.Terrain.SurfaceHeight ?? float.NegativeInfinity;
+    private bool Retained(Tile2i tile) => At(tile)?.Terrain.IsRetained == true;
 
     private ArraySegment<AccessTerrainLayer> LayersAt(Tile2i tile, float height)
     {
@@ -204,12 +205,12 @@ internal sealed class MiningContourProjection
             ray = new Ray();
             m_missing = false;
             float height = MiningSafety.Height(m_plan, o, x, y);
-            if (height < Ground(start) - 0.0001f)
+            if (height < Ground(start) - 0.0001f && !Retained(start))
             {
                 if (corner)
                 {
                     var max = m_request.TerrainSize + new RelTile2i(-1, -1);
-                    foreach (var sample in m_cut.ConnectedCorner(start, sx, sy, max, height, Ground))
+                    foreach (var sample in m_cut.ConnectedCorner(start, sx, sy, max, height, Ground, Retained))
                     {
                         if ((ray.Steps.Count & 255) == 0) m_checkpoint();
                         ray.Steps.Add((m_columns[sample.Tile], sample.Height));
@@ -223,7 +224,7 @@ internal sealed class MiningContourProjection
                     {
                         var tile = start + new RelTile2i(i * sx, i * sy);
                         var column = At(tile);
-                        if (column == null) break;
+                        if (column == null || column.Terrain.IsRetained) break;
                         height = m_cut.Advance(tile, height);
                         if (height >= column.Terrain.SurfaceHeight) break;
                         ray.Steps.Add((column, height));

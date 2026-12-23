@@ -6249,6 +6249,10 @@ namespace AutoTerrainDesignations
             string criticalFailure = string.Empty;
             var result = new ProjectedDesignationDisturbance();
             var rayTerrainHeightCache = new Dictionary<Tile2i, float>();
+            // Access searches keep their conservative safety envelopes. World
+            // hazards and ore forecasts follow the simulator's active barriers.
+            var retainingVertices = worldHazards ? RetainingVertices(terrMgr) : null;
+            bool Retained(Tile2i tile) => retainingVertices != null && retainingVertices.IsSet(terrMgr.GetTileIndex(tile));
             var markerHeights = worldHazards && terrainHeights.Count == 0
                 ? new DisturbanceHeights(terrMgr.TerrainSize, terrMgr.HeightsData, timing) : null;
             int[]? rowWidths = null;
@@ -6582,6 +6586,9 @@ namespace AutoTerrainDesignations
                         // higher fill continues from that projected surface.
                         bool hasWork = result.TryGetWorkHeight(operation, tile, out float projectedGroundHeight);
                         projectionPass?.Sample(operation, tile, hasWork ? projectedGroundHeight : null);
+                        // Keep the blocked sample in the replay dependencies so
+                        // opening a gap can extend this lane on the next refresh.
+                        if (Retained(tile)) yield break;
                         if (hasWork)
                             sampledHeight = operation
                                 == AccessSideRayOperation.Cut
@@ -6728,7 +6735,7 @@ namespace AutoTerrainDesignations
                     {
                         timing?.Enter(DisturbanceTiming.Phase.Cut);
                         foreach (var sample in miningCut.ConnectedCorner(
-                            corner, outwardX, outwardY, physicalTerrainMax, plannedHeight, GetRayTerrainHeight))
+                            corner, outwardX, outwardY, physicalTerrainMax, plannedHeight, GetRayTerrainHeight, Retained))
                         {
                             if (timing != null) timing.CutCells++;
                             AddProjected(operation, sample.Tile, sample.Height);
@@ -6748,7 +6755,7 @@ namespace AutoTerrainDesignations
                         // octile paths as the cut grid, stopping at first contact.
                         foreach (var sample in DisturbanceFillCorner(
                             corner, outwardX, outwardY, physicalTerrainMax,
-                            plannedHeight, materialSlope, GetRayTerrainHeight, result.FillSurfaceFloors, timing, projectionPass))
+                            plannedHeight, materialSlope, GetRayTerrainHeight, result.FillSurfaceFloors, timing, projectionPass, Retained))
                         {
                             AddProjected(operation, sample.Tile, sample.Height);
                             if (sliceControl != null && phaseTimer.ElapsedMilliseconds >= sliceControl.SliceBudgetMilliseconds)
@@ -6866,7 +6873,7 @@ namespace AutoTerrainDesignations
                                 // blocks its descendants even if the far bank rises.
                                 bool inWindow = dx >= minDx && dy >= minDy;
                                 bool inGround = (worldHazards || inWindow) && !float.IsPositiveInfinity(projectedHeight)
-                                    && GetRayTerrainHeight(tile) > projectedHeight;
+                                    && !Retained(tile) && GetRayTerrainHeight(tile) > projectedHeight;
                                 currentHeights[dx] = worldHazards && !inGround ? float.PositiveInfinity : projectedHeight;
                                 if (inWindow && inGround)
                                     AddProjected(operation, tile, projectedHeight);
@@ -6959,7 +6966,9 @@ namespace AutoTerrainDesignations
                 {
                     operation = AccessSideRayOperation.None;
                     materialSlope = originFillSlope;
-                    if (!terrMgr.IsValidCoord(corner))
+                    // Negative lanes start one sample beyond their source.
+                    // A wall flush with the designation must stop those too.
+                    if (!terrMgr.IsValidCoord(corner) || Retained(corner))
                         return false;
                     float terrainHeight = terrainHeights.TryGetValue(corner, out float capturedHeight)
                         ? capturedHeight

@@ -58,14 +58,16 @@ namespace AutoTerrainDesignations.Access
         // one of the two axes and then travels diagonally. A gap ends that
         // path, so a tower forecast needs no whole-map height bounds.
         internal IEnumerable<(Tile2i Tile, float Height)> ConnectedCorner(
-            Tile2i corner, int sx, int sy, Tile2i mapMax, float plannedHeight, Func<Tile2i, float> ground)
+            Tile2i corner, int sx, int sy, Tile2i mapMax, float plannedHeight, Func<Tile2i, float> ground,
+            Func<Tile2i, bool>? retained = null)
         {
+            bool Stops(Tile2i t, float cut) => retained?.Invoke(t) == true || cut >= ground(t);
             int width = sx > 0 ? mapMax.X - corner.X + 1 : corner.X;
             int height = sy > 0 ? mapMax.Y - corner.Y + 1 : corner.Y;
             if (width <= 0 || height <= 0) yield break;
             var first = new Tile2i(corner.X - (sx < 0 ? 1 : 0), corner.Y - (sy < 0 ? 1 : 0));
             float start = Advance(first, plannedHeight, Diagonal);
-            if (start >= ground(first)) yield break;
+            if (Stops(first, start)) yield break;
 
             for (int axis = 0; axis < 2; axis++)
             {
@@ -79,7 +81,7 @@ namespace AutoTerrainDesignations.Access
                     if (offset > 0)
                     {
                         along = Advance(tile, along);
-                        if (along >= ground(tile)) break;
+                        if (Stops(tile, along)) break;
                     }
                     yield return (tile, along);
                     float diagonal = along;
@@ -87,7 +89,7 @@ namespace AutoTerrainDesignations.Access
                     {
                         tile = new Tile2i(tile.X + sx, tile.Y + sy);
                         diagonal = Advance(tile, diagonal, Diagonal);
-                        if (diagonal >= ground(tile)) break;
+                        if (Stops(tile, diagonal)) break;
                         yield return (tile, diagonal);
                     }
                 }

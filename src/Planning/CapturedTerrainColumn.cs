@@ -39,15 +39,17 @@ namespace AutoTerrainDesignations.Planning
     {
         public readonly float SurfaceHeight;
         public readonly bool IsOcean;
+        public readonly bool IsRetained;
         private readonly CapturedTerrainLayer[] m_layers;
         public int LayerCount => m_layers.Length;
         public CapturedTerrainLayer LayerAt(int index) => m_layers[index];
 
         public CapturedTerrainColumn(float surfaceHeight, bool isOcean,
-            IEnumerable<CapturedTerrainLayer> layers)
+            IEnumerable<CapturedTerrainLayer> layers, bool isRetained = false)
         {
             SurfaceHeight = surfaceHeight;
             IsOcean = isOcean;
+            IsRetained = isRetained;
             m_layers = new List<CapturedTerrainLayer>(layers).ToArray();
         }
 

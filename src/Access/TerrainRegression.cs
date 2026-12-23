@@ -18,7 +18,7 @@ namespace AutoTerrainDesignations.Access;
 internal sealed partial class TerrainRegression
 {
     internal const int Radius = 96;
-    private const string Format = "ATD_TERRAIN_1";
+    private const string Format = "ATD_TERRAIN_2";
     private readonly int m_x, m_y;
     private readonly Tile2i m_size;
     private readonly float m_dumpSlope, m_mineSlope;
@@ -51,7 +51,7 @@ internal sealed partial class TerrainRegression
             {
                 var c = Columns[t];
                 w.Write(Buildings.Contains(t)); w.Write(Small.Contains(t)); w.Write(Large.Contains(t));
-                w.Write(c.SurfaceHeight); w.Write(c.IsOcean); w.Write(c.LayerCount);
+                w.Write(c.SurfaceHeight); w.Write(c.IsOcean); w.Write(c.IsRetained); w.Write(c.LayerCount);
                 for (int i = 0; i < c.LayerCount; i++)
                 {
                     var l = c.LayerAt(i);
@@ -69,7 +69,8 @@ internal sealed partial class TerrainRegression
     {
         using var gzip = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
         using var r = new BinaryReader(gzip);
-        if (r.ReadString() != Format) throw new InvalidDataException("Unknown terrain format.");
+        string format = r.ReadString();
+        if (format != Format && format != "ATD_TERRAIN_1") throw new InvalidDataException("Unknown terrain format.");
         var facts = new TerrainRegression(r.ReadInt32(), r.ReadInt32(), new Tile2i(r.ReadInt32(), r.ReadInt32()),
             r.ReadSingle(), r.ReadSingle());
         foreach (var t in facts.Tiles())
@@ -79,13 +80,14 @@ internal sealed partial class TerrainRegression
             if (r.ReadBoolean()) facts.Large.Add(t);
             float surface = r.ReadSingle();
             bool ocean = r.ReadBoolean();
+            bool retained = format == Format && r.ReadBoolean();
             int count = r.ReadInt32();
             if (count < 0 || count > 4096) throw new InvalidDataException("Invalid layer count.");
             var layers = new CapturedTerrainLayer[count];
             for (int i = 0; i < count; i++)
                 layers[i] = new CapturedTerrainLayer(r.ReadString(), r.ReadString(), r.ReadSingle(),
                     r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadBoolean());
-            facts.Columns.Add(t, new CapturedTerrainColumn(surface, ocean, layers));
+            facts.Columns.Add(t, new CapturedTerrainColumn(surface, ocean, layers, retained));
         }
         if (gzip.ReadByte() != -1) throw new InvalidDataException("Trailing terrain data.");
         // Reuse the captured ground and destination with a wider scan and an AUTO

@@ -14,8 +14,8 @@ namespace AutoTerrainDesignations
             float surface = terrain.GetHeight(tile).Value.ToFloat();
             float top = surface;
             ThicknessTilesF depth = ThicknessTilesF.Zero;
-            TerrainLayerEnumerator enumerator = terrain.EnumerateLayers(
-                terrain.GetTileIndex(tile));
+            var index = terrain.GetTileIndex(tile);
+            TerrainLayerEnumerator enumerator = terrain.EnumerateLayers(index);
             while (enumerator.MoveNext())
             {
                 TerrainMaterialThicknessSlim layer = enumerator.Current;
@@ -30,7 +30,8 @@ namespace AutoTerrainDesignations
                 depth += layer.Thickness;
                 top = bottom;
             }
-            return new CapturedTerrainColumn(surface, terrain.IsOcean(tile), layers);
+            return new CapturedTerrainColumn(surface, terrain.IsOcean(tile), layers,
+                RetainingVertices(terrain)?.IsSet(index) == true);
         }
     }
 }

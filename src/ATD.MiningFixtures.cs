@@ -19,6 +19,7 @@ namespace AutoTerrainDesignations
         // Compare the extracted planner with the independent geometry helpers.
         internal static bool ValidateMiningExtractionFixtures(out string failure)
         {
+            if (!ValidateRetainingWalls(out failure)) return false;
             if (!ValidateManualRampAccess(out failure)) return false;
             if (!ValidateSharedMineAccess(out failure)) return false;
             if (!MiningFixtures.ValidateConnections(out failure)) return false;

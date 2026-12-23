@@ -8,11 +8,17 @@ using AutoTerrainDesignations.Access;
 using Mafi;
 using Mafi.Collections.ReadonlyCollections;
 using Mafi.Core.Terrain;
+using Mafi.Core.Terrain.Physics;
 
 namespace AutoTerrainDesignations;
 
 public static partial class AutoDepthDesignation
 {
+    // Vanilla registers the structural vertices on construction and clears
+    // a shared vertex only when its last supporting entity goes away.
+    private static TileFlagReporter? RetainingVertices(TerrainManager terrain)
+        => (terrain.m_physicsSimulator as TerrainPhysicsSimulator)?.m_disabledPhysicsReporter;
+
     // Rays need the interfaces and slopes, without product IDs, resource
     // depths or a planning snapshot per tile. Only offsets survive a resize.
     private sealed class DisturbanceColumns
@@ -104,7 +110,8 @@ public static partial class AutoDepthDesignation
     private static IEnumerable<(Tile2i Tile, float Height)> DisturbanceFillCorner(
         Tile2i corner, int sx, int sy, Tile2i mapMax, float originHeight, float slope,
         Func<Tile2i, float> ground, IReadOnlyDictionary<Tile2i, float> previousFill,
-        DisturbanceTiming? timing = null, ProjectionPass? projectionPass = null)
+        DisturbanceTiming? timing = null, ProjectionPass? projectionPass = null,
+        Func<Tile2i, bool>? retained = null)
     {
         int width = sx > 0 ? mapMax.X - corner.X + 1 : corner.X;
         int height = sy > 0 ? mapMax.Y - corner.Y + 1 : corner.Y;
@@ -130,7 +137,7 @@ public static partial class AutoDepthDesignation
                     projectionPass?.Sample(AccessSideRayOperation.Fill, tile, hasFill ? filled : null);
                     if (timing != null)
                         timing.FillCells++;
-                    if ((hasFill && surface <= filled) || surface <= ground(tile))
+                    if (retained?.Invoke(tile) == true || (hasFill && surface <= filled) || surface <= ground(tile))
                         break;
                     reachedStart = true;
                     yield return (tile, surface);
@@ -175,6 +182,13 @@ public static partial class AutoDepthDesignation
             int version = Version + 1;
             foreach (var tile in tiles)
                 Volatile.Write(ref m_changed[tile.Y / Size * m_columns + tile.X / Size], version);
+            Volatile.Write(ref m_version, version);
+        }
+
+        public void InvalidateVertex(Tile2iAndIndex tile)
+        {
+            int version = Version + 1;
+            Volatile.Write(ref m_changed[tile.Y / Size * m_columns + tile.X / Size], version);
             Volatile.Write(ref m_version, version);
         }
 

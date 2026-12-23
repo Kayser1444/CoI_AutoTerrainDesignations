@@ -133,6 +133,7 @@ public static partial class AutoDepthDesignation
         });
         var cut = new MiningCutProjection(0.5f, (_, _) => layers);
         var max = new Tile2i(22, 14);
+        foreach (bool wall in new[] { false, true })
         foreach (var corner in new[] { new Tile2i(9, 8), Tile2i.Zero, max })
         foreach (int sx in new[] { -1, 1 })
         foreach (int sy in new[] { -1, 1 })
@@ -140,7 +141,8 @@ public static partial class AutoDepthDesignation
             // Compare the sparse traversal to the full marker grid, including
             // islands of high ground behind breaks on axes and diagonals.
             float Ground(Tile2i tile) => (tile.X * 5 + tile.Y * 7) % 13 == 3 ? 0f : 20f;
-            var actual = cut.ConnectedCorner(corner, sx, sy, max, 0f, Ground)
+            bool Retained(Tile2i tile) => wall && tile.X == 12 && tile.Y != 7;
+            var actual = cut.ConnectedCorner(corner, sx, sy, max, 0f, Ground, Retained)
                 .ToDictionary(item => item.Tile, item => item.Height);
             var previous = new float[max.X + 2];
             var current = new float[previous.Length];
@@ -152,8 +154,8 @@ public static partial class AutoDepthDesignation
                 {
                     var tile = new Tile2i(x, y);
                     float height = cut.AdvanceCorner(tile, dx, dy, 0f, previous, current);
-                    current[dx] = Ground(tile) > height ? height : float.PositiveInfinity;
-                    if (Ground(tile) <= height) continue;
+                    current[dx] = !Retained(tile) && Ground(tile) > height ? height : float.PositiveInfinity;
+                    if (float.IsPositiveInfinity(current[dx])) continue;
                     if (!actual.TryGetValue(tile, out float value) || value != height)
                     {
                         failure = $"Ore forecast disagrees with the marker grid at {tile}.";

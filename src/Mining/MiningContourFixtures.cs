@@ -26,14 +26,15 @@ internal static partial class MiningFixtures
         foreach (var t in MiningPlanner.Cells(core))
             world[t] = new CapturedTerrainColumn(10, false, new[] { Layer("Iron", 10, 0) });
 
-        MiningRequest Request(int quality, float farBottom = 5, string waste = rock, bool building = false)
+        MiningRequest Request(int quality, float farBottom = 5, string waste = rock, bool building = false,
+            bool wall = false)
         {
             foreach (var t in MiningPlanner.Cells(edge))
             {
                 float bottom = t == edge.AddX(3) ? farBottom : 5;
                 world[t] = new CapturedTerrainColumn(10, false, new[] {
                     Layer(waste, 10, 8), Layer("Iron", 8, bottom), Layer(waste, bottom, 0)
-                });
+                }, isRetained: wall && t.X == edge.X);
             }
             var policy = new MiningPolicy(quality, 1, 0, null, 1, 0, 0, 0, 0, true, 10,
                 false, building, false, 0, 0, 1, 1);
@@ -52,6 +53,11 @@ internal static partial class MiningFixtures
             || final.Corners.Count != 4 || final.Corners.Values.Any(h => h != 0))
         {
             failure = "Off should trim a recoverable ore-bearing edge and preserve the original floor.";
+            return false;
+        }
+        if (MiningPlanner.Execute(Request(0, wall: true)).Depths.Count != 2)
+        {
+            failure = "Trimming counted iron held behind the retaining wall as recoverable by collapse.";
             return false;
         }
         var projection = new MiningContourProjection(request, original, origins,

@@ -106,6 +106,24 @@ warning. Where exposed rays reach the same tile, compare the highest fill
 and lowest cut before choosing the pattern. With both layers shown, a
 strictly higher fill takes priority over all ordinary patterns.
 
+### Retaining walls
+
+The combined overlay reads the same active terrain-physics flags as the
+game. A retained vertex stops a cut or fill at its source or along its
+path. It also stops any corner steps that depend on that path. Other
+lanes can still pass a wall end or run through a gap. The fence follows
+the resulting hazard area. A wall change invalidates the affected terrain
+blocks even when no height or material has changed.
+
+The tower's landslide estimate uses the same cut limits. Mine contour
+planning captures the flag with each column, so it cannot count ore held
+behind a wall as recoverable by a slide. Direct excavation and vehicle
+access safety checks keep their existing rules.
+
+This models the supports currently active in the simulation. If a wall
+fails, its released vertices become available on the next terrain refresh.
+The predictor does not forecast when a wall will fail.
+
 ### Corner reach
 
 The combined overlay keeps projected work through the last valid map

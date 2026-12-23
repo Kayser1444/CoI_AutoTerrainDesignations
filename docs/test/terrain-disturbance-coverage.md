@@ -1,5 +1,30 @@
 # Terrain disturbance coverage
 
+## Retaining walls
+
+The [offline wall fixture](../../src/ATD.RetainingWallFixtures.cs) runs in
+the embedded mining checks. It uses the sliced projector and reuses the
+same designation and projection history as the wall changes. For each
+cardinal direction, check a cut and a fill against a continuous wall, a
+one-vertex opening, a wall end, removal and a wall flush with the source.
+Unrelated tile flags must leave the open terrain result intact. The ore
+fixtures also compare corner traversal with the marker grid and retain an
+iron-bearing square when a wall blocks its recovery by landslide.
+
+On 2026-12-23 the paused New Haven test used four tiers of ten completed
+long walls, each tier four levels high. Lowering a single 4 × 4 square at
+(484, 324) from +5 to +4 previously marked 509 tiles across the terraces.
+With the wall constraint it predicted 14 tiles at the base, below the
+16-tile display threshold. Two adjacent squares produced 18 tiles and a
+visible fence at the base. The control at (484, 320) stayed at 20 tiles.
+
+On flat ground at +4, a line of ten walls at Y = 1428 held back fills
+targeting +7. Origins at Y = 1420 and 1424 reached at most Y = 1427.
+For origins at Y = 1428 and 1432 the lowest projected Y was 1429.
+No projected tile occupied a retained vertex.
+These checks measured the prediction with temporary designations. They
+did not simulate the completion of the earthworks.
+
 ## Marker calibration update
 
 After [high-fill calibration](high-fill.md), the combined overlay uses
