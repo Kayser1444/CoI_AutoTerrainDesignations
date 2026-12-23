@@ -1,3 +1,7 @@
+v0.15.5 [unreleased]
+
+- Stop mining collapse and dumping spread predictions at active retaining walls. Hazard fences follow the corrected area, including openings and wall ends. Ore forecasts and mine contour planning no longer count ore held back by a wall as recoverable by a landslide.
+
 v0.15.4 [released]
 
 - Built from ATD `7af7ade` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, both dependency DLLs, the Json.NET notice, save compatibility flags and all ten language bundles. The extracted Release DLL passed all 12 fixture groups and the capture lifecycle and projection check. ZIP SHA-256 `A5309DD96769D0678C30982F86E4580B6C9262BA28A13D59C0B629E17A3C6647`.
