@@ -817,7 +817,8 @@ public static string Tt(string text) => text;
                     () => m_simLoopEvents?.IsSimPaused ?? false);
             m_entitiesManager = entitiesManager;
             m_entitiesManager.EntityRemoved.AddNonSaveable(this, onEntityRemoved);
-            AutoDepthDesignation.Initialize(desigManager, protosDb, worldMapManager, ticker, entitiesManager, terrainPropsManager, propsRemovalProcessor, treesManager, vehiclePathFindingManager, parkAndWaitJobFactory, notificationsManager, inputScheduler, configSerializationContext, vehiclesManager);
+            AutoDepthDesignation.Initialize(desigManager, protosDb, worldMapManager, ticker, entitiesManager, terrainPropsManager, propsRemovalProcessor, treesManager, vehiclePathFindingManager, parkAndWaitJobFactory, notificationsManager, inputScheduler, configSerializationContext, vehiclesManager,
+                resolver.Resolve<IVehicleSurfaceProvider>());
             AutoDepthDesignation.ConfigureActiveSoilImport(vehicleBuffersRegistry, truckJobsFilter, unreachableTerrainDesignations, dumpingJobFactory, cargoPickUpFactory, chainedNavigationFactory, vehicleLastOutputBufferManager);
             AutoDepthDesignation.ConfigureIdleTruckDumping(resolver, truckJobsFilter);
             AutoDepthDesignation.ConfigureOreSorterExports(vehicleBuffersRegistry);

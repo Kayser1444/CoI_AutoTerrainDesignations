@@ -230,11 +230,50 @@ Pending mining, dumping or leveling work without an entrance the tower's
 excavator can reach. Cardinal neighbors belong to the same cluster when
 both corners of their shared target edge agree. A single square is enough.
 An unfinished approach counts when the excavator's footprint can follow
-the projected surface to reachable work that can begin. Matching edge
-heights alone do not prove clearance. Passable ground can connect two approaches. Towers that
+the projected surface to reachable work that can begin. The projected
+floor accounts for boulders covered by unfinished mining points. A tree
+stops blocking the projection only when the cut at its trunk reaches the
+game's collapse threshold below the planting height. Other obstacles on
+the same tiles still block passage. Matching edge heights
+alone do not prove clearance. Passable ground can connect two approaches. Towers that
 share a blocked square report the cluster once. A failed search alone
 cannot establish that work is blocked.
+
+Review each assigned excavator's clearance and digging range together.
+One machine must be able to cover a square. Different squares may be
+served by different machines. Use the planner's vehicle selection only
+when the tower has no assigned excavators. Ramp generation continues
+to use the configured tier.
+
+An excavator can finish a cut from the side when every unfinished mining
+point is within its digging reach from an accessible standing position.
+The positions can differ between points. A ready face can use reachable
+ground at a vanilla mining goal for the remaining points. Check the
+initial and retry radii, full vehicle clearance and the vehicle surface.
+On dry ground the surface must be strictly above the lowest target minus
+two levels and strictly below the highest target plus two. Ocean orders
+skip the elevation check. Once the neighboring orders are complete,
+use the actual approach even if the projected floor looked continuous.
+
+A future face can use a vehicle position on the projected floor
+across a matching edge. A matching diagonal corner with an accessible
+cut can also unlock mining from a bank outside the new cut. Trace the
+last approach from reachable ground beyond bucket range. The excavator
+must fit along that route after nearby cuts and the resulting landslides,
+including the support provided by retaining walls. A surviving patch of
+flat ground can become isolated. Each successive cut needs its own
+evidence of reach. A fully submerged cut cannot advance
+this chain. Bucket reach never creates a driving route or satisfies
+work that still requires dumping.
 _Avoid_: Failed ramp, number of failed searches
+
+**Tower ground start**:
+The single vehicle position from which the mine access search follows
+connected ground. Keep the nearest position if it connects to the edge of
+the local search area. Otherwise prefer the nearest approach that does,
+breaking ties by the number of connected positions in that area. Keep
+the original start if the whole mine is enclosed. Separate pockets never
+combine to supply access.
 
 **Contour tightening**:
 Removing individual ore-bearing squares from the original outside edge

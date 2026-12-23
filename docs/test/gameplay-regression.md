@@ -315,6 +315,244 @@ tower areas and the loss of the only reachable entrance. The New Haven
 fixture also covers a ramp where the only reachable point on the live
 bank is one tile diagonally from the first valid finished center.
 
+The projected mining fixtures check boulders that cross a designation
+edge, unrelated props, overlapping structures, unfinished corners at
+different bucket ranges and a narrow tip on a wide T3 floor. The tip can
+be mined from the side without opening a driving route to the next square.
+The tree checks compare cuts of 0.25 and 0.5 levels below planting height
+at the trunk, including an overlapping permanent obstacle. The ground
+checks cover an enclosed ten-tile pocket beside a tower, two equally near
+open approaches, diagonal contact and a mine with no alternative start.
+
+The warning fixtures replay the two-square spur at tower 31793 with
+assigned T2 and T3 excavators, a mixed fleet and no assignments. T2
+can drive onto the spur. T3 needs an extra square at (1100, 736) to
+reach the end. The tower 14419 fixture checks three consecutive diagonal
+cuts in reverse input order. Each needs a matching corner and a bank
+within digging range. Missing access, a short bucket, a wall, a fully
+submerged square or unfinished dumping must interrupt the chain. Check
+that a slide at the target or a neighboring cut can close the approach
+even if the standing position stays level. A finished neighbor cannot
+start a new slide. A retaining wall can protect the bank, and a route to
+the opposite bank can let the excavator finish the last cut.
+
+For a live comparison, load the December 21 mine save from 21-07-24
+(SHA-256 prefix `B50B36B4B315172B`) and keep it paused at tick 2354251.
+Wait for all five watched towers to finish their first review. The count
+starts at zero while reviews are pending. The initial 0.15.5 fixes
+reduced the original 72 groups to five. After checking assigned vehicles
+and the predicted bank, expect four. Tower 31793 retains one warning at
+(1096, 732). Its neighbor at (1096, 736) is reachable from the side.
+Towers 51, 6129 and 31612 report none. Tower 14419 keeps its T3 planning
+setting, but the review uses its two assigned T2s. It reaches 1,057 of
+1,060 pending squares, including (1408, 1756).
+
+On a disposable paused copy, add the two connectors below in sequence.
+Wait for the tower to finish reviewing each change. These counts were
+verified with all the original orders still present.
+
+| Tower 14419 | (1436, 1800) | (1440, 1804) | (1444, 1808) | Map warnings |
+|---|---|---|---|---:|
+| Loaded | Blocked | Blocked | Blocked | 4 |
+| Add (1436, 1796) | Open | Blocked | Blocked | 3 |
+| Also add (1440, 1800) | Open | Open | Open | 1 |
+
+The last cut depends on the second cut exposing its corner. It needs no
+connector of its own. Tower 31793 must stay blocked throughout.
+
+#### Live diagonal excavation at tower 14419
+
+An earlier check that used standing positions on the original bank
+predicted all three cuts would finish. The following controlled test
+on 0.8.9 build 639 exposed two stalls. Use a disposable copy
+of the December 21 save. Keep the two assigned T2s (7559 and 14428),
+four trucks, nearby dumping orders, the cut at (1432, 1796) and the three
+diagonal mining squares below. Cancel the tower's other pending mining
+orders (914 in this run). Provide three ordinary mining ramps at x=1432,
+y=1784, 1788 and 1792, descending one level each from +1 to −2 as y
+increases. Let vanilla select jobs, excavate the approach and haul the
+material. Leave the terrain under the three targets untouched.
+
+All three targets began with four red edges and zero fulfilled points.
+Record the mining bitmap, job assignments, unreachable vehicle count and
+actual material removal. Allow time for retries and slumping. Only after
+the first target stalls, add its connector. Do the same for the second.
+
+| Target origin | Before intervention | Mining connector | First 25/25 tick |
+|---|---|---|---:|
+| (1436, 1800) | 22/25, both T2s reported unreachable | (1436, 1796), flat −2 | 2370449 |
+| (1440, 1804) | 22/25, both T2s reported unreachable | (1440, 1800), −2 to −1 as x increases | 2376434 |
+| (1444, 1808) | Job assigned with only the shared corner fulfilled | None | 2380159 |
+
+The first two connectors went in at ticks 2369407 and 2375875. The
+first two cuts reopened three and two times respectively before settling.
+At tick 2376512 the last cut had one assigned job, one fulfilled point
+at (1444, 1808) and two red edges. Excavator 14428 dug from (1442, 1805)
+and then drove around to (1451, 1811) to finish. All three remained
+fulfilled through tick 2389783, just over 16 simulated minutes together.
+The test demonstrates that diagonal readiness can lead to real work,
+but a reachable bank before digging does not establish access to every
+remaining point as the cut develops. The original full mine was not
+simulated to completion.
+
+#### Second warning-count comparison
+
+Repeat with the December 23 save from 14-12-57 (SHA-256 prefix
+`99BEF4D5BA23AE38`) at tick 2582665. The earlier review reproduced all
+67 groups. Wait for six watched towers and check the counts below.
+Expect two groups. Tower 31793 again reports (1096, 732), with
+(1096, 736) accessible. Tower 14419 now has a T3 and a deeper turn.
+It reaches 902 of 909 pending squares. The seven remaining squares
+form one group starting at (1448, 1800). The closest attempted diagonal
+from (1440, 1800) to (1444, 1804) leaves three points out of reach
+after the bank settles, at (1448, 1807), (1447, 1808) and (1448, 1808).
+
+On the paused test copy, adding one flat Mining square at (1444, 1796)
+at level −4 opened the turn. All 910 squares then passed the review
+and only the warning on tower 31793 remained. The offline fixture
+repeats this check with the same target elevations on a uniform bank.
+This tests projected access. The T3 was not run to completion.
+
+| Tower | Before the 0.15.5 access fixes | After |
+|---|---:|---:|
+| 51 | 55 | 0 |
+| 6129 | 5 | 0 |
+| 14419 | 1 | 1 |
+| 31612 | 1 | 0 |
+| 31793 | 1 | 1 |
+| 33624 | 4 | 0 |
+
+#### Live T3 excavation at tower 14419
+
+Use a disposable copy of the December 23 save on 0.8.9 build 639. Keep
+both assigned T3s (38663 and 38823), the four assigned trucks and the
+original mining squares listed here. Coordinates are designation origins.
+
+| Y | X coordinates to keep |
+|---:|---|
+| 1792 | 1436, 1440 |
+| 1796 | 1436, 1440 |
+| 1800 | 1436, 1440, 1444, 1448 |
+| 1804 | 1440, 1444, 1448 |
+| 1808 | 1444, 1448 |
+| 1812 | 1448, 1452 |
+
+Remove the tower's other pending Mining orders (729 in this save).
+Leave dumping orders alone. Feed the original turn with ordinary Mining
+ramps at x=1436 and 1440, y=1772 to 1788 in steps of four, descending
+one level per square from +1 to −4 as y increases. Keep the terrain,
+job selection, excavation, slumping and truck pickup under game control.
+
+Three of four trucks loaded with mixed material had no delivery job
+at the start. In an unassisted run, repeated waits for trucks kept the
+T3s on the approach through tick 2640105. In both comparison runs, from
+tick 2586365, clear cargo only from a loaded truck assigned to this tower
+after more than 140 consecutive ticks without a job. Never clear an
+excavator's bucket. This isolates excavation access from delivery capacity.
+
+- **Widen after a stall.** Six targets finished on the original turn.
+  The last square at (1452, 1812) settled at 24/25. Material slid back
+  onto (1455, 1816) after the bucket had cut it to −2. Both T3s reported
+  the square unreachable. At tick 2600765 add the flat −4 square at
+  (1444, 1796). It finished at 2601231. The last point was still 0.40
+  levels above target at tick 2613725.
+- **Widen from the start.** Restore the original save and include the
+  same extra square before resuming the simulation. All seven targets
+  started at 0/25. The square at (1452, 1812) reopened once.
+  Excavator 38663 dug (1455, 1816) back down to −2 from (1448, 1809)
+  at tick 2595040. All seven stayed complete together from 2595092
+  through 2613445.
+
+| Target origin | First 25/25 | Reopened | Last transition to 25/25 |
+|---|---:|---:|---:|
+| (1448, 1800) | 2593229 | 1 | 2594284 |
+| (1444, 1804) | 2593430 | 0 | 2593430 |
+| (1448, 1804) | 2594044 | 4 | 2594419 |
+| (1444, 1808) | 2593890 | 7 | 2594208 |
+| (1448, 1808) | 2594546 | 0 | 2594546 |
+| (1448, 1812) | 2595084 | 1 | 2595092 |
+| (1452, 1812) | 2595011 | 1 | 2595041 |
+
+Use the completion flags and all 25 samples per designation. Allow for
+retries and settling after the last scoop. The ticks record these runs
+and can vary with job order. Early widening allowed completion in the
+controlled run. A cleared warning alone cannot guarantee recovery of a
+partially excavated mine.
+
+#### Last-point access after a late widening
+
+The late-widening replay on build 639 exposed a missed warning. Use the
+same isolated tower and truck rule as above. Track the last unfinished
+sample (1455, 1816) on the square at (1452, 1812). Wait for the tower's
+reviewed revision to match its current revision before checking whether
+the published alert includes this square. A map-wide count can include
+unrelated work on other towers.
+
+The T3 at (1448, 1809) targeted (1453, 1816). Its shovel also cut
+(1455, 1816) down to −2. After material slid back onto that point,
+the neighboring points were already finished. The nearest connected
+stand in the pit was (1449, 1809), with a squared distance of 85.
+The T3's direct reach is nine tiles, or 81 squared.
+
+| Paused tick | Observations before the last-point fix |
+|---:|---|
+| 2596625 | Both T3s reported the last square unreachable at 24/25. ATD marked it accessible and omitted it from the alert. |
+| 2602805 | The flat −4 square at (1444, 1796) was complete. Fresh navigation attempts failed for both T3s. ATD still omitted the square. |
+| 2605785 | Adding (1452, 1808) opened a patch of valid T3 positions touching the approach only at a corner. The last sample was still unfinished. |
+| 2609025 | Also adding (1452, 1804) connected that patch. T3 38663 targeted the point directly from (1453, 1813). |
+
+Both original ATD reviews of the stall accepted (1460, 1809) on live
+ground at +1. After the first widening, all 38 connected T3 positions
+within nine tiles were at +1 or higher. For this dry −3 to −2 order,
+vanilla filters navigation goals to vehicle surface heights strictly
+between −5 and 0. None of the nine initial and four retry goals logged
+for the remaining point passed T3 clearance. The ready-face check in
+`RampAccessReview.CheckDigReach` accepted the upper bank using horizontal
+reach and an unobstructed line. Checking goal heights alone also missed
+the stall after the first lower addition. The projected floor crossed
+from (1449, 1809) to (1450, 1810) while both cardinal neighbors were
+impassable to a T3.
+
+For the two extra Mining squares, use corner order NW, NE, SE, SW.
+The profiles were (−4, −3, −2, −3) at (1452, 1808) and (−4, −3, −3, −4)
+at (1452, 1804). All seven original squares stayed complete from tick
+2606280 through 2618585. This run tested the two additions in sequence.
+
+The offline mining fixtures exercise the initial and retry goals,
+the exclusive height bounds, ocean exemption, full clearance, and the
+disconnected patch. Keep the early-widening case as a positive control.
+Pending approaches can still open a turn. Once the adjacent orders
+are finished, a ready cut needs a reachable position on the live surface.
+
+The 0.15.5 check found four groups on December 21 and two on December 23.
+The December 21 connectors reduced the count to three and then one.
+In the isolated December 23 replay, check the tower's blocked list and the combined
+alert after each review finishes. An in-progress review can still show
+the result for an earlier approach. The ticks below identify this run.
+
+| Paused tick | Work completed near the turn | Last square | Combined alert |
+|---:|---|---|---|
+| 2597085 | Original turn | 24/25 | Includes (1452, 1812) |
+| 2603165 | Also (1444, 1796) | 24/25 | Includes (1452, 1812) |
+| 2606805 | Also (1452, 1808) | 24/25 | Includes (1452, 1812) |
+| 2618785 | Also (1452, 1804) | 25/25 | Only tower 31793 remains |
+
+Both T3s failed fresh navigation attempts after the late widening.
+The game's unreachable count can briefly drop to one during a retry.
+After adding (1452, 1804), T3 38823 dug (1455, 1816) directly from
+(1453, 1813) and reached −2 at tick 2607270. All seven targets then
+stayed complete for 11,515 consecutive ticks.
+
+#### Tower 31612 and shared approaches
+
+In the December 21 save the original start for tower 31612 at (878, 1341)
+was in a ten-tile pocket.
+The new start (870, 1349) reached 203,156 ground positions and both T3
+excavators. With only the starting position changed, ten single-square
+warnings remained. Each had at least one tree over an unfinished cut
+deep enough to topple it. With both fixes the review reached all 3,759
+pending squares. This checks projected access before excavation.
+
 The shared access fixture uses the relative positions of six sand patches
 by a two-lane floor. Check that the selected squares survive, T3 can
 reach all six across the resulting bends, the combined square budget

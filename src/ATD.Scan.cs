@@ -1484,7 +1484,7 @@ namespace AutoTerrainDesignations
             s_towerReachabilityFloodBbMax = floodMax;
             s_towerReachabilityFloodTowerPosition = towerPosition;
             s_towerReachabilityFloodPathFindingParams = pfParams;
-            if (!TryFindNearestPathableTile(pathabilityProvider, pfParams, towerPosition, out Tile2i start))
+            if (!TryFindMineGroundStart(pathabilityProvider, pfParams, towerPosition, out Tile2i start))
             {
                 s_towerReachabilityFloodValid = true;
                 return;
@@ -1687,52 +1687,24 @@ namespace AutoTerrainDesignations
             return targetTiles;
         }
 
-        internal static bool TryFindNearestPathableTile(
-            IPathabilityProvider pathabilityProvider,
-            VehiclePathFindingParams pfParams,
-            Tile2i origin,
-            out Tile2i pathableTile)
+        private const int TowerStartRadius = 24;
+
+        private static bool TryFindMineGroundStart(IPathabilityProvider provider,
+            VehiclePathFindingParams vehicle, Tile2i position, out Tile2i start)
+            => TowerGroundStart.TryFind(position, TowerStartRadius,
+                tile => provider.IsPathable(tile, vehicle.PathabilityQueryMask), out start);
+
+        // Farming retains the closest pathable tile, even in an enclosed field.
+        internal static bool TryFindNearestPathableTile(IPathabilityProvider provider,
+            VehiclePathFindingParams vehicle, Tile2i position, out Tile2i start)
         {
-            if (pathabilityProvider.IsPathable(origin, pfParams.PathabilityQueryMask))
+            foreach (var tile in TowerGroundStart.Candidates(position, TowerStartRadius))
             {
-                pathableTile = origin;
+                if (!provider.IsPathable(tile, vehicle.PathabilityQueryMask)) continue;
+                start = tile;
                 return true;
             }
-
-            for (int radius = 1; radius <= 24; radius++)
-            {
-                for (int y = -radius; y <= radius; y++)
-                {
-                    if (TryUsePathableTile(pathabilityProvider, pfParams, origin + new RelTile2i(-radius, y), out pathableTile)
-                        || TryUsePathableTile(pathabilityProvider, pfParams, origin + new RelTile2i(radius, y), out pathableTile))
-                        return true;
-                }
-
-                for (int x = -radius + 1; x < radius; x++)
-                {
-                    if (TryUsePathableTile(pathabilityProvider, pfParams, origin + new RelTile2i(x, -radius), out pathableTile)
-                        || TryUsePathableTile(pathabilityProvider, pfParams, origin + new RelTile2i(x, radius), out pathableTile))
-                        return true;
-                }
-            }
-
-            pathableTile = origin;
-            return false;
-        }
-
-        private static bool TryUsePathableTile(
-            IPathabilityProvider pathabilityProvider,
-            VehiclePathFindingParams pfParams,
-            Tile2i tile,
-            out Tile2i pathableTile)
-        {
-            if (pathabilityProvider.IsPathable(tile, pfParams.PathabilityQueryMask))
-            {
-                pathableTile = tile;
-                return true;
-            }
-
-            pathableTile = tile;
+            start = position;
             return false;
         }
 
@@ -1803,7 +1775,7 @@ namespace AutoTerrainDesignations
             Tile2i bbMax = tower.Area.BoundingBoxMax;
             Tile2i towerPosition = GetTowerPosition(tower, bbMin, bbMax);
 
-            if (!TryFindNearestPathableTile(pathabilityProvider, pfParams, towerPosition, out Tile2i start))
+            if (!TryFindMineGroundStart(pathabilityProvider, pfParams, towerPosition, out Tile2i start))
             {
                 LogRuntimeDebug(
                     $"[ATD Debris Reachability] tower={tower.Id.Value} " +

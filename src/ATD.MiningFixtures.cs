@@ -8,8 +8,10 @@ using AutoTerrainDesignations.Planning;
 using AutoTerrainDesignations.Access;
 using Mafi;
 using Mafi.Collections;
+using Mafi.Core.PathFinding;
 using Mafi.Core.Products;
 using Mafi.Core.Prototypes;
+using Mafi.Core.Terrain.Props;
 using Mafi.Core.Terrain.Resources;
 
 namespace AutoTerrainDesignations
@@ -20,7 +22,13 @@ namespace AutoTerrainDesignations
         internal static bool ValidateMiningExtractionFixtures(out string failure)
         {
             if (!ValidateRetainingWalls(out failure)) return false;
+            if (!ValidateTowerGroundStart(out failure)) return false;
             if (!ValidateManualRampAccess(out failure)) return false;
+            if (!ValidateProjectedMiningAccess(out failure)) return false;
+            if (!ValidateLastMiningPoint(out failure)) return false;
+            if (!ValidateWarningVehicles(out failure)) return false;
+            if (!ValidateDiagonalMining(out failure)) return false;
+            if (!ValidateDiagonalTurn(out failure)) return false;
             if (!ValidateSharedMineAccess(out failure)) return false;
             if (!MiningFixtures.ValidateConnections(out failure)) return false;
             if (!MiningFixtures.ValidateBuriedResources(out failure)) return false;
@@ -211,6 +219,382 @@ namespace AutoTerrainDesignations
             var narrow = SharedMineCorridors.Plan(1, floor, close,
                 new Dictionary<int, int> { [1] = 1, [2] = 1 }, _ => true).SingleOrDefault();
             if (narrow == null || !narrow.Cuts.SetEquals(new[] { Cell(2, 0), Cell(4, 0) })) return false;
+            failure = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateTowerGroundStart(out string failure)
+        {
+            // Reproduce the 2 x 5 docking pocket and competing open approach
+            // on the same search ring as tower 31612 in the December 21 save.
+            var tower = new Tile2i(874, 1345);
+            var pocket = new Tile2i(878, 1341);
+            var open = new Tile2i(870, 1349);
+            bool Pocket(Tile2i t) => t.X >= 878 && t.X <= 879 && t.Y >= 1341 && t.Y <= 1345;
+            bool West(Tile2i t) => t.X <= open.X && t.Y >= open.Y;
+            bool East(Tile2i t) => t.X >= 878 && t.Y == 1349;
+            bool Ground(Tile2i t) => Pocket(t) || West(t) || East(t);
+            failure = "A ten-tile pocket must yield to the larger of two equally near open approaches.";
+            if (TowerGroundStart.Candidates(tower, 24).First(Ground) != pocket
+                || !TowerGroundStart.TryFind(tower, 24, Ground, out var start) || start != open
+                || !TowerGroundStart.TryFind(tower, 48, Ground, out start, requireExit: true) || start != open)
+                return false;
+
+            failure = "Keep the original approach when it already leads out, even with a larger alternative.";
+            if (!TowerGroundStart.TryFind(tower, 24, t => Ground(t) || (t.X == 878 && t.Y < 1341),
+                    out start) || start != pocket) return false;
+            failure = "An enclosed area must keep its own start. Diagonal contact cannot open a route.";
+            if (!TowerGroundStart.TryFind(tower, 24, Pocket, out start) || start != pocket
+                || !TowerGroundStart.TryFind(tower, 24, t => t == tower || (t.Y == tower.Y + 1 && t.X > tower.X),
+                    out start) || start != tower + new RelTile2i(1, 1)) return false;
+            failure = "The route planner needs a cardinal exit. The search must respect the local bounds.";
+            if (TowerGroundStart.TryFind(tower, 24, t => t == tower, out _, requireExit: true)
+                || TowerGroundStart.TryFind(tower, 24, t => t.X > tower.X + 24, out _)) return false;
+            failure = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateProjectedMiningAccess(out string failure)
+        {
+            var flat = new AccessHeightProfile(0, 0, 0, 0);
+            var bank = new Tile2i(16, 16);
+            var profiles = new Dictionary<Tile2i, AccessHeightProfile>();
+            for (int x = 0; x < 24; x += 4)
+            for (int y = 0; y < 8; y += 4)
+                profiles.Add(bank + new RelTile2i(x, y), flat);
+
+            RampAccessReview Flood(Func<Tile2i, bool> obstacle)
+            {
+                var test = new RampAccessReview(profiles, new HashSet<Tile2i> { bank }, 5, _ => 4, obstacle);
+                foreach (var t in profiles.Keys) test.Add(t, (_, _) => false);
+                test.Enter(bank.AddXy(2));
+                while (test.Step(_ => { })) { }
+                return test;
+            }
+
+            // A boulder crosses the center of an eight-tile-wide cut. Every
+            // T3 footprint through the cut would hit at least one of its tiles.
+            const uint prop = 4, building = 8;
+            var rock = bank + new RelTile2i(10, 3);
+            var other = rock.AddX(8);
+            bool OnRock(Tile2i t) => t == rock || t == rock.AddY(1);
+            bool overlap = false;
+            var obstacles = new ProjectedMineObstacles(prop, 0,
+                t => OnRock(t) || t == other ? prop | (overlap && t == rock ? building : 0u) : 0u,
+                t => OnRock(t) ? new TerrainPropId(rock.X, rock.Y) : new TerrainPropId(other.X, other.Y),
+                _ => null);
+            failure = "A blocking prop with no unfinished mining sample must stay in the projected footprint.";
+            if (Flood(obstacles.Blocks).Accessible.Contains(bank.AddX(12))) return false;
+            obstacles.AddCut(rock.AddY(1), new HeightTilesF(0));
+            failure = "Mining one sample removes the entire boulder, leaving unrelated props in place.";
+            if (obstacles.Blocks(rock) || !obstacles.Blocks(other)
+                || !Flood(obstacles.Blocks).Accessible.Contains(bank.AddX(12))) return false;
+            overlap = true;
+            failure = "Removing a prop cannot clear overlapping building flags.";
+            if (!obstacles.Blocks(rock) || Flood(obstacles.Blocks).Accessible.Contains(bank.AddX(12))) return false;
+
+            // The trunk sits on a slope from +2 to +1. One quarter of
+            // a level leaves it standing, half a level topples it.
+            const uint tree = 16;
+            var planted = new HeightTilesF(2);
+            var low = new HeightTilesF(1);
+            overlap = false;
+            var trees = new ProjectedMineObstacles(0, tree,
+                t => t == rock || t == other ? tree | (overlap ? building : 0u) : 0u,
+                _ => null, t => t == rock ? planted : (HeightTilesF?)null);
+            trees.AddCut(rock.AddY(1), low);
+            trees.AddCut(rock, planted.Lerp(low, 1, 4));
+            trees.AddCut(other, low);
+            failure = "A shallow or neighboring cut, or missing tree data, cannot clear a standing tree.";
+            if (!trees.Blocks(rock) || !trees.Blocks(other)
+                || Flood(trees.Blocks).Accessible.Contains(bank.AddX(12))) return false;
+            trees.AddCut(rock, planted.Lerp(low, 2, 4));
+            failure = "The exact vanilla tree collapse threshold must open the projected T3 route.";
+            if (trees.Blocks(rock) || !Flood(trees.Blocks).Accessible.Contains(bank.AddX(12))) return false;
+            overlap = true;
+            failure = "A falling tree cannot clear another obstacle in the same footprint.";
+            if (!trees.Blocks(rock) || Flood(trees.Blocks).Accessible.Contains(bank.AddX(12))) return false;
+
+            // Only the near lip is ready. A single square
+            // projects out of a wide floor and cannot hold a T3 center.
+            var tip = bank + new RelTile2i(12, 8);
+            var beyond = tip.AddY(4);
+            profiles.Add(tip, flat);
+            profiles.Add(beyond, flat);
+            const uint all = (1u << 25) - 1;
+            var empty = new HashSet<Tile2i>();
+            var edge = Flood(_ => false);
+            failure = "The one-square tip must require side digging and cannot carry T3 traffic.";
+            if (edge.Accessible.Contains(tip)) return false;
+            edge.CheckDigReach(tip, all, 9, empty);
+            edge.CheckDigReach(beyond, all, 9, empty);
+            if (!edge.Accessible.Contains(tip) || edge.Accessible.Contains(beyond) || edge.Step(_ => { })) return false;
+            profiles[tip] = new AccessHeightProfile(2, 2, 2, 2);
+            var mismatch = Flood(_ => false);
+            failure = "Neither the ground above buried work nor a mismatched edge can supply future access.";
+            mismatch.CheckDigReach(tip, all, 9, new HashSet<Tile2i> { tip });
+            if (mismatch.Accessible.Contains(tip)) return false;
+
+            var ground = new HashSet<Tile2i> { bank.AddX(-5) };
+            const uint near = 1u, far = 1u << 4, diagonal = 1u << 24;
+            bool FromSide(uint remaining, int reach, bool wall = false)
+            {
+                var test = new RampAccessReview(profiles, new HashSet<Tile2i> { bank }, 5,
+                    _ => 0, t => wall && t.X == bank.X - 2,
+                    new LiveMiningGoals(_ => (5, false), _ => 0, _ => true));
+                test.CheckDigReach(bank, remaining, reach, ground);
+                return test.Accessible.Contains(bank);
+            }
+            failure = "Every unfinished mining point must be in circular bucket range without a permanent barrier.";
+            if (!FromSide(near, 5) || FromSide(near | far, 5) || !FromSide(near | far, 9)
+                || FromSide(far | diagonal, 9) || FromSide(near, 9, wall: true) || FromSide(0, 9)) return false;
+            failure = "Different reachable stands may cover different unfinished points of the same cut.";
+            ground.Add(bank.AddX(9));
+            if (!FromSide(near | far, 5)) return false;
+            failure = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateLastMiningPoint(out string failure)
+        {
+            // Tower 14419 after the late widening. The shovel clipped this
+            // sample while targeting a neighbor. It now needs its own job.
+            var origin = new Tile2i(1452, 1812);
+            var profiles = new Dictionary<Tile2i, AccessHeightProfile> { [origin] = new(-6, -4, -4, -4) };
+            const uint remaining = 1u << 23; // (1455, 1816)
+            var upper = new Tile2i(1460, 1809);
+            var lower = new Tile2i(1453, 1813);
+            var bank = new HashSet<Tile2i> { upper, new(1449, 1809) };
+            bool Reached(float height, bool clear = true, bool ocean = false)
+            {
+                var goals = new LiveMiningGoals(_ => (4, ocean), _ => height, _ => clear);
+                var test = new RampAccessReview(profiles, new() { origin }, 5, _ => 1, _ => false, goals);
+                test.Add(origin, (_, _) => false);
+                test.CheckDigReach(origin, remaining, 9, bank);
+                return FindBlockedClusters(profiles.Keys, profiles, test.Accessible).Count == 0;
+            }
+
+            failure = "A T3 cannot finish (1455, 1816) from the upper bank at +1.";
+            if (Reached(1)) return false;
+            failure = "A stand inside bucket range must be a vanilla navigation goal.";
+            if (Reached(-2)) return false;
+            bank.Add(new Tile2i(1464, 1816));
+            failure = "The maximum-radius retry still needs an eligible surface and full vehicle clearance.";
+            if (Reached(1) || !Reached(-2) || Reached(-2, clear: false)) return false;
+            failure = "Ocean work skips the dry height filter but still requires clearance.";
+            if (!Reached(1, ocean: true) || Reached(1, clear: false, ocean: true)) return false;
+            bank.Clear();
+            bank.Add(lower);
+            failure = "Dry T3 goals for the -3 to -2 cut must be strictly between -5 and 0.";
+            if (Reached(-5) || Reached(0) || !Reached(-4.75f) || !Reached(-0.25f)) return false;
+            failure = "The reachable T3 position on the widened tip must clear the warning.";
+            if (!Reached(-2.5625f) || Reached(-2.5625f, clear: false)) return false;
+            failure = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateWarningVehicles(out string failure)
+        {
+            VehiclePathFindingParams Vehicle(int width) => new(new RelTile1i(width),
+                SteepnessPathability.SlightSlopeAllowed, HeightClearancePathability.Require4TilesClearance,
+                Percent.Hundred, Mafi.Core.Roads.RoadLaneType.MaskAllowAll);
+            var t2 = Vehicle(3);
+            var t3 = Vehicle(5);
+            var watch = new AccessWatch();
+            var flat = new AccessHeightProfile(-38, -38, -38, -38);
+            var mouth = new Tile2i(1096, 740);
+            var tip = mouth.AddY(-4);
+            var last = tip.AddY(-4);
+            var profiles = new Dictionary<Tile2i, AccessHeightProfile>
+            {
+                [mouth] = flat, [mouth.AddX(4)] = flat, [mouth.AddY(4)] = flat, [mouth.AddXy(4)] = flat,
+                [tip] = new(-36, -36, -38, -38), [last] = new(-34, -34, -36, -36)
+            };
+            const uint all = (1u << 25) - 1;
+            var digs = new Dictionary<Tile2i, uint> { [tip] = all, [last] = all };
+            bool ReachesEnd()
+            {
+                foreach (var (vehicle, _, reach) in WarningVehicles(watch, () => (t3, 4, 9)))
+                {
+                    var test = new RampAccessReview(profiles, new HashSet<Tile2i> { mouth },
+                        GetVehicleClearance(vehicle), _ => 30, _ => false);
+                    foreach (var origin in profiles.Keys) test.Add(origin, (_, _) => false);
+                    test.Enter(mouth.AddXy(2));
+                    while (test.Step(_ => { })) { }
+                    var bank = new MiningBankAccess(GetVehicleClearance(vehicle), _ => 30,
+                        new MiningCutProjection((_, _) => null, 1f), _ => false);
+                    foreach (var _ in test.CheckMiningAccess(digs, reach, new HashSet<Tile2i>(), bank, _ => true)) { }
+                    if (test.Accessible.Contains(last)) return true;
+                }
+                return false;
+            }
+
+            failure = "An unassigned tower must retain its planned T3 fallback or remain quiet without a vehicle.";
+            if (ReachesEnd() || WarningVehicles(watch, () => null).Count != 0) return false;
+            watch.Assigned.Add((t2, 3, 7));
+            watch.Assigned.Add((t2, 3, 7));
+            failure = "Assigned T2 clearance and bucket range must override the configured T3 for warnings.";
+            if (WarningVehicles(watch, () => throw new InvalidOperationException()).Single() != (t2, 3, 7)
+                || !ReachesEnd()) return false;
+            watch.Assigned.Add((t3, 4, 9));
+            failure = "A mixed fleet must preserve both real width and range pairs.";
+            if (WarningVehicles(watch, () => null).Count != 2 || !ReachesEnd()) return false;
+            watch.Assigned.Remove((t2, 3, 7));
+            failure = "Tower 31793 needs a warning for the second square of the narrow T3 spur until widened.";
+            if (ReachesEnd()) return false;
+            profiles.Add(tip.AddX(4), profiles[tip]);
+            if (!ReachesEnd()) return false;
+            failure = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateDiagonalMining(out string failure)
+        {
+            // Northern end of tower 14419. Each cut exposes one matching
+            // corner of the next. The order of the designations is reversed.
+            var start = new Tile2i(1432, 1796);
+            var a = start.AddXy(4);
+            var b = a.AddXy(4);
+            var c = b.AddXy(4);
+            var profiles = new Dictionary<Tile2i, AccessHeightProfile>
+            {
+                [start] = new(-4, -4, -4, -2), [a] = new(-4, -4, -4, -4),
+                [b] = new(-4, -2, -2, -2), [c] = new(-2, -2, -2, -2)
+            };
+            const uint all = (1u << 25) - 1;
+            var digs = new Dictionary<Tile2i, uint> { [c] = all, [b] = all, [a] = all, [start] = all };
+            var bank = new HashSet<Tile2i>();
+            for (int d = 6; d <= 24; d++)
+            {
+                bank.Add(a.AddX(d).AddY(1));
+                bank.Add(b.AddX(d).AddY(1));
+                bank.Add(c.AddX(2).AddY(d));
+            }
+            RampAccessReview Run(bool seed = true, int reach = 7, bool wall = false, bool ocean = false,
+                float height = -0.5f, float slope = 1.5f, bool retained = false, Tile2i? from = null)
+            {
+                var source = from ?? start;
+                var test = new RampAccessReview(profiles, new HashSet<Tile2i> { source },
+                    3, _ => height, t => wall && t == a.AddX(4).AddY(1));
+                var approach = new MiningBankAccess(3, _ => height,
+                    new MiningCutProjection((_, _) => null, slope), t => retained && t.X == a.X + 5);
+                foreach (var origin in profiles.Keys) test.Add(origin, (_, _) => false);
+                if (seed) test.Enter(source.AddXy(2));
+                while (test.Step(_ => { })) { }
+                foreach (var _ in test.CheckMiningAccess(digs, reach, bank, approach, t => !ocean || t != b)) { }
+                return test;
+            }
+
+            failure = "Matching mining corners can unlock successive cuts without opening a driving route.";
+            var reached = Run();
+            if (!reached.Accessible.SetEquals(profiles.Keys) || reached.Step(_ => { })) return false;
+            failure = "A disconnected chain, a short bucket, a wall or a submerged cut must stop progression.";
+            if (Run(seed: false).Accessible.Contains(c) || Run(reach: 5).Accessible.Contains(a)
+                || Run(wall: true).Accessible.Contains(a) || Run(ocean: true).Accessible.Contains(c)) return false;
+            failure = "A mismatched corner or a square that still requires dumping cannot advance the chain.";
+            profiles[b] = new(-3, -2, -2, -2);
+            if (Run().Accessible.Contains(b)) return false;
+            profiles[b] = new(-4, -2, -2, -2);
+            digs.Remove(b);
+            if (Run().Accessible.Contains(c)) return false;
+            digs[b] = all;
+            failure = "A stable stand cut off from the outer bank cannot finish the job.";
+            bank.Remove(a.AddX(9).AddY(1));
+            if (Run().Accessible.Contains(a)) return false;
+            bank.Add(a.AddX(9).AddY(1));
+            failure = "The first two deep cuts must lose access when the bank slumps, even with bucket range.";
+            if (Run(height: 1, slope: 0.75f).Accessible.Contains(a)
+                || Run(height: 1, slope: 0.75f, from: a).Accessible.Contains(b)) return false;
+            failure = "Once the preceding cut is reached, a surviving far bank must allow the last diagonal.";
+            for (int x = 0; x <= 4; x++) bank.Add(c.AddX(x).AddY(7));
+            if (!Run(height: 1, slope: 0.75f, from: b).Accessible.Contains(c)) return false;
+            profiles.Remove(b);
+            digs.Remove(b);
+            failure = "Retained vertices must stop the slide before it takes out the approach.";
+            if (Run(height: 1, slope: 0.75f).Accessible.Contains(a)
+                || !Run(height: 1, slope: 0.75f, retained: true).Accessible.Contains(a)) return false;
+            // A second cut alongside the route destroys its middle, while
+            // the stand nearest A and the outer end are both still flat.
+            var adjacent = a.AddX(8).AddY(4);
+            profiles.Add(adjacent, new(-8, -8, -8, -8));
+            digs.Add(adjacent, all);
+            failure = "A neighbouring excavation can sever the route without changing the stand.";
+            if (Run().Accessible.Contains(a)) return false;
+            digs[adjacent] = 0;
+            failure = "A finished neighbour must not start a fresh collapse.";
+            if (!Run().Accessible.Contains(a)) return false;
+            bank.Remove(a.AddX(6).AddY(1));
+            bank.Add(a.AddXy(2));
+            failure = "Ground directly over a future cut must never substitute for a reachable bank.";
+            if (Run().Accessible.Contains(a)) return false;
+            failure = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateDiagonalTurn(out string failure)
+        {
+            // December 23, tower 14419. Preserve the corner elevations of
+            // the deep turn and simplify the surrounding bank to level +1.
+            var start = new Tile2i(1436, 1792);
+            var flat = new AccessHeightProfile(-8, -8, -8, -8);
+            var profiles = new Dictionary<Tile2i, AccessHeightProfile>
+            {
+                [start] = flat, [new(1440, 1792)] = flat,
+                [new(1436, 1796)] = flat, [new(1440, 1796)] = flat,
+                [new(1436, 1800)] = new(-8, -8, -6, -6), [new(1440, 1800)] = new(-8, -8, -8, -6),
+                [new(1444, 1800)] = flat, [new(1448, 1800)] = flat,
+                [new(1440, 1804)] = new(-6, -8, -6, -4), [new(1444, 1804)] = new(-8, -8, -8, -6),
+                [new(1448, 1804)] = flat, [new(1444, 1808)] = new(-6, -8, -6, -4),
+                [new(1448, 1808)] = new(-8, -8, -6, -6), [new(1448, 1812)] = new(-6, -6, -4, -4),
+                [new(1452, 1812)] = new(-6, -4, -4, -4)
+            };
+            var ground = new HashSet<Tile2i>();
+            for (int y = 1780; y <= 1832; y++)
+            for (int x = 1424; x <= 1472; x++)
+                ground.Add(new Tile2i(x, y));
+            List<List<Tile2i>> Review()
+            {
+                var test = new RampAccessReview(profiles, new() { start }, 5, _ => 1, _ => false);
+                foreach (var origin in profiles.Keys) test.Add(origin, (_, _) => false);
+                test.Enter(start.AddXy(2));
+                while (test.Step(_ => { })) { }
+                var bank = new MiningBankAccess(5, _ => 1, new MiningCutProjection((_, _) => null, 0.66f), _ => false);
+                var digs = profiles.Keys.ToDictionary(t => t, _ => (1u << 25) - 1);
+                foreach (var _ in test.CheckMiningAccess(digs, 9, ground, bank, _ => true)) { }
+                return FindBlockedClusters(profiles.Keys, profiles, test.Accessible);
+            }
+
+            var blocked = Review();
+            failure = "The T3 cannot use a diagonal turn to cover the seven squares beyond the pinch point.";
+            if (blocked.Count != 1 || blocked[0].Count != 7 || !blocked[0].Contains(new Tile2i(1448, 1800))
+                || !blocked[0].Contains(new Tile2i(1452, 1812))) return false;
+            profiles.Add(new Tile2i(1444, 1796), flat);
+            failure = "One extra flat square must open the T3 turn and clear the whole group.";
+            if (Review().Count != 0) return false;
+
+            // After those approaches have actually been dug, the first lower
+            // addition leaves two patches touching only at a corner. Their
+            // target profiles alone still predict a continuous floor.
+            profiles.Add(new Tile2i(1452, 1808), new(-8, -6, -4, -6));
+            var last = new Tile2i(1452, 1812);
+            var near = new Tile2i(1449, 1809);
+            var stand = new Tile2i(1453, 1813);
+            var connected = new HashSet<Tile2i> { near };
+            bool CanFinish()
+            {
+                var goals = new LiveMiningGoals(_ => (4, false), _ => -2.5f, _ => true);
+                var test = new RampAccessReview(profiles, new(profiles.Keys), 5, _ => 1, _ => false, goals, new() { last });
+                foreach (var origin in profiles.Keys) test.Add(origin, (_, _) => false);
+                foreach (var tile in connected) test.Enter(tile);
+                while (test.Step(_ => { })) { }
+                test.CheckDigReach(last, 1u << 23, 9, connected);
+                return test.Accessible.Contains(last);
+            }
+            failure = "The completed turn cannot project T3 access across a corner to the last mining point.";
+            if (CanFinish()) return false;
+            connected.Add(stand);
+            failure = "Joining the lower patch must let the T3 finish from (1453, 1813).";
+            if (!CanFinish()) return false;
             failure = string.Empty;
             return true;
         }

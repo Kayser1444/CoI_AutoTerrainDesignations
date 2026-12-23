@@ -7443,86 +7443,14 @@ namespace AutoTerrainDesignations
             out Tile2i seed,
             AccessTileCoverage? captureCoverage = null)
         {
-            if ((captureCoverage == null || captureCoverage.Contains(origin))
-                && IsTowerGroundSeed(
-                    tower, groundNodes, provider, pathParams, origin))
-            {
-                seed = origin;
-                return true;
-            }
-
-            for (int radius = 1; radius <= RAMP_ACCESS_SEARCH_MARGIN_TILES; radius++)
-            {
-                for (int y = -radius; y <= radius; y++)
-                {
-                    if (TryUseTowerGroundSeed(tower, groundNodes, provider, pathParams, origin + new RelTile2i(-radius, y), out seed, captureCoverage)
-                        || TryUseTowerGroundSeed(tower, groundNodes, provider, pathParams, origin + new RelTile2i(radius, y), out seed, captureCoverage))
-                        return true;
-                }
-
-                for (int x = -radius + 1; x < radius; x++)
-                {
-                    if (TryUseTowerGroundSeed(tower, groundNodes, provider, pathParams, origin + new RelTile2i(x, -radius), out seed, captureCoverage)
-                        || TryUseTowerGroundSeed(tower, groundNodes, provider, pathParams, origin + new RelTile2i(x, radius), out seed, captureCoverage))
-                        return true;
-                }
-            }
-
-            seed = origin;
-            return false;
-        }
-
-        private static bool TryUseTowerGroundSeed(
-            IAreaManagingTower tower,
-            HashSet<Tile2i> groundNodes,
-            IPathabilityProvider provider,
-            VehiclePathFindingParams pathParams,
-            Tile2i candidate,
-            out Tile2i seed,
-            AccessTileCoverage? captureCoverage = null)
-        {
-            if ((captureCoverage == null || captureCoverage.Contains(candidate))
-                && IsTowerGroundSeed(
-                    tower, groundNodes, provider, pathParams, candidate))
-            {
-                seed = candidate;
-                return true;
-            }
-
-            seed = candidate;
-            return false;
-        }
-
-        private static bool IsTowerGroundSeed(
-            IAreaManagingTower tower,
-            HashSet<Tile2i> groundNodes,
-            IPathabilityProvider provider,
-            VehiclePathFindingParams pathParams,
-            Tile2i candidate)
-        {
-            if (!provider.IsPathable(candidate, pathParams.PathabilityQueryMask))
-                return false;
-
-            if (tower.Area.ContainsTile(candidate) && !groundNodes.Contains(candidate))
-                return false;
-
-            // Static-entity access positions can contain an isolated pathable pocket that
-            // vanilla goals use as a docking point. It is not a usable ground component
-            // for an accessway: require at least one cardinal exit and otherwise continue
-            // the seed search outward to the surrounding vehicle-reachable terrain.
-            foreach (RelTile2i direction in s_experimentalGroundDirections)
-            {
-                Tile2i neighbour = candidate + direction;
-                if (tower.Area.ContainsTile(neighbour))
-                {
-                    if (groundNodes.Contains(neighbour)) return true;
-                }
-                else if (provider.IsPathable(neighbour, pathParams.PathabilityQueryMask))
-                {
-                    return true;
-                }
-            }
-            return false;
+            // Stay inside the captured domain and apply the same ground
+            // exclusions as the subsequent tower flood, including future cuts.
+            bool Pathable(Tile2i tile) =>
+                (captureCoverage == null || captureCoverage.Contains(tile))
+                && (!tower.Area.ContainsTile(tile) || groundNodes.Contains(tile))
+                && provider.IsPathable(tile, pathParams.PathabilityQueryMask);
+            return TowerGroundStart.TryFind(origin, RAMP_ACCESS_SEARCH_MARGIN_TILES,
+                Pathable, out seed, requireExit: true);
         }
 
         private static IEnumerable<Tile2i> EnumerateAccessRectangle(

@@ -1,5 +1,9 @@
 v0.15.5 [unreleased]
 
+- Fixed missing access warnings when an excavator cannot reach the last part of a cut. ATD checks the height and clearance of the positions the game allows, including after a landslide.
+- Access warnings now check each assigned excavator type. The tower's selected tier still controls new ramp construction. For cuts that meet at a corner, ATD checks whether the excavator can still reach the whole cut after the surrounding bank settles.
+- Fixed false access warnings at mine edges, around boulders and under trees that will fall during excavation. The review also accounts for work the selected excavator can finish from beside the cut. Driving routes still need full clearance.
+- Mine access searches now look for nearby open ground when buildings or conveyors enclose the closest position beside a tower.
 - Stop mining collapse and dumping spread predictions at active retaining walls. Hazard fences follow the corrected area, including openings and wall ends. Ore forecasts and mine contour planning no longer count ore held back by a wall as recoverable by a landslide.
 
 v0.15.4 [released]

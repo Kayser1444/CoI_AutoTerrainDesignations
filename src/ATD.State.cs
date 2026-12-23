@@ -68,6 +68,7 @@ namespace AutoTerrainDesignations
         private static TerrainPropsManager? s_terrainPropsManager;
         private static TreesManager? s_treesManager;
         internal static IVehiclePathFindingManager? s_vehiclePathFindingManager;
+        private static IVehicleSurfaceProvider? s_vehicleSurfaceProvider;
         private static IVehiclesManager? s_vehiclesManager;
         private static ParkAndWaitJobFactory? s_parkAndWaitJobFactory;
         private static VehiclePathFindingParams? s_excavatorPathFindingParams;
@@ -1237,6 +1238,7 @@ namespace AutoTerrainDesignations
             s_terrainPropsManager = null;
             s_treesManager = null;
             s_vehiclePathFindingManager = null;
+            s_vehicleSurfaceProvider = null;
             s_vehiclesManager = null;
             ResetActiveSoilImportRuntime();
             ResetOreSorterExportRuntime();
@@ -1283,7 +1285,8 @@ namespace AutoTerrainDesignations
             INotificationsManager? notificationsManager = null,
             IInputScheduler? inputScheduler = null,
             ConfigSerializationContext? configSerializationContext = null,
-            IVehiclesManager? vehiclesManager = null)
+            IVehiclesManager? vehiclesManager = null,
+            IVehicleSurfaceProvider? vehicleSurfaceProvider = null)
         {
             ResetWorldRuntimeState();
 
@@ -1301,6 +1304,7 @@ namespace AutoTerrainDesignations
             s_terrainPropsManager = terrainPropsManager;
             s_treesManager = treesManager;
             s_vehiclePathFindingManager = vehiclePathFindingManager;
+            s_vehicleSurfaceProvider = vehicleSurfaceProvider;
             s_vehiclesManager = vehiclesManager;
             s_parkAndWaitJobFactory = parkAndWaitJobFactory;
             s_inputScheduler = inputScheduler;
