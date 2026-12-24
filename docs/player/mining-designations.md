@@ -293,7 +293,7 @@ See [Corner Designations](corner-designations.md) for the standalone guide.
 ## Settings and console commands
 
 Open **Mod Settings → Auto Terrain Designations**. Changes on **Player**,
-**Defaults**, **Ore quality** and **Pathfinder** save immediately on this PC.
+**Defaults**, **Ore quality** and **Pathfinder** tuning save immediately on this PC. The **This World** section of **Pathfinder** stays with the current save.
 **Player → Sync via Steam Cloud** is on by default. When Steam Cloud is
 available, ATD syncs these preferences and resets between PCs. Logging,
 debris requests per frame and Pathfinder resource limits stay on each PC.
@@ -311,7 +311,7 @@ your edits locally and tries again when you load a world with Steam online.
 | **Defaults** | Rules and tower defaults for future worlds. |
 | **This World** | Rules and tower defaults in the current save. Save the game to keep changes. |
 | **Ore quality** | The thresholds used by each quality level across worlds. Each tower keeps its chosen level. |
-| **Pathfinder** | Search limits, costs and safety tuning across worlds. |
+| **Pathfinder** | Hybrid access search and Global Pathfinder for this world and new worlds. Search limits, costs and safety tuning apply across worlds. |
 
 Choose **Use for new worlds** on **This World** to copy its rules and tower
 defaults to **Defaults**. Free excavation stays with this world. The reset
@@ -377,7 +377,7 @@ route.
 
 ### Global Pathfinder (experimental)
 
-To connect two plateaus, enable **Global Pathfinder** in ATD's **This World**
+To connect two plateaus, enable **Global Pathfinder** in ATD's **Pathfinder**
 tab. This setting is off by default.
 
 1. Use a built or planned Mine Tower on the starting plateau. Choose **AUTO**
@@ -423,7 +423,7 @@ An unsuccessful search can also miss a usable route.
 ### Hybrid access search (experimental)
 
 **Hybrid access search (experimental)** is on by default. Change it in ATD's
-**This World** tab. It requires **Use worker thread** on the same tab.
+**Pathfinder** tab. It requires **Use worker thread** in **This World**.
 Existing worlds keep their saved choice. **Create Designations** uses it for narrow T1/T2 routes
 and wide T3/Mega routes. **AUTO** picks the width from the excavators as
 usual. Without excavators, AUTO stays off. Straight-only modes and automatic

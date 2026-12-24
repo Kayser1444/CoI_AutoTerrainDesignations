@@ -293,8 +293,6 @@ namespace AutoTerrainDesignations
             content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingPerformance.AsFormatted));
             page.Toggle("useWorkerThread", AtdLocalization.SettingsUseWorkerThreadLabel, AtdLocalization.SettingsUseWorkerThreadTooltip);
             page.Toggle("reduceOversizedAreas", AtdLocalization.SettingsReduceOversizedAreasLabel, AtdLocalization.SettingsReduceOversizedAreasTooltip);
-            page.Toggle("experimentalHybridAccess", AtdLocalization.SettingsHybridAccessLabel, AtdLocalization.SettingsHybridAccessTooltip);
-            page.Toggle("globalPathfinder", AtdLocalization.SettingsGlobalPathfinderLabel, AtdLocalization.SettingsGlobalPathfinderTooltip);
             content.Add(BuildSectionHeading(AtdLocalization.SettingsHeadingWorldSafety.AsFormatted));
             page.Toggle("accessAvoidOcean", AtdLocalization.SettingsAvoidOceanLabel, AtdLocalization.SettingsAvoidOceanTooltip);
             page.Toggle("accessAvoidBuildings", AtdLocalization.SettingsAvoidBuildingsLabel, AtdLocalization.SettingsAvoidBuildingsTooltip);
@@ -332,6 +330,25 @@ namespace AutoTerrainDesignations
         }
 
         private static UiComponent BuildPathfinderContent()
+        {
+            var content = BuildSettingsColumn();
+            content.Add(BuildPathfinderWorldOptions(defaults: false));
+            content.Add(BuildPathfinderWorldOptions(defaults: true));
+            content.Add(BuildSectionHeading(AtdLocalization.SettingsTabPathfinder.AsFormatted));
+            content.Add(BuildPathfinderTuning());
+            return content;
+        }
+
+        private static UiComponent BuildPathfinderWorldOptions(bool defaults)
+        {
+            var page = new Page(PreferenceGroup.World, defaults);
+            page.Content.Add(BuildSectionHeading((defaults ? AtdLocalization.SettingsFutureWorlds : AtdLocalization.SettingsTabWorldSettings).AsFormatted));
+            page.Toggle("experimentalHybridAccess", AtdLocalization.SettingsHybridAccessLabel, AtdLocalization.SettingsHybridAccessTooltip);
+            page.Toggle("globalPathfinder", AtdLocalization.SettingsGlobalPathfinderLabel, AtdLocalization.SettingsGlobalPathfinderTooltip);
+            return page.Finish();
+        }
+
+        private static UiComponent BuildPathfinderTuning()
         {
             var page = new Page(PreferenceGroup.Pathfinder);
             page.Add(BuildSafetyPolicySliderRow(page), "accessRaySlopeConservatism", "accessRayEndBuffer");
