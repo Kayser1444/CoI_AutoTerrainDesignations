@@ -41,7 +41,14 @@ internal sealed partial class TerrainRegression
     {
         if (File.Exists(path)) throw new IOException("Terrain snapshot already exists: " + path);
         using (var file = new FileStream(path + ".partial", FileMode.CreateNew, FileAccess.Write))
-        using (var gzip = new GZipStream(file, CompressionLevel.Fastest))
+            Write(file);
+        File.Move(path + ".partial", path);
+        return $"columns={Columns.Count} small={Small.Count} large={Large.Count}";
+    }
+
+    private void Write(Stream stream)
+    {
+        using (var gzip = new GZipStream(stream, CompressionLevel.Fastest, leaveOpen: true))
         using (var w = new BinaryWriter(gzip))
         {
             w.Write(Format);
@@ -61,13 +68,11 @@ internal sealed partial class TerrainRegression
                 }
             }
         }
-        File.Move(path + ".partial", path);
-        return $"columns={Columns.Count} small={Small.Count} large={Large.Count}";
     }
 
-    internal static string Replay(string path, string recipe)
+    private static TerrainRegression Read(Stream stream)
     {
-        using var gzip = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
+        using var gzip = new GZipStream(stream, CompressionMode.Decompress, leaveOpen: true);
         using var r = new BinaryReader(gzip);
         string format = r.ReadString();
         if (format != Format && format != "ATD_TERRAIN_1") throw new InvalidDataException("Unknown terrain format.");
@@ -90,6 +95,13 @@ internal sealed partial class TerrainRegression
             facts.Columns.Add(t, new CapturedTerrainColumn(surface, ocean, layers, retained));
         }
         if (gzip.ReadByte() != -1) throw new InvalidDataException("Trailing terrain data.");
+        return facts;
+    }
+
+    internal static string Replay(string path, string recipe)
+    {
+        TerrainRegression facts;
+        using (var file = File.OpenRead(path)) facts = Read(file);
         // Reuse the captured ground and destination with a wider scan and an AUTO
         // mega excavator. A narrow mine corridor left no valid two-lane exit.
         if (recipe.StartsWith("nh-iron,", StringComparison.Ordinal))

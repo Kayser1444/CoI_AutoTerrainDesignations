@@ -6,12 +6,68 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using AutoTerrainDesignations.Mining;
+using AutoTerrainDesignations.Planning;
 using Mafi;
 
 namespace AutoTerrainDesignations.Access;
 
 internal sealed partial class TerrainRegression
 {
+    // The pinned terrain cases predate the retained flag. Round-trip a bank
+    // with an opening through the current capture format before measuring it.
+    internal static bool ValidateRetainedYield(out string failure)
+    {
+        var core = new Tile2i(128, 128);
+        var edge = core.AddX(4);
+        var sample = new TerrainRegression(core.X, core.Y, new Tile2i(256, 256), 1, 1);
+        var flat = new CapturedTerrainColumn(0, false, Array.Empty<CapturedTerrainLayer>());
+        foreach (var t in sample.Tiles()) sample.Columns[t] = flat;
+        static CapturedTerrainLayer Layer(string id, int top, int bottom)
+            => new(id, id, top, bottom, top - bottom, 10 - top, 1, false);
+        var ore = new CapturedTerrainColumn(10, false, new[] { Layer("Iron", 10, 0) });
+        foreach (var t in MiningPlanner.Cells(core)) sample.Columns[t] = ore;
+        var layers = new[] { Layer("Product_Rock", 10, 8), Layer("Iron", 8, 5), Layer("Product_Rock", 5, 0) };
+        var bank = new CapturedTerrainColumn(10, false, layers);
+        var wall = new CapturedTerrainColumn(10, false, layers, isRetained: true);
+        foreach (var t in MiningPlanner.Cells(edge)) sample.Columns[t] = bank;
+        var barrier = MiningPlanner.Cells(edge).Where(t => t.X == edge.X + 1).ToArray();
+        var gap = edge.AddXy(1);
+        foreach (var t in barrier)
+            if (t != gap) sample.Columns[t] = wall;
+
+        using var buffer = new MemoryStream();
+        sample.Write(buffer);
+        buffer.Position = 0;
+        var facts = Read(buffer);
+        failure = "The terrain capture moved a retaining wall or lost its opening.";
+        if (facts.Columns.Any(p => p.Value.IsRetained != sample.Columns[p.Key].IsRetained)) return false;
+
+        // 160 directly mined. The first column contributes 4 x 3 iron,
+        // then each open lane adds three more columns of 3 iron each.
+        var area = new[] { core };
+        var stock = facts.Inventory(area, 10, "Iron");
+        var policy = AutoDepthDesignation.RegressionPolicy(10, 0, facts.m_dumpSlope, facts.m_mineSlope, 10, null, 3);
+        MiningRequest Request(Tile2i[] scan) => new(scan, new[] { "Iron" }, policy, facts.m_size,
+            facts.Columns, facts.Buildings);
+        foreach (int openings in new[] { 1, 0, 4 })
+        {
+            if (openings == 0) facts.Columns[gap] = wall;
+            if (openings == 4)
+                foreach (var t in barrier) facts.Columns[t] = bank;
+            var measured = Measure(Request(area), MiningStage.Complete, stock.Floors);
+            var plan = MiningPlanner.Execute(Request(new[] { core, edge }));
+            if (measured.InScan != 160 || measured.Target != 172 + 9 * openings
+                || !plan.Depths.ContainsKey(core) || plan.Depths.ContainsKey(edge) != (openings < 4))
+            {
+                failure = $"Retaining wall: open lanes={openings}, in-scan iron={measured.InScan}/160, "
+                    + $"total iron={measured.Target}/{172 + 9 * openings}, mine squares={plan.Depths.Count}.";
+                return false;
+            }
+        }
+        failure = string.Empty;
+        return true;
+    }
+
     // Use the existing capture and its vehicle clearance. Only the original
     // terrain recipe runs the access search. Yield excludes access construction.
     private IEnumerable<string> YieldRows(string recipe)

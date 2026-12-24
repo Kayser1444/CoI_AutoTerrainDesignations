@@ -19,6 +19,8 @@ public static partial class AutoDepthDesignation
     {
         const int size = 32;
         const ushort mask = 1 << 10;
+        static bool SameSurface(Dictionary<Tile2i, float> a, Dictionary<Tile2i, float> b)
+            => a.Count == b.Count && a.All(p => b.TryGetValue(p.Key, out float value) && p.Value == value);
         static T Blank<T>() => (T)FormatterServices.GetUninitializedObject(typeof(T));
         var terrain = Blank<TerrainManager>();
         terrain.TerrainWidth = terrain.TerrainHeight = size;
@@ -86,6 +88,21 @@ public static partial class AutoDepthDesignation
             var held = Run();
             Set(At(wall, 13), 0);
             var gap = Run();
+            // A second tier behind the opening stops just the exposed lane.
+            // Change only physics flags, keeping the terrain and history intact.
+            Line(wall + side, mask);
+            var tiered = Run();
+            Line(wall + side, 0);
+            var reopened = Run();
+            Set(At(wall, 13), mask);
+            var resealed = Run();
+            if (!tiered.ContainsKey(At(wall, 13)) || tiered.Keys.Any(t => Reaches(t, wall + side))
+                || !SameSurface(gap, reopened) || !SameSurface(held, resealed))
+            {
+                failure = $"Stale or leaking tiered wall: fill={fill}, vertical={vertical}, side={side}, "
+                    + $"tiered={tiered.Count}, reopened={reopened.Count}/{gap.Count}, resealed={resealed.Count}/{held.Count}.";
+                return false;
+            }
             Line(wall, 0);
             Line(wall, mask, length: 16);
             var end = Run();
@@ -98,7 +115,7 @@ public static partial class AutoDepthDesignation
             if (!open.ContainsKey(At(wall + side, 17)) || !held.ContainsKey(At(wall - side, 13))
                 || held.Keys.Any(t => Reaches(t, wall)) || !gap.ContainsKey(At(wall + side, 13))
                 || gap.ContainsKey(At(wall + side, 14)) || !end.ContainsKey(At(wall + side, 17))
-                || end.ContainsKey(At(wall + side, 14)) || !removed.Keys.ToHashSet().SetEquals(open.Keys)
+                || end.ContainsKey(At(wall + side, 14)) || !SameSurface(removed, open)
                 || flush.Keys.Any(t => Reaches(t, boundary)))
             {
                 failure = $"Retaining wall leaked or sealed a gap: fill={fill}, vertical={vertical}, side={side}, "

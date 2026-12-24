@@ -7,9 +7,23 @@ the embedded mining checks. It uses the sliced projector and reuses the
 same designation and projection history as the wall changes. For each
 cardinal direction, check a cut and a fill against a continuous wall, a
 one-vertex opening, a wall end, removal and a wall flush with the source.
-Unrelated tile flags must leave the open terrain result intact. The ore
-fixtures also compare corner traversal with the marker grid and retain an
-iron-bearing square when a wall blocks its recovery by landslide.
+Place a second wall one tile behind the opening. The projection must reach
+the opening and stop before the second wall. Removing that wall and then
+closing the opening must restore the previous tile sets and heights exactly.
+Unrelated tile flags must leave the open terrain result intact.
+
+The [ReplayLab yield fixture](../../src/Access/TerrainYieldRegression.cs)
+round-trips an iron bank through the current terrain capture format. The
+older pinned captures predate the retaining-wall flag. The core yields
+160 cubic tiles of iron directly. The first column outside the scan adds
+12, and each open lane adds another 9. The last column below checks a
+second scan that includes the bank, with Ore quality set to Off.
+
+| Wall | Total iron from the core cut including collapse | Keep the bank designation in the wider scan |
+|---|---:|---|
+| Sealed | 172 | Yes |
+| One opening | 181 | Yes |
+| Removed | 208 | No |
 
 On 2026-12-23 the paused New Haven test used four tiers of ten completed
 long walls, each tier four levels high. Lowering a single 4 × 4 square at
