@@ -1,5 +1,13 @@
 v0.15.6 [unreleased]
 
+- Full regression run `20261224-211316-754` passed on 0.8.9 build 640 with AutoHelpers `1dd1e88`. All 20 terrain cases, 14 embedded fixture groups and eight live scenarios passed with unchanged expectations. Both deep plots finished all 16 cells and all five input save hashes matched.
+- The first launch picked an unrelated save with an unavailable mod. The runner now starts from the pinned Dragontail save. The full suite above ran after that change.
+- Recalibrated ore throughput for 0.8.9 bucket top-ups. Whole bucket loads have no split penalty. Other fleets use effective truck capacity and compatible truck counts. The nine measured fleets averaged 0.82% absolute prediction error. Live inspector calculations agreed with the offline model within 0.026%. See [fleet measurements](docs/dev/done/ore-throughput.md).
+- Moved Hybrid access search and Global Pathfinder to Pathfinder for both current and future worlds. Use worker thread stays in This World. Updated the settings guide and mod description.
+- Moved the gameplay guide to the Hub wiki and retained the v0.15.5 export tools. The published wiki data covers 22 features, 66 settings and two shortcuts.
+- Updated the ore rate tooltip across all ten languages. Preserved the four native shortcut strings in each 344-key bundle.
+- Added fixtures for stalled mining turns, repairs, reopened cuts, retaining wall openings and terrain yield replay. Compatibility tooling now accepts patch-level API identifiers. Release verification checks the packaged ZIP against the tested candidate.
+
 v0.15.5 [released]
 
 - Built from ATD `c2458a1` and AutoHelpers `3d9aef9`. Verified all 21 archive entries, save compatibility flags and the ten language bundles. Only the ATD DLL, manifest, public changelog and readme changed from 0.15.4. The extracted Release DLL passed all 12 fixture groups and the capture lifecycle and projection check. ZIP SHA-256 `E922DAE9EFB3F47E6359DDE249877AE360A3177A282ADC979B181A6CBC4FC55F`.

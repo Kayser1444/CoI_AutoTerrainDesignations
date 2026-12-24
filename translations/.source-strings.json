@@ -172,7 +172,7 @@
   "AutoTerrainDesignations.OreQualityMedium": "Medium",
   "AutoTerrainDesignations.OreQualityOff": "Off",
   "AutoTerrainDesignations.OreQualityValueTooltip": "{0}: minimum ore height {1:0.##} terrain tiles; minimum bottom density {2:P0}; minimum ore purity {3:P0}; minimum component size {4} connected tiles.",
-  "AutoTerrainDesignations.OreRateTip": "Estimated units per minute from assigned excavators. Assumes sufficient hauling and sorting capacity. Bigger trucks improve excavator efficiency. Mining priority does not.",
+  "AutoTerrainDesignations.OreRateTip": "Estimated units per minute from assigned excavators. Assumes sufficient hauling and sorting capacity. Trucks that hold a whole number of buckets reduce extra unloading. Mining priority does not affect the estimate.",
   "AutoTerrainDesignations.OreScanTip": "Rescan ore composition",
   "AutoTerrainDesignations.OreScanning": "Scanning…",
   "AutoTerrainDesignations.OreSlides": "Include landslides",

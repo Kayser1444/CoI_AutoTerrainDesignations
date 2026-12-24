@@ -861,7 +861,7 @@
   ],
   [
     "AutoTerrainDesignations.OreRateTip",
-    "Geschätzte Einheiten pro Minute der zugewiesenen Bagger bei ausreichender Transport- und Sortierkapazität. Größere Lkw erhöhen die Effizienz der Bagger. Die Abbaupriorität hat darauf keinen Einfluss."
+    "Geschätzte Einheiten pro Minute der zugewiesenen Bagger bei ausreichender Transport- und Sortierkapazität. Fasst ein Lkw eine ganze Zahl voller Schaufelladungen, sind weniger zusätzliche Entladungen nötig. Die Abbaupriorität beeinflusst die Schätzung nicht."
   ],
   [
     "AutoTerrainDesignations.OreTitle",

@@ -861,7 +861,7 @@
   ],
   [
     "AutoTerrainDesignations.OreRateTip",
-    "Beräknat antal enheter per minut från tilldelade grävmaskiner. Förutsätter tillräcklig transport- och sorteringskapacitet. Större lastbilar ökar grävmaskinernas effektivitet. Gruvprioriteten påverkar den inte."
+    "Beräknat antal enheter per minut från tilldelade grävmaskiner. Förutsätter tillräcklig transport- och sorteringskapacitet. Färre extra tömningar behövs om lastbilen rymmer ett helt antal skopor. Gruvprioriteten påverkar inte beräkningen."
   ],
   [
     "AutoTerrainDesignations.OreTitle",

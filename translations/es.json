@@ -861,7 +861,7 @@
   ],
   [
     "AutoTerrainDesignations.OreRateTip",
-    "Unidades estimadas por minuto de las excavadoras asignadas con suficiente capacidad de transporte y clasificación. Los camiones más grandes mejoran la eficiencia de las excavadoras. La prioridad minera no influye en ella."
+    "Unidades estimadas por minuto de las excavadoras asignadas, con capacidad de transporte y clasificación suficiente. Si el camión admite un número entero de cucharones llenos, se necesitan menos descargas adicionales. La prioridad minera no afecta a la estimación."
   ],
   [
     "AutoTerrainDesignations.OreTitle",

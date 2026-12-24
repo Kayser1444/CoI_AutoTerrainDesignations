@@ -861,7 +861,7 @@
   ],
   [
     "AutoTerrainDesignations.OreRateTip",
-    "Estimation des unités extraites par minute par les excavatrices assignées, avec une capacité de transport et de tri suffisante. De plus gros camions améliorent le rendement des excavatrices. La priorité d’extraction n’a pas d’effet."
+    "Estimation des unités extraites par minute par les excavatrices assignées, avec une capacité de transport et de tri suffisante. Si le camion peut contenir un nombre entier de godets pleins, il faut moins de déchargements supplémentaires. La priorité d’extraction ne modifie pas cette estimation."
   ],
   [
     "AutoTerrainDesignations.OreTitle",

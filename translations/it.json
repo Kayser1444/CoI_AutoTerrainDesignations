@@ -861,7 +861,7 @@
   ],
   [
     "AutoTerrainDesignations.OreRateTip",
-    "Unità stimate al minuto dagli escavatori assegnati, con capacità di trasporto e smistamento sufficiente. I camion più grandi migliorano l’efficienza degli escavatori. La priorità di estrazione non la modifica."
+    "Unità stimate al minuto per gli escavatori assegnati, con capacità di trasporto e smistamento sufficiente. Se il camion contiene un numero intero di benne piene, servono meno scarichi aggiuntivi. La priorità di scavo non influisce sulla stima."
   ],
   [
     "AutoTerrainDesignations.OreTitle",

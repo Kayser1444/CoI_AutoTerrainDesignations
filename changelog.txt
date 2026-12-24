@@ -1,3 +1,9 @@
+v0.15.6 | 2026-12-24
+
+* **Ore composition** now accounts for excavators topping up partial buckets in game version 0.8.9. A Standard Excavator now shows the same estimated output with pickups, standard trucks or a mix of both, assuming enough hauling capacity
+* Moved **Hybrid access search** and **Global Pathfinder** to the **Pathfinder** tab. You can set both options for the current world and for future worlds there
+* The gameplay guide is now available on the **CoI Hub wiki**
+
 v0.15.5 | 2026-12-23
 
 * Fixed: **Access warnings** now check the reach and clearance of the excavators assigned to the tower. The selected tier still controls the size of new ramps

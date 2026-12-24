@@ -14,9 +14,9 @@ pwsh -NoProfile -File ./tools/test-release.ps1
 The VS Code test task **Check AutoTerrainDesignations release (offline and
 in game)** runs the same command.
 
-Allow about 15–20 minutes. Close Captain of Industry first. Sign in to Steam
-and leave an ATD-enabled test save as the most recent save. The workspace
-launcher opens that save first. Use the desktop session with the local game,
+Allow about 15–20 minutes. Close Captain of Industry first. Sign in to Steam.
+The launcher opens the pinned Dragontail save before the suite loads each
+scenario from scratch. Use the desktop session with the local game,
 .NET 8, the sibling `CoI_KaysersWorkspace` and the [private inputs](#private-inputs).
 For another game installation, set `CAPTAIN_INDUSTRY_MANAGED_PATH` to its
 `Captain of Industry_Data/Managed` folder for both testing and packaging.

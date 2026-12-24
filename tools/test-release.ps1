@@ -133,7 +133,9 @@ function Invoke-LiveSuite {
             Copy-Item -LiteralPath $source -Destination "$root/$name" -Force
             $deployed[$name] = $hash
         }
-        $started = & $controller -Action Start @session | ConvertFrom-Json
+        # Bootstrap from a known ATD world, independent of the player's latest save.
+        $bootstrap = Import-Csv "$lab/worlds.csv" | Where-Object id -eq 'dt'
+        $started = & $controller -Action Start @session -LoadSave "$($bootstrap.world)/$($bootstrap.save)" | ConvertFrom-Json
         $report.log = $started.log
         $deadline = [datetime]::UtcNow.AddMinutes(2)
         while (!(Select-String -Quiet -SimpleMatch 'Game was initialized in' -LiteralPath $started.log)) {

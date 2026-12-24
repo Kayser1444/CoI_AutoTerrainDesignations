@@ -861,7 +861,7 @@
   ],
   [
     "AutoTerrainDesignations.OreRateTip",
-    "Unidades estimadas por minuto das escavadeiras designadas, com capacidade de transporte e separação suficiente. Caminhões maiores aumentam a eficiência das escavadeiras. A prioridade de mineração não afeta essa eficiência."
+    "Unidades estimadas por minuto das escavadeiras designadas, com capacidade de transporte e separação suficiente. Se o caminhão comporta um número inteiro de caçambas cheias, são necessárias menos descargas extras. A prioridade de mineração não afeta a estimativa."
   ],
   [
     "AutoTerrainDesignations.OreTitle",
