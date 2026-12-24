@@ -15,7 +15,7 @@ namespace AutoTerrainDesignations;
 
 internal sealed class OreMix
 {
-    internal readonly Dictionary<ExcavatorProto, (int Frame, double? Transfers, double Value)> Rates = new();
+    internal readonly Dictionary<ExcavatorProto, (int Frame, double Transfers, double Value)> Rates = new();
     internal readonly Dictionary<TerrainMaterialProto, double> Volume = new();
     internal readonly Dictionary<LooseProductProto, float> Products = new();
 

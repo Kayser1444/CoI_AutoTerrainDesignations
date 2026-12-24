@@ -14,6 +14,8 @@ class Excavator:
     frames: tuple
     sweep: tuple
     iterations: int
+    far_mine: tuple = ()
+    far_dump: tuple = ()
 
 
 SMALL = Excavator("Small", 6, range(2, 6), (10, 1.5, 2), (.6, .04, .06),
@@ -23,7 +25,8 @@ STANDARD = Excavator("Standard", 20, range(3, 8), (8, 1, 2), (.4, .025, .05),
 MEGA = Excavator("Mega", 60, range(4, 10), (6, .8, 1.5), (.25, .015, .03),
                  (4, .4), (30, 85, 50, 120), (2, 2, 1.5, 1, .5), 5)
 AMPHIBIOUS = Excavator("Amphibious", 16, range(4, 10), (8, 1, 2), (.3, .02, .05),
-                       (8, 1), (35, 58, 17, 63), (2, 1.5, 1, .5), 4)
+                       (8, 1), (35, 58, 17, 63), (2, 1.5, 1, .5), 4,
+                       (7, 46, 74), (6, 52, 78))
 
 
 def transit(distance, speed, acceleration, braking):
@@ -33,99 +36,80 @@ def transit(distance, speed, acceleration, braking):
 
 
 def transfers_per_scoop(bucket, capacities):
-    """Capacities of assigned compatible trucks, one entry per truck."""
-    ratios = [bucket / capacity for capacity in capacities if capacity > 0]
-    if not ratios:
-        return None
-    return sum(max(.75 * r, ceil(r) - 1) for r in ratios) / len(ratios)
+    costs = []
+    for capacity in capacities:
+        if capacity <= 0:
+            continue
+        if bucket > capacity:
+            costs.append(ceil(bucket / capacity) - 1)
+        else:
+            costs.append(bucket / capacity if capacity % bucket else 0)
+    return sum(costs) / len(costs) if costs else 0
 
 
 def simulate(machine, density, capacities=(), cycles=12000):
-    """Compare discrete movements/unloads against amortised inspector costs."""
+    """Compare discrete cycles with the inspector's amortized timing."""
     swing = transit(140, *machine.cabin)
     drive = transit(6, *machine.drive) + transit(90, *machine.steering, machine.steering[1])
-    volume = 20 * len(machine.reach)
+    volume = 22 * len(machine.reach)
     limit = sum(depth * (1 if radius == 0 else 4 * (radius + 1))
                 for radius, depth in enumerate(machine.sweep)) * machine.iterations
-    payload = min(.985 * machine.bucket, density * limit)
-    transfers = transfers_per_scoop(machine.bucket, capacities)
-    elapsed = expected = extra = mined = 0
-    for i in range(cycles):
-        distance = machine.reach[i % len(machine.reach)]
+    payload = min(machine.bucket, density * limit)
+    splits = transfers_per_scoop(machine.bucket, capacities)
+    timings = []
+    for distance in machine.reach:
         frames = machine.frames
-        if machine == AMPHIBIOUS and distance >= 7:
-            frames = (46, 74, *frames[2:])
+        if machine.far_mine and distance >= machine.far_mine[0]:
+            frames = (*machine.far_mine[1:], *frames[2:])
+        if machine.far_dump and distance >= machine.far_dump[0]:
+            frames = (*frames[:2], *machine.far_dump[1:])
         prepare, mine, unload, dump = (ceil(frame / 3) for frame in frames)
-        base = max(swing, prepare) + mine + max(swing, unload) + dump + 10
-        split_cost = dump if transfers is None else dump + 10
-        splits = machine.bucket / 85 if transfers is None else transfers
-        expected += base + split_cost * splits + drive * payload / (density * volume)
+        timings.append((max(swing, prepare) + mine + max(swing, unload) + dump + 9, dump + 9))
+    base, handoff = (sum(values) / len(timings) for values in zip(*timings))
+    expected = base + handoff * splits + drive * payload / (density * volume)
+    elapsed = extra = mined = 0
+    for i in range(cycles):
         extra += splits
         mined += payload / density
-        elapsed += base + int(extra) * split_cost + int(mined / volume) * drive
+        elapsed += timings[i % len(timings)][0] + int(extra) * handoff + int(mined / volume) * drive
         extra %= 1
         mined %= volume
-    assert abs(elapsed - expected) <= drive + split_cost + .001
-    return 600 * cycles * payload / elapsed
+    assert abs(elapsed - cycles * expected) <= drive + handoff + .001
+    return 600 * payload / expected
 
 
 def validate():
-    # 36-month trial, four machines per fleet. The first three rows provide
-    # calibration telemetry. No amphibious data enters parameter selection.
-    from statistics import median
-    observations = [(SMALL, 847, 33049, 35.028, 33.16),
-                    (STANDARD, 736, 34716, 100.750, 95.28),
-                    (MEGA, 446, 29507, 181.201, 189.57)]
-    angles = []
-    for model, scoops, turning_ticks, _, _ in observations:
-        speed, accel, brake = model.cabin
-        angles.append(speed * (turning_ticks / (2 * scoops) - speed * (1/accel + 1/brake) / 2))
-    assert round(median(angles) / 5) * 5 == 140
-    # Density is the projected product quantity divided by the cut volume.
-    # No material in this fixture reaches the depth limit at standard yield.
     density = 368227.27 / 196859.93
-    # Original reference with no compatible assignments.
-    for model, _, _, measured, historical in observations + [(AMPHIBIOUS, 0, 0, 85.5625, None)]:
-        predicted = simulate(model, density)
-        normal = simulate(model, 2)
-        reduced = simulate(model, 1.5)
+    # Build 640, tower 35. Four machines per trial. Mixed fleets held out.
+    trials = (
+        (SMALL, (20,), 3183), (SMALL, (60,), 3486),
+        (STANDARD, (20,), 10620), (STANDARD, (60,), 10500),
+        (MEGA, (60,), 22962), (MEGA, (180,), 22501),
+        (AMPHIBIOUS, (80,), 8656),
+        (STANDARD, (20, 60), 10680), (MEGA, (60, 180), 22337),
+    )
+    errors = []
+    for machine, fleet, total in trials:
+        predicted = simulate(machine, density, fleet)
+        measured = total / 96
         error = predicted / measured - 1
-        print(f"{model.name:12} {predicted:6.2f}/min  error {error:+6.1%}   "
-              f"75% pure ore yield {reduced/normal:.3f}")
-        assert abs(error) <= (.15 if historical is None else .10)
-        if historical:
-            assert abs(predicted / historical - 1) <= .10
-        assert 0 < simulate(model, .2) < reduced < normal < simulate(model, 4)
-
-
-def validate_fleets():
-    density = 368227.27 / 196859.93
-    for model, a, b, observed_a, observed_b, observed_mix in (
-        (SMALL, 20, 60, 3111, 3344, None),
-        (STANDARD, 20, 60, 8139, 9644, 8984),
-        (MEGA, 60, 180, 17558, 20236, 19181),
+        errors.append(abs(error))
+        print(f"{machine.name:12} {str(fleet):12} {measured:7.2f} {predicted:7.2f} {error:+6.2%}")
+        assert abs(error) < .02
+    print(f"Mean absolute percentage error {sum(errors)/len(errors):.2%}")
+    for machine, fleet, total, months in (
+        (SMALL, (60,), 5213, 36), (STANDARD, (60,), 16060, 36),
+        (MEGA, (60,), 35160, 36), (AMPHIBIOUS, (80,), 13152, 36),
+        (MEGA, (60, 180), 46038, 48),
     ):
-        low = simulate(model, density, [a] * 16)
-        high = simulate(model, density, [b] * 16)
-        mixed = simulate(model, density, [a, b] * 8)
-        assert low < mixed < high
-        # The average is over seconds per unit. Test unequal counts as well.
-        for n in (1, 4, 8, 15):
-            predicted = simulate(model, density, [a] * n + [b] * (16 - n))
-            assert abs(predicted - 16 / (n / low + (16 - n) / high)) < .02
-        assert abs(low * 96 / observed_a - 1) < .10
-        assert abs(high * 96 / observed_b - 1) < .10
-        interpolated = 2 / (96 / observed_a + 96 / observed_b)
-        if observed_mix is not None:
-            assert abs(interpolated * 96 / observed_mix - 1) < .05
-            assert abs(mixed * 96 / observed_mix - 1) < .05
-        print(f"{model.name:12} {a}: {low:.2f}  {b}: {high:.2f}  "
-              f"mixed model {mixed:.2f}  interpolated from trials {interpolated:.2f}")
-    assert abs(simulate(MEGA, density, [60, 180] * 8) * 192 / 39099 - 1) < .05
-    assert transfers_per_scoop(20, []) is None
-    assert transfers_per_scoop(120, [20]) >= 5
+        assert abs(simulate(machine, density, fleet) * months * 4 / total - 1) < .04
+        assert 0 < simulate(machine, .2) < simulate(machine, 1.5) < simulate(machine, 2) < simulate(machine, 4)
+    assert transfers_per_scoop(20, []) == transfers_per_scoop(20, [20, 60]) == 0
+    assert transfers_per_scoop(120, [20]) == 5
+    assert transfers_per_scoop(25, [20]) == 1
+    for n in (1, 4, 8, 15):
+        assert abs(transfers_per_scoop(6, [20] * n + [60] * (16 - n)) - .3 * n / 16) < 1e-12
 
 
 if __name__ == "__main__":
     validate()
-    validate_fleets()

@@ -667,7 +667,7 @@ namespace AutoTerrainDesignations
         public static LocStr OreMissing =
             Loc.Str("AutoTerrainDesignations.OreMissing", "Warning — unsupported excavators excluded: {0}", "Ore composition forecast.");
         public static LocStr OreRateTip =
-            Loc.Str("AutoTerrainDesignations.OreRateTip", "Estimated units per minute from assigned excavators. Assumes sufficient hauling and sorting capacity. Bigger trucks improve excavator efficiency. Mining priority does not.", "Ore composition forecast.");
+            Loc.Str("AutoTerrainDesignations.OreRateTip", "Estimated units per minute from assigned excavators. Assumes sufficient hauling and sorting capacity. Trucks that hold a whole number of buckets reduce extra unloading. Mining priority does not affect the estimate.", "Ore composition forecast.");
         public static LocStr OreTitle =
             Loc.Str("AutoTerrainDesignations.OreTitle", "Ore composition", "Title of the ore composition inspector panel.");
         public static LocStr OreDescription =

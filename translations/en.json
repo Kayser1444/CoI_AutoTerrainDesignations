@@ -861,7 +861,7 @@
   ],
   [
     "AutoTerrainDesignations.OreRateTip",
-    "Estimated units per minute from assigned excavators. Assumes sufficient hauling and sorting capacity. Bigger trucks improve excavator efficiency. Mining priority does not."
+    "Estimated units per minute from assigned excavators. Assumes sufficient hauling and sorting capacity. Trucks that hold a whole number of buckets reduce extra unloading. Mining priority does not affect the estimate."
   ],
   [
     "AutoTerrainDesignations.OreTitle",

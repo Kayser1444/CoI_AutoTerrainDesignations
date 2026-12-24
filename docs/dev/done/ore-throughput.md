@@ -1,6 +1,44 @@
 # Ore throughput benchmark
 
-## Method
+## 0.8.9 calibration
+
+The December 24 rerun used build 640, the same save hash, tower 35 and start tick 183411 as the original trials below. Each observation is the sum of positive changes in bucket contents across four excavators over 24 months, divided by 96. This counts mined units, including cargo still in the bucket. Mixed fleets had eight trucks of each size. The amphibious fleet had 12 trucks and the other fleets had 16. The incompatible Standard / haul control delivered zero and is excluded from fitting and error calculations.
+
+| Excavator | Truck capacity | Mined | Measured/min | Model/min | Error |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Small | 20 | 3183 | 33.16 | 33.22 | +0.20% |
+| Small | 60 | 3486 | 36.31 | 36.68 | +1.00% |
+| Standard | 20 | 10620 | 110.63 | 109.59 | −0.93% |
+| Standard | 60 | 10500 | 109.38 | 109.59 | +0.20% |
+| Mega | 60 | 22962 | 239.19 | 235.40 | −1.59% |
+| Mega | 180 | 22501 | 234.39 | 235.40 | +0.43% |
+| Amphibious | 80 | 8656 | 90.17 | 90.52 | +0.39% |
+| Standard | 20 + 60 | 10680 | 111.25 | 109.59 | −1.49% |
+| Mega | 60 + 180 | 22337 | 232.68 | 235.40 | +1.17% |
+
+Run `python tools/ore-throughput.py` to reproduce the offline predictions. Mean absolute percentage error is 0.82% with equal weight per row. The two mixed rows were excluded from parameter selection. All four 36-month controls and the 48-month mixed Mega run fall within 4%. These windows overlap the 24-month trials. All measurements come from one face. Actual inspector values can differ slightly because the offline fixture uses aggregate density and rounded motion parameters.
+
+The model samples both dig and dump animations across level reach. It retains a 140-degree swing and allows nine transition ticks per cycle and 22 cubic tiles per reachable distance before repositioning. Assume a full bucket up to the material sweep limit. For bucket B and effective truck capacity C, charge zero extra dumps when C is divisible by B, B/C when C is larger with a remainder, and ceil(B/C) − 1 when B exceeds C. Average by compatible assigned truck count. With no compatible trucks, use zero extra dumps for planning. Only one uneven combination was measured. Oversized buckets and uneven fleet weights have offline checks only.
+
+### Live inspector check on build 640
+
+At tick 183411 a temporary probe called the inspector's `ExcavationRate.For` and `FormatTotalRate` on the full landslide forecast for tower 35. The scan covered 196,859.93 cubic tiles and 368,227.30 units. The table shows raw rates per excavator and formatted totals for four machines. Each mixed fleet had eight trucks of each listed capacity.
+
+| Excavator | Fleet capacities tested | Offline | Live | Tower display |
+| --- | --- | ---: | ---: | ---: |
+| Small | 20 | 33.223 | 33.223 | 132.9/min |
+| Small | 60 | 36.675 | 36.675 | 146.7/min |
+| Standard | 20, 60, mixed | 109.593 | 109.604 | 438.4/min |
+| Mega | 60, 180, mixed | 235.395 | 235.336 | 941.3/min |
+| Amphibious | 80 | 90.517 | 90.506 | 362/min |
+
+All four individual rates agreed in each trial. Tower totals matched their sum before rounding. Switching Small from 60 to 20 and back restored its initial rate on the same scan. Standard with only 180-unit trucks had zero compatible trucks and retained the 109.604 planning estimate. The check covered the calculation and formatting paths only. Panel rendering was not inspected.
+
+## Historical benchmark before 0.8.9
+
+The sections below preserve the original measurements and superseded model for comparison.
+
+### Method
 
 The December 12, 2026 test used the cleared level approach at mine tower 35 in ATD test 2, starting each run at simulation tick 183411. The original save and its separate backup have SHA-256 `04512A5CBCA3A5775D1FAB0432640B2B37A013E66DC70011400312FFDCE42E07`. No test progress was saved over the baseline.
 
@@ -15,7 +53,7 @@ Each run used four excavators of one model. Conventional fleets used 16 standard
 
 Cumulative monthly rates at 24 and 36 months differed by less than 1% for each model. Adjusted rates exclude ticks spent waiting with the shovel and cabin already positioned or with a fuel or speed penalty. These counters approximate unconstrained throughput. Turning, shovel activity and motion can overlap and should never be summed as exclusive states. The game logged dump-target distance assertions during the initial run. Results describe this setup only.
 
-## Paired truck comparison
+### Paired truck comparison
 
 The additional trials changed the 16 assigned trucks in memory, using the original truck positions for the replacement fleet. Each trial ran 24 months. The repeat controls used the original standard trucks. A partial unload is a decrease in bucket quantity with some material left in the bucket. An excavator may perform several per scoop.
 
@@ -28,7 +66,7 @@ The additional trials changed the 16 assigned trucks in memory, using the origin
 
 These results support a truck-size effect even with sufficient hauling capacity. Fleet changes also change movement, access and the sequence of mined tiles. This comparison cannot isolate every cause. The reference forecast above predates truck weighting. It still applies when no compatible truck is assigned.
 
-## Assigned truck model and mixed-fleet validation
+### Assigned truck model and mixed-fleet validation
 
 Each comparison ran for 24 months from the same paused save. Four unpaused excavators worked with 16 trucks. In the mixed trials every other truck was replaced in memory to keep the starting positions comparable. The forecast uses the game's `ExcavatorProto.IsTruckSupported` check per excavator type and reads each compatible truck's effective capacity. A paused truck still counts as assigned. Live cargo, temporary delays, route length and available sorting capacity do not enter the calculation.
 
@@ -58,11 +96,11 @@ The table uses the offline model for consistency. The running game reported 92.0
 
 Truck counts approximate how often each truck type participates. Queues and trip times can change that distribution. Only the two even splits were measured in-game. The offline checks exercise uneven weights as well.
 
-## Forecast
+### Forecast
 
 The baseline contained approximately 320,862 product units within designated cuts and 368,227 units including projected landslides. The projected cut volume was 196,860 cubic tiles. Direct and projected volumes come from one scan with the same per-tile target heights. The forecast reuses the material-aware world hazard projection with a tower-specific layout. The lowest cut ceiling per tile supplies the stable envelope. Each column contributes only once per mode. The predictor estimates the final shape, so the extra volume is an approximation. The benchmark excavated only part of the site and did not verify the entire landslide quantity.
 
-Run `python tools/ore-throughput.py` for the offline 12,000-cycle comparison and regression checks. The C# model amortizes the same travel and transfer cycles. Cabin preparation overlaps turning. The level face uses a six-tile drive, 90-degree steering change, a five-tile dump distance, 20 cubic tiles per reachable distance and ten transition ticks. The shared fill fraction is 98.5%. The fallback allowance of one extra dump per 85 units approximates observed dumping time under standard hauling. No vanilla model ID enters the runtime calculation.
+The earlier C# model amortized the same travel and transfer cycles. Cabin preparation overlaps turning. The level face uses a six-tile drive, 90-degree steering change, a five-tile dump distance, 20 cubic tiles per reachable distance and ten transition ticks. The shared fill fraction is 98.5%. The fallback allowance of one extra dump per 85 units approximates observed dumping time under standard hauling. No vanilla model ID enters the runtime calculation.
 
 An initial 125-degree swing predicted 90.74/min for the held-out Amphibious Excavator before its result was reviewed. The final 140-degree swing comes from the median inferred angle for Small, Standard and Mega rounded to five degrees. Their approximate angles were 137, 141 and 164 degrees. The Amphibious measurement was excluded from calibration. The reference prediction is within 2.4% of its measured rate. No custom excavator was available for independent testing.
 

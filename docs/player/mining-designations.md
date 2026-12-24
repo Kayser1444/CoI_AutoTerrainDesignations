@@ -243,7 +243,7 @@ Open a mine tower or an assigned excavator to see the remaining quantity, percen
 
 The tower total includes every assigned excavator except those manually paused. Each excavator shows its own potential output even while paused. Unassigned excavators have no composition panel. Use the vanilla selector for individual priorities. Tower cards still let you set a common priority. Priorities change the extraction order and leave the long-term forecast unchanged.
 
-Truck capacity affects unloading time. ATD checks compatibility separately for each excavator model and gives every assigned compatible truck equal weight. For example, a Standard Excavator with eight pickups and eight standard trucks uses the average of the two unloading times. A Mega ignores those pickups. If no compatible trucks are assigned, the panel uses the original reference estimate for planning. An excavator in that situation can still be stuck with a full bucket.
+ATD gives each compatible truck equal weight. A 20-unit bucket fills a 20-unit pickup in one load and a 60-unit truck in three. Both get the same forecast because the excavator can top up its bucket between trucks. A 6-unit bucket leaves a remainder with pickups, so ATD allows extra unloading time. Without compatible trucks, ATD shows the planning rate for a fleet that takes whole buckets. The excavator can still be stuck with a full bucket.
 
 The forecast assumes a typical working face, continuous operation and adequate hauling and sorting. Doubling a fleet of identical trucks leaves the estimate unchanged. Local terrain, traffic, fuel and maintenance can change actual production. Unsupported excavators are flagged and excluded. A dash means no estimate is available. Zero means no active capacity.
 

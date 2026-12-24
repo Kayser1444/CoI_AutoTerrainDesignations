@@ -12,11 +12,8 @@ internal static class ExcavationRate
 {
     // Shared assumptions from the level-face benchmark in docs/dev/done/ore-throughput.md.
     private const double SwingDegrees = 140;
-    private const double VolumePerReachTile = 20;
-    private const double TypicalFill = 0.985;
-    private const double ReferenceUnitsPerExtraDump = 85;
-    private const double SplitFactor = 0.75;
-    private const int TransitionTicks = 10;
+    private const double VolumePerReachTile = 22;
+    private const int TransitionTicks = 9;
 
     private sealed class Cycle
     {
@@ -44,7 +41,7 @@ internal static class ExcavationRate
             for (int d = p.MinMiningDistance.Value; d <= p.MaxMiningDistance.Value; d++)
             {
                 var mine = p.MineAnimations[p.GetMineTimingsIndex(new RelTile1f(d * d), RelTile1f.Zero)];
-                var dump = p.DumpAnimations[p.GetDumpTimingsIndex(new RelTile1f(25), RelTile1f.Zero)];
+                var dump = p.DumpAnimations[p.GetDumpTimingsIndex(new RelTile1f(d * d), RelTile1f.Zero)];
                 DumpTicks += (double)dump.DumpDuration.Ticks / span;
                 DigTicks += (Math.Max(swing, mine.PrepareToMineDuration.Ticks) + mine.MineDuration.Ticks
                     + Math.Max(swing, dump.PrepareToDumpDuration.Ticks) + dump.DumpDuration.Ticks
@@ -65,18 +62,16 @@ internal static class ExcavationRate
             return distance / peak + peak * ramp / 2;
         }
 
-        internal double Estimate(OreMix mix, double? transfers)
+        internal double Estimate(OreMix mix, double transfers)
         {
             // Moving to the next truck adds a handoff as well as a dump animation.
-            double extraTicks = !transfers.HasValue
-                ? DumpTicks * Bucket / ReferenceUnitsPerExtraDump
-                : (DumpTicks + TransitionTicks) * transfers.Value;
+            double extraTicks = (DumpTicks + TransitionTicks) * transfers;
             double ticks = 0, quantity = 0;
             foreach (var pair in mix.Volume)
             {
                 double density = pair.Key.MinedQuantityPerTileCubed.Value.ToFloat();
                 double units = density * pair.Value;
-                double payload = Math.Min(Bucket * TypicalFill, Sweep * density);
+                double payload = Math.Min(Bucket, Sweep * density);
                 if (payload <= 0) return double.NaN;
                 ticks += units / payload * (DigTicks + extraTicks) + pair.Value / ReachVolume * TravelTicks;
                 quantity += units;
@@ -87,27 +82,30 @@ internal static class ExcavationRate
 
     private static readonly ConditionalWeakTable<ExcavatorProto, Cycle> s_cycles = new();
 
-    // Each assigned compatible truck gets one vote. Averaging the extra time
-    // preserves the cost of a small truck even when much larger ones are present.
-    private static double? ExtraTransfers(ExcavatorProto proto, MineTower? tower)
+    // Average extra dumps per scoop across assigned compatible trucks.
+    private static double ExtraTransfers(ExcavatorProto proto, MineTower? tower)
     {
         double sum = 0;
         int count = 0;
-        double bucket = proto.Capacity.Value;
+        int bucket = proto.Capacity.Value;
         if (tower != null)
         {
             foreach (var vehicle in tower.AllVehicles)
             {
                 if (vehicle is not Truck truck || truck.Capacity.Value <= 0 ||
                     !proto.IsTruckSupported(truck.Prototype)) continue;
-                double ratio = bucket / truck.Capacity.Value;
-                // Even an empty truck cannot take more than its capacity.
-                sum += Math.Max(SplitFactor * ratio, Math.Ceiling(ratio) - 1);
+                int capacity = truck.Capacity.Value;
+                // Top-ups align whole bucket loads. Otherwise allow one split per
+                // truck, or the unavoidable extra dumps for an oversized bucket.
+                if (bucket > capacity)
+                    sum += Math.Ceiling((double)bucket / capacity) - 1;
+                else if (bucket > 0 && capacity % bucket != 0)
+                    sum += (double)bucket / capacity;
                 count++;
             }
         }
         // Keep the planning estimate available before any trucks are assigned.
-        return count == 0 ? (double?)null : sum / count;
+        return count == 0 ? 0 : sum / count;
     }
 
     private static double GetRate(OreMix mix, ExcavatorProto proto, MineTower? tower)
@@ -128,7 +126,7 @@ internal static class ExcavationRate
         catch (Exception ex)
         {
             Log.Warning($"[ATD] Cannot estimate {proto.Id}: {ex.Message}");
-            mix.Rates[proto] = (frame, null, double.NaN);
+            mix.Rates[proto] = (frame, 0, double.NaN);
             return double.NaN;
         }
     }
