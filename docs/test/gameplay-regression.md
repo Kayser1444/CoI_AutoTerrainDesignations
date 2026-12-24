@@ -525,9 +525,13 @@ at (1452, 1804). All seven original squares stayed complete from tick
 
 The offline mining fixtures exercise the initial and retry goals,
 the exclusive height bounds, ocean exemption, full clearance, and the
-disconnected patch. Keep the early-widening case as a positive control.
-Pending approaches can still open a turn. Once the adjacent orders
-are finished, a ready cut needs a reachable position on the live surface.
+disconnected patch. The [turn fixture](../../src/ATD.MiningFixtures.cs)
+compares widening before excavation with widening after the stall at
+24/25. A pending approach can still open the turn. Once it finishes,
+the last point needs a reachable position on the live surface. The fixture
+checks the combined alert after each repair, after completion and when a
+slide reopens the point with the lower route cut off. The independent
+warning at (1096, 732) on tower 31793 must remain throughout.
 
 The 0.15.5 check found four groups on December 21 and two on December 23.
 The December 21 connectors reduced the count to three and then one.

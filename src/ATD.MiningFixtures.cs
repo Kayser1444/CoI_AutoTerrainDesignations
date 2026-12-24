@@ -22,6 +22,9 @@ namespace AutoTerrainDesignations
         internal static bool ValidateMiningExtractionFixtures(out string failure)
         {
             if (!ValidateRetainingWalls(out failure)) return false;
+#if ATD_REPLAY_LAB
+            if (!TerrainRegression.ValidateRetainedYield(out failure)) return false;
+#endif
             if (!ValidateTowerGroundStart(out failure)) return false;
             if (!ValidateManualRampAccess(out failure)) return false;
             if (!ValidateProjectedMiningAccess(out failure)) return false;
@@ -568,33 +571,69 @@ namespace AutoTerrainDesignations
             failure = "The T3 cannot use a diagonal turn to cover the seven squares beyond the pinch point.";
             if (blocked.Count != 1 || blocked[0].Count != 7 || !blocked[0].Contains(new Tile2i(1448, 1800))
                 || !blocked[0].Contains(new Tile2i(1452, 1812))) return false;
-            profiles.Add(new Tile2i(1444, 1796), flat);
+            var widening = new Tile2i(1444, 1796);
+            profiles.Add(widening, flat);
             failure = "One extra flat square must open the T3 turn and clear the whole group.";
             if (Review().Count != 0) return false;
+            profiles.Remove(widening);
 
-            // After those approaches have actually been dug, the first lower
-            // addition leaves two patches touching only at a corner. Their
-            // target profiles alone still predict a continuous floor.
-            profiles.Add(new Tile2i(1452, 1808), new(-8, -6, -4, -6));
+            // Repeat the repairs after the T3 has stalled at 24/25. Keep
+            // tower 31793 as an independent warning in the combined alert.
+            var approach = new Tile2i(1452, 1808);
             var last = new Tile2i(1452, 1812);
             var near = new Tile2i(1449, 1809);
             var stand = new Tile2i(1453, 1813);
-            var connected = new HashSet<Tile2i> { near };
-            bool CanFinish()
+            var upper = new Tile2i(1464, 1816);
+            var connected = new HashSet<Tile2i> { near, upper };
+            const uint lastPoint = 1u << 23;
+            var pending = new Dictionary<Tile2i, uint> { [last] = lastPoint };
+            var spur = new Tile2i(1096, 732);
+            var tower31793 = new AccessWatch { Blocked = { new() { spur } } };
+            var tower14419 = new AccessWatch();
+            bool lowerClear = false;
+            bool AlertsMatch(params Tile2i[] expected)
             {
-                var goals = new LiveMiningGoals(_ => (4, false), _ => -2.5f, _ => true);
-                var test = new RampAccessReview(profiles, new(profiles.Keys), 5, _ => 1, _ => false, goals, new() { last });
+                var goals = new LiveMiningGoals(_ => (4, false), t => t == upper ? 1 : -2.5f,
+                    t => t != stand || lowerClear);
+                var test = new RampAccessReview(profiles, new(profiles.Keys), 5, _ => 1, _ => false,
+                    goals, new(pending.Keys));
                 foreach (var origin in profiles.Keys) test.Add(origin, (_, _) => false);
                 foreach (var tile in connected) test.Enter(tile);
                 while (test.Step(_ => { })) { }
-                test.CheckDigReach(last, 1u << 23, 9, connected);
-                return test.Accessible.Contains(last);
+                var bank = new MiningBankAccess(5, _ => 1, new MiningCutProjection((_, _) => null, 0.66f), _ => false);
+                foreach (var _ in test.CheckMiningAccess(pending, 9, connected, bank, _ => true)) { }
+                tower14419.Blocked = FindBlockedClusters(pending.Keys, profiles, test.Accessible);
+                tower14419.Accessible = new(pending.Keys.Where(test.Accessible.Contains));
+                var alerts = MergeBlockedClusters(new() { tower14419, tower31793 }).ToList();
+                return alerts.Count == expected.Length && alerts.All(a => a.Count == 1)
+                    && new HashSet<Tile2i>(alerts.Select(a => a[0])).SetEquals(expected);
             }
+            failure = "Widening the upper turn after the stall cannot restore the last T3 goal.";
+            if (!AlertsMatch(spur, last)) return false;
+            profiles.Add(widening, flat);
+            if (!AlertsMatch(spur, last)) return false;
+
+            // A projected approach may still open the turn. Once finished,
+            // its two patches touch only at a corner on the live surface.
+            profiles.Add(approach, new(-8, -6, -4, -6));
+            pending[approach] = 1u;
+            failure = "The pending approach can still open the turn. Only tower 31793 should warn.";
+            if (!AlertsMatch(spur)) return false;
+            pending.Remove(approach);
             failure = "The completed turn cannot project T3 access across a corner to the last mining point.";
-            if (CanFinish()) return false;
+            if (!AlertsMatch(spur, last)) return false;
+            profiles.Add(new Tile2i(1452, 1804), new(-8, -6, -6, -8));
             connected.Add(stand);
-            failure = "Joining the lower patch must let the T3 finish from (1453, 1813).";
-            if (!CanFinish()) return false;
+            failure = "The lower patch needs full T3 clearance to clear only tower 14419.";
+            if (!AlertsMatch(spur, last)) return false;
+            lowerClear = true;
+            if (!AlertsMatch(spur)) return false;
+            pending.Clear();
+            connected.Remove(stand);
+            failure = "Completed work must stay quiet until a slide reopens the stranded point.";
+            if (!AlertsMatch(spur)) return false;
+            pending[last] = lastPoint;
+            if (!AlertsMatch(spur, last)) return false;
             failure = string.Empty;
             return true;
         }
