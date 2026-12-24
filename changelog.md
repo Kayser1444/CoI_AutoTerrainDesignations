@@ -1,3 +1,5 @@
+v0.15.7 [unreleased]
+
 v0.15.6 [released]
 
 - Packaged from ATD `a8a06ca` with AutoHelpers `1dd1e88`. Verified all 21 archive entries, ten 344-key bundles and 12 Release DLL fixture groups. ZIP SHA-256 `25A3104B6971C96A4E8D18D599E8DE250B05D97796FC3060E68540ED07C3B03A`.
