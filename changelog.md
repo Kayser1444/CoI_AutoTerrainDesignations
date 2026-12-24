@@ -1,5 +1,6 @@
-v0.15.6 [unreleased]
+v0.15.6 [packaged]
 
+- Packaged from ATD `a8a06ca` with AutoHelpers `1dd1e88`. Verified all 21 archive entries, ten 344-key bundles and 12 Release DLL fixture groups. ZIP SHA-256 `25A3104B6971C96A4E8D18D599E8DE250B05D97796FC3060E68540ED07C3B03A`.
 - Full regression run `20261224-211316-754` passed on 0.8.9 build 640 with AutoHelpers `1dd1e88`. All 20 terrain cases, 14 embedded fixture groups and eight live scenarios passed with unchanged expectations. Both deep plots finished all 16 cells and all five input save hashes matched.
 - The first launch picked an unrelated save with an unavailable mod. The runner now starts from the pinned Dragontail save. The full suite above ran after that change.
 - Recalibrated ore throughput for 0.8.9 bucket top-ups. Whole bucket loads have no split penalty. Other fleets use effective truck capacity and compatible truck counts. The nine measured fleets averaged 0.82% absolute prediction error. Live inspector calculations agreed with the offline model within 0.026%. See [fleet measurements](docs/dev/done/ore-throughput.md).
