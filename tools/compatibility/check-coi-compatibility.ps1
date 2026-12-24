@@ -4,7 +4,7 @@ param(
     [string]$DecompiledRoot = (Join-Path $env:APPDATA 'Captain of Industry\Mafi'),
     [string]$ManagedPath = $env:CAPTAIN_INDUSTRY_MANAGED_PATH,
     [string]$OutputDirectory = (Join-Path $env:TEMP ('coi-decompile-reports\audit-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
-    [ValidatePattern('^\d+\.\d+$')][string]$ApiRelease,
+    [ValidatePattern('^\d+\.\d+(?:\.\d+)?$')][string]$ApiRelease,
     [string]$OfficialMarkdownPath,
     [string]$PythonPath = 'python',
     [string]$BaseRef,
@@ -149,7 +149,7 @@ $lines.Add("Reference refresh: $($evidence.refresh). Static triage: $($evidence.
 $lines.Add('')
 $officialReport = Join-Path $output 'official-api-impact.md'
 if (Test-Path -LiteralPath $officialReport) { $lines.Add((Get-Content -LiteralPath $officialReport -Raw)) }
-else { $lines.Add('Official notes were not checked; pass an explicit -ApiRelease (for example 4.3).') }
+else { $lines.Add('To check the official notes, pass the published release identifier (for example -ApiRelease 0.8.9).') }
 $lines.Add('')
 $lines.Add('## API opportunities')
 $lines.Add('')

@@ -20,13 +20,26 @@ Read workspace and affected-project instructions before running it.
   alone does not authorize code changes, releases or publishing. Do not ask again
   for permission the user already gave.
 
-Pass the developer's explicit API release (for example `-ApiRelease 4.3`). Do not
-derive `4.3` arithmetically from game version `0.8.8`. If unknown, discover it at
-`https://coigame.com/Modding/Api-Changes` or continue with the evidence gap stated.
+Check MaFi's [official API changes](https://coigame.com/Modding/Api-Changes)
+for the published version range. Release pages use
+`https://coigame.com/Modding/Api-Changes/<game-version>`, for example
+[0.8.9](https://coigame.com/Modding/Api-Changes/0.8.9). Append `/Download`
+for the Markdown export. Pass the exact release identifier from the page URL
+to `-ApiRelease`. Check the index for hotfix coverage and avoid inferring the
+identifier from an update label such as `4.3`. If no matching diff is published,
+record the gap and continue with local evidence.
+
+Check MaFi's [official changelog](https://coigame.com/Changelog) for the
+intended behavior of the target game version. Use
+`https://coigame.com/Changelog/<game-version>`, for example
+[0.8.9](https://coigame.com/Changelog/0.8.9). Check which hotfixes the page
+covers. Cite the relevant notes in the report and compare them with the
+installed build and affected mod code. Flag discrepancies or missing coverage.
+Release notes alone cannot establish API compatibility or runtime behavior.
 
 ```powershell
 & '<Mods>\AutoTerrainDesignations\tools\compatibility\check-coi-compatibility.ps1' `
-  -Refresh -ApiRelease 4.3 -RunBinaryChecks -PythonPath '<available Python executable>'
+  -Refresh -ApiRelease 0.8.9 -RunBinaryChecks -PythonPath '<available Python executable>'
 ```
 
 The wrapper captures the official Markdown export, records its URL, time and

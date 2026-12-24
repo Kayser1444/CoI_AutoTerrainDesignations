@@ -48,7 +48,7 @@ class OfficialApiTests(unittest.TestCase):
         self.assertIn('public int Value;', report)
         self.assertIn('public string Value;', report)
 
-    def run_import(self, content, source='class Added {}'):
+    def run_import(self, content, source='class Added {}', release='4.3'):
         with tempfile.TemporaryDirectory(prefix='coi-api-test-') as directory:
             root = Path(directory)
             local = root / 'source.md'
@@ -59,7 +59,7 @@ class OfficialApiTests(unittest.TestCase):
             before = (src / 'Use.cs').read_bytes()
             output = root / 'report'
             result = subprocess.run([sys.executable, str(Path(__file__).with_name('official_api.py')),
-                                     '--release', '4.3', '--workspace', str(root), '--input', str(local),
+                                     '--release', release, '--workspace', str(root), '--input', str(local),
                                      '--output', str(output)], capture_output=True, text=True)
             self.assertEqual((src / 'Use.cs').read_bytes(), before)
             metadata = json.loads((output / 'official-api-source.json').read_text())
@@ -73,6 +73,11 @@ class OfficialApiTests(unittest.TestCase):
         self.assertEqual(metadata['method'], 'local-import')
         self.assertEqual(len(metadata['sha256']), 64)
         self.assertEqual(impact['sourceLeads'][0]['candidates'], ['Other.Added'])
+
+    def test_game_version_uses_published_download_url(self):
+        code, metadata, _ = self.run_import(DIFF, release='0.8.9')
+        self.assertEqual(code, 0)
+        self.assertEqual(metadata['url'], 'https://coigame.com/Modding/Api-Changes/0.8.9/Download')
 
     def test_html_error_is_not_a_clean_report(self):
         code, metadata, _ = self.run_import('<html>Sign in</html>')

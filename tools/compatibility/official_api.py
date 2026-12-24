@@ -81,15 +81,15 @@ def additions_report(records, hits):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release", required=True, help="Explicit API release, e.g. 4.3; never inferred from 0.8.8")
+    parser.add_argument("--release", required=True, help="Release identifier from the official API changes URL, e.g. 0.8.9")
     parser.add_argument("--workspace", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--input", type=Path, help="Previously downloaded official Markdown")
     parser.add_argument("--target-version", help="Expected game version; report any source mismatch")
     parser.add_argument("--project", action="append", choices=MAINTAINED)
     args = parser.parse_args()
-    if not re.fullmatch(r"\d+\.\d+", args.release):
-        parser.error("release must look like 4.3")
+    if not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", args.release):
+        parser.error("release must look like 0.8.9 or 4.3")
     args.output.mkdir(parents=True, exist_ok=True)
     url = f"https://coigame.com/Modding/Api-Changes/{args.release}/Download"
     now = dt.datetime.now(dt.timezone.utc).isoformat()
