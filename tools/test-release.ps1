@@ -2,8 +2,12 @@
 # Run from the installed ATD checkout. -Verify only reads the last release check.
 [CmdletBinding(DefaultParameterSetName='Full')]
 param(
-    [Parameter(ParameterSetName='Verify')]
+    [Parameter(ParameterSetName='Verify', Mandatory)]
     [switch]$Verify,
+    [Parameter(ParameterSetName='Verify')]
+    [switch]$PassThru,
+    [Parameter(ParameterSetName='Verify')]
+    [ValidateNotNullOrEmpty()][string]$ZipPath,
     [Parameter(ParameterSetName='Offline')]
     [switch]$OfflineOnly,
     [string]$Managed = $env:CAPTAIN_INDUSTRY_MANAGED_PATH
@@ -13,6 +17,7 @@ Set-StrictMode -Version Latest
 . "$PSScriptRoot/atd-package.ps1"
 if (!$Managed) { $Managed = 'C:\Program Files (x86)\Steam\steamapps\common\Captain of Industry\Captain of Industry_Data\Managed' }
 $root = (Resolve-Path "$PSScriptRoot/..").Path
+. "$root/external/CoI_AutoHelpers/build/CoI.ReleasePackage.ps1"
 $lab = "$PSScriptRoot/AccessV2FixtureRunner"
 $controller = "$root/../CoI_KaysersWorkspace/tools/coi-game.ps1"
 $results = "$root/artifacts/regression/release"
@@ -42,7 +47,9 @@ $scenarios = [ordered]@{
 function Get-CandidateHash {
     # Commits and the changelog's subsequent [packaged] marker must not invalidate the check.
     $files = @(
-        Get-Item "$root/AutoTerrainDesignations.csproj","$root/manifest.json","$root/config.json",
+        Get-Item "$root/AutoTerrainDesignations.csproj","$root/AutoTerrainDesignations.sln","$root/manifest.json","$root/config.json",
+            "$root/Thumbnail.png","$root/changelog.txt","$root/readme.md","$root/LICENSE",
+            "$root/external/CoI_AutoHelpers/build/CoI.ReleasePackage.ps1",
             "$root/build.ps1","$PSScriptRoot/test-release.ps1","$PSScriptRoot/atd-package.ps1","$PSScriptRoot/sync-english.ps1"
         Get-ChildItem "$root/src" -Recurse -File -Filter *.cs
         Get-ChildItem "$root/assets" -Recurse -File
@@ -53,7 +60,7 @@ function Get-CandidateHash {
         }
         Get-ChildItem "$lab/*" -File -Include *.cs,*.csproj,*.csv,*.model,test-*.ps1
         Get-Item $controller,"$root/../CoI_KaysersWorkspace/tools/coi-game-readiness.ps1"
-        Get-ChildItem $Managed -File -Filter 'Mafi*.dll'
+        Get-ChildItem "$Managed/*" -File -Include 'Mafi*.dll','UnityEngine*.dll'
         Get-Item "$Managed/Facepunch.Steamworks.Win64.dll"
     )
     $lines = foreach ($file in $files | Sort-Object FullName) {
@@ -83,7 +90,13 @@ if ($Verify) {
         $report.stage -ne 'complete' -or $report.package -ne 'PASS' -or $report.live.Count -ne 0)) {
         throw 'Expected a completed offline 0.15.1 hotfix report including the Release package checks.'
     }
+    if ($report.stage -ne 'complete' -or $report.offlineOnly -ne [bool]$OfflineOnly -or
+        $report.version -cne (Get-Content -Raw -LiteralPath "$root/manifest.json" | ConvertFrom-Json).version) {
+        throw "ATD requires a complete report for this release. $instructions"
+    }
     Assert-Complete $report
+    if ($ZipPath) { Assert-CoIReleasePackage $root $report.candidate $ZipPath }
+    if ($PassThru) { $report.candidate }
     if ($OfflineOnly) { Write-Warning 'ATD 0.15.1 only: live scenarios waived. Verified offline results and package checks.' }
     Write-Host "Verified ATD $($report.version) regression results from $($report.run)."
     return

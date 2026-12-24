@@ -17,11 +17,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/tools/atd-package.ps1"
+. "$PSScriptRoot/external/CoI_AutoHelpers/build/CoI.ReleasePackage.ps1"
 $solution = Join-Path $PSScriptRoot 'AutoTerrainDesignations.sln'
 $manifestPath = Join-Path $PSScriptRoot 'manifest.json'
 $artifactsDir = Join-Path $PSScriptRoot 'artifacts'
 $stagingDir = Join-Path $artifactsDir 'package'
-$archiveDir = Join-Path $PSScriptRoot 'archive'
 
 if ($CheckPackage) {
     if ($Package -or $ReplayLab) { throw 'CheckPackage requires a normal build and cannot publish a ZIP.' }
@@ -33,15 +33,17 @@ if ($Package -and $ReplayLab) {
     throw 'The replay lab is for local development and cannot be packaged.'
 }
 
-function Assert-ReleaseRegression {
+function Get-VerifiedCandidate {
     if ($Package -and $Configuration -eq 'Release') {
         $check = @{}
         if ($CurrentManagedPath) { $check.Managed = $CurrentManagedPath }
-        & "$PSScriptRoot/tools/test-release.ps1" -Verify @check
+        $hash = & "$PSScriptRoot/tools/test-release.ps1" -Verify -PassThru @check
+        if ($hash -isnot [string] -or $hash -notmatch '^[0-9a-f]{64}$') { throw 'No verified ATD candidate.' }
+        return $hash
     }
 }
 
-Assert-ReleaseRegression
+$candidate = Get-VerifiedCandidate
 Write-Host "Building AutoTerrainDesignations ($Configuration)..."
 $buildArguments = @('-c', $Configuration, "-p:EnableReplayLab=$($ReplayLab.IsPresent)")
 if ($CheckPackage) { $buildArguments += '-p:SkipModDeployment=true' }
@@ -56,8 +58,6 @@ if (-not ($Package -or $CheckPackage)) {
     exit 0
 }
 
-# The build may have synchronized English translations. Check again before moving any ZIP.
-Assert-ReleaseRegression
 if (-not (Test-Path $manifestPath)) {
     throw 'manifest.json was not found.'
 }
@@ -67,7 +67,6 @@ $packageId = if ($manifest.id) { [string]$manifest.id } else { 'AutoTerrainDesig
 $packageVersion = if ($manifest.version) { [string]$manifest.version } else { 'dev' }
 
 $packageRootName = 'AutoTerrainDesignations'
-$zipPath = Join-Path $PSScriptRoot ("{0}-{1}.zip" -f $packageId, $packageVersion)
 $packageRootDir = Join-Path $stagingDir $packageRootName
 $binaryDirectory = Join-Path $PSScriptRoot "bin\$Configuration\net48"
 Assert-AtdDependencies $binaryDirectory
@@ -141,22 +140,12 @@ try {
         return
     }
 
-    # Only archive the previous package once its replacement has passed verification.
-    New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null
-    foreach ($oldZip in Get-ChildItem -Path $PSScriptRoot -Filter "$packageId-*.zip" -File) {
-        Move-Item -LiteralPath $oldZip.FullName -Destination (Join-Path $archiveDir $oldZip.Name) -Force
-        Write-Host "Archived: $($oldZip.Name)"
-    }
-    $output = [IO.File]::Open($zipPath, [IO.FileMode]::CreateNew)
-    try { $zipStream.WriteTo($output) } finally { $output.Dispose() }
-    $zipStream.Position = 0
-    if ((Get-FileHash -LiteralPath $zipPath).Hash -ne (Get-FileHash -InputStream $zipStream).Hash) {
-        throw "Written ZIP differs from the verified archive: $zipPath"
-    }
+    # The build may have synchronized English translations. Recheck before moving any ZIP.
+    if ((Get-VerifiedCandidate) -cne $candidate) { throw 'ATD candidate changed during packaging.' }
+    Save-CoIReleasePackage $zipStream $PSScriptRoot $packageId $packageVersion $candidate
 }
 finally {
     $zipStream.Dispose()
 }
 
-Write-Host "Created package: $zipPath"
 exit 0

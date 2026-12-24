@@ -2,8 +2,10 @@
 
 ## Standard ATD release checks
 
-After finalizing the candidate and before the release-preparation commit,
-run the following from the installed ATD checkout in PowerShell 7.
+Before the release-preparation commit, check the candidate once. Reuse a
+full pass when `pwsh -NoProfile -File ./tools/test-release.ps1 -Verify`
+succeeds. Otherwise run the following from the installed ATD checkout
+in PowerShell 7.
 
 ```powershell
 pwsh -NoProfile -File ./tools/test-release.ps1
@@ -48,11 +50,14 @@ before archiving any ZIP. The check covers ATD and linked helper code, build
 and test inputs, game assemblies, configuration, translations and manifest.
 A new attempt supersedes the last pass immediately. A candidate change
 requires another full run. Commits and the private changelog status change
-do not invalidate the run. Before handing off or uploading the checked ZIP,
-confirm the same candidate still passes with the read-only command below.
+do not invalidate the run. After packaging and before handoff or upload,
+verify the actual ZIP with the read-only command below. It checks the
+candidate and compares the filename and SHA-256 with the private record in
+`artifacts/regression/package.json`. It never launches the game. If only the
+ZIP changed, locate the verified file or repackage the same passing candidate.
 
 ```powershell
-pwsh -NoProfile -File ./tools/test-release.ps1 -Verify
+pwsh -NoProfile -File ./tools/test-release.ps1 -Verify -ZipPath "<actual ZIP path>"
 ```
 
 The individual commands below are for diagnosis. Running a subset does

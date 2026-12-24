@@ -42,14 +42,17 @@ the user can access it before announcing the handoff.
 
 ### ATD release preparation
 
-For every ATD release candidate, follow `coi-release-flow` and run the
-[full gameplay regression suite](docs/test/gameplay-regression.md) with
-`pwsh -File ./tools/test-release.ps1` before the preparation commit.
+Follow `coi-release-flow` and require one passing
+[full gameplay regression suite](docs/test/gameplay-regression.md) per
+ATD release candidate before the preparation commit. Reuse the pass if
+`pwsh -File ./tools/test-release.ps1 -Verify` succeeds. Otherwise run
+`pwsh -File ./tools/test-release.ps1`.
 Report the offline and live results separately. Investigate every FAIL or
 REVIEW, record why any changed expectation is intentional, and rerun the
 full suite after corrections. Hold packaging and publication until it passes.
-Recheck `pwsh -File ./tools/test-release.ps1 -Verify` against the candidate
-before handing off or uploading the verified ZIP.
+After packaging and before handoff or upload, run
+`pwsh -File ./tools/test-release.ps1 -Verify -ZipPath "<actual ZIP path>"`
+to confirm the candidate and exact archive without another game session.
 
 ### Decompile and compatibility
 
