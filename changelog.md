@@ -1,4 +1,4 @@
-v0.15.7 [packaged]
+v0.15.7 [released]
 
 - Packaged from ATD `f9eac85` with AutoHelpers `1dd1e88`. Verified all 21 archive entries and ten 344-key bundles. ZIP SHA-256 `D98928DE3BD5B0F9043E219F7361FF0B51BFF51A5B46F00840D61BE6B17ABB9B`.
 - Full regression run `20261225-102804-423` passed on 0.8.9 build 640 with AutoHelpers `1dd1e88`. All 20 terrain cases, embedded fixtures and eight live scenarios passed with unchanged expectations.
