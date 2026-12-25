@@ -9,6 +9,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using Mafi;
 using Mafi.Core;
 using Mafi.Core.Buildings.Towers;
@@ -195,6 +196,20 @@ namespace AutoTerrainDesignations
             return message
                 .Replace("{entity}", entityTitle)
                 .Replace("{0}", boxedParameter?.ToString() ?? string.Empty);
+        }
+
+        internal static void ApplySaveFilter(Harmony harmony)
+        {
+            var getter = AccessTools.PropertyGetter(typeof(UnlockedProtosDb), "UnlockedProtosForSerialization")
+                ?? throw new MissingMemberException(nameof(UnlockedProtosDb), "UnlockedProtosForSerialization");
+            harmony.Patch(getter, postfix: new HarmonyMethod(typeof(AtdNotifications), nameof(FilterSavedUnlocks)));
+        }
+
+        // Vanilla rebuilds this scratch list from every unlock, even for notifications
+        // that have never fired. Leave the live unlock state and other mods intact.
+        private static void FilterSavedUnlocks(Mafi.Collections.Lyst<Proto> __result)
+        {
+            __result.RemoveAll(proto => proto is NotificationProto notification && IsAtdProto(notification));
         }
 
         internal static bool IsAtdProto(NotificationProto proto)

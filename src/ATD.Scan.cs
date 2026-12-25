@@ -1795,7 +1795,9 @@ namespace AutoTerrainDesignations
             visited.Add(start);
             queue.Enqueue(start);
 
-            while (queue.Count > 0 && visited.Count < MAX_RAMP_ACCESS_SEARCH_TILES)
+            // The rectangle already bounds this search. Stopping at the ramp
+            // budget would classify unvisited distant props as unreachable.
+            while (queue.Count > 0)
             {
                 Tile2i current = queue.Dequeue();
 
@@ -1863,8 +1865,7 @@ namespace AutoTerrainDesignations
                 $"start={start} pathParams={pathParamsSource} " +
                 $"miningApproachRadius={miningApproachRadius} visited={visited.Count} " +
                 $"eligibleOrigins={debrisOrigins.Count} " +
-                $"rejectedOrigins={unreachable.Count} " +
-                $"searchLimitReached={visited.Count >= MAX_RAMP_ACCESS_SEARCH_TILES}");
+                $"rejectedOrigins={unreachable.Count}");
         }
 
         private static List<LooseProductProto> GetCandidateScanProducts(IAreaManagingTower tower)

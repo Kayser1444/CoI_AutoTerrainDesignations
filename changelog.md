@@ -1,5 +1,9 @@
 v0.15.7 [unreleased]
 
+- Full regression run `20261225-102804-423` passed on 0.8.9 build 640 with AutoHelpers `1dd1e88`. All 20 terrain cases, embedded fixtures and eight live scenarios passed with unchanged expectations.
+- Exclude ATD notification prototypes from the game's saved unlock list. The active notification purge alone left all nine IDs in a b640 save. Re-saving with the fix removed them and the DLC-only copy reopened at the original tick (236824).
+- Clear Debris now searches the full bounded area. The ramp search limit could leave reachable props unvisited and incorrectly exclude them from cleanup.
+
 v0.15.6 [released]
 
 - Packaged from ATD `a8a06ca` with AutoHelpers `1dd1e88`. Verified all 21 archive entries, ten 344-key bundles and 12 Release DLL fixture groups. ZIP SHA-256 `25A3104B6971C96A4E8D18D599E8DE250B05D97796FC3060E68540ED07C3B03A`.

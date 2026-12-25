@@ -1,3 +1,8 @@
+v0.15.7 | 2026-12-25
+
+* Fixed a problem that could prevent a save from loading after removing ATD. **Before removing ATD**, load affected saves with this update enabled and save again under a new name
+* Fixed **Clear Debris** skipping reachable debris far from the tower in large areas
+
 v0.15.6 | 2026-12-24
 
 * **Ore composition** now accounts for excavators topping up partial buckets in game version 0.8.9. A Standard Excavator now shows the same estimated output with pickups, standard trucks or a mix of both, assuming enough hauling capacity

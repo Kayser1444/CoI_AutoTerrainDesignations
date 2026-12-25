@@ -98,6 +98,7 @@ public static string Tt(string text) => text;
     public void RegisterPrototypes(ProtoRegistrator registrator)
     {
         m_harmony = new Harmony("com.auto-terrain-designations.mod");
+        AtdNotifications.ApplySaveFilter(m_harmony);
         AutoDepthDesignation.ApplyInspectorPatches(m_harmony);
         AutoDepthDesignation.ApplyOreSorterExportPatches(m_harmony);
         AutoDepthDesignation.ApplyDefaultMinePatches(m_harmony);

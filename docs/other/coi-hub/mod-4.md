@@ -13,7 +13,7 @@ Give a Mine Tower an area and choose the ore you want. **Automatic Terrain Desig
 - **You decide how much to dig.** Set a depth limit, favor richer ore or mark the ground by hand. ATD estimates what you’ll get and how much waste your trucks will have to haul.
 - **Your crews do the work.** Digging, hauling and filling still take vehicles, fuel, materials and time. Farmland requires Terrain Leveling research. Free excavation is on by default in new worlds, so unassigned excavators can work outside tower areas. You can turn it off.
 - **Adding ATD** enables the tools in an existing save. World rules and individual tower settings stay in that save.
-- **Removing ATD** leaves the save playable. Let unassigned excavators and their trucks finish first to avoid losing material in transit.
+- **Before removing ATD**, load your world with ATD 0.15.7 or later and save under a new name. This fixes a loading problem in older saves. Let unassigned excavators and their trucks finish first to avoid losing material in transit.
 - **Terrain blueprints** are available across worlds. Steam Cloud can sync the library, personal preferences and new-world defaults. Diagnostics and performance limits stay on this device.
 
 ## Compatibility
