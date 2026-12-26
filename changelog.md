@@ -1,4 +1,6 @@
-v0.15.8 [unreleased]
+v0.15.8 [packaged]
+
+- Packaged from ATD `f57ac04` with AutoHelpers `1dd1e88`. Verified all 21 archive entries, ten 346-key language bundles and 12 fixture groups against the extracted Release DLL. ZIP SHA-256 `F56A236880358F650164D38147C725EA7F713EA8A74267CEDAADEDF787208A51`.
 
 - Full regression run `20261226-075314-145` passed on 0.8.9 build 640 with AutoHelpers `1dd1e88`. All 20 terrain cases, 14 embedded fixture groups and nine live scenarios passed with unchanged expectations. All six pinned save hashes matched. The access fixture restored all 207 mutes after a process restart and unmuting restored one alert.
 - Earlier attempts encountered a competing game session and a Windows process shutdown race. Switched both access transitions to the controller's Restart action. The isolated access test and subsequent full run passed.
