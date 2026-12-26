@@ -157,7 +157,7 @@
   ],
   [
     "AutoTerrainDesignations.AccesswayModeOffTip",
-    "Deaktivieren Sie generierte Zufahrten und Rampen."
+    "Für diesen Turm keine Zufahrten oder Rampen erzeugen und keine Zufahrtswarnungen anzeigen."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeAutoTip",
@@ -1374,5 +1374,13 @@
   [
     "AutoTerrainDesignations.GlobalAccessFailed",
     "[ATD] {entity} konnte keinen Weg zum gewählten Ziel planen"
+  ],
+  [
+    "AutoTerrainDesignations.MuteAccess",
+    "Gewählte Gruppe stummschalten"
+  ],
+  [
+    "AutoTerrainDesignations.RestoreAccess",
+    "Warnungen für Gruppen im Turmbereich aktivieren"
   ]
 ]

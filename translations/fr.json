@@ -157,7 +157,7 @@
   ],
   [
     "AutoTerrainDesignations.AccesswayModeOffTip",
-    "Désactiver la création des voies d’accès et des rampes."
+    "Désactiver la création des voies d’accès et des rampes ainsi que les alertes d’accès pour cette tour."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeAutoTip",
@@ -1374,5 +1374,13 @@
   [
     "AutoTerrainDesignations.GlobalAccessFailed",
     "[ATD] {entity} n’a pas pu planifier de trajet vers la destination choisie"
+  ],
+  [
+    "AutoTerrainDesignations.MuteAccess",
+    "Ignorer le groupe sélectionné"
+  ],
+  [
+    "AutoTerrainDesignations.RestoreAccess",
+    "Réactiver les alertes des groupes de la tour"
   ]
 ]

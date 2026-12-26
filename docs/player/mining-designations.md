@@ -98,8 +98,12 @@ One warning counts the clusters that lack access across monitored towers.
 **Click the warning** to move the camera to a blocked cluster and outline
 it in orange. Click again to visit the next one.
 
-ATD checks the reach and clearance of each excavator assigned to the
-tower. Without an assigned excavator, it uses the ramp planning settings.
+ATD checks routes from the tower and from the positions of its assigned
+excavators. An excavator already in a pit can keep working even if the
+route from the tower has closed. Without an assigned excavator, ATD uses
+the ramp planning settings. When ATD cannot prove access, it waits for
+at least one simulated minute without progress toward the target heights
+before warning you. Paused time does not count.
 The tier you select still determines the size of new ramps.
 
 An excavator can work from the side if it can reach every remaining
@@ -119,7 +123,15 @@ finishes if work can start at its entrance. Two ramps can share a stretch
 of passable ground. Completing or removing work also updates the count.
 The warning clears when no blocked clusters remain.
 
-Use **Clear** on the tower to stop monitoring it. You can turn off alerts
+To silence one cluster, click its warning, open a covering Mine Tower,
+then choose **Mute focused cluster** in the tower's gear menu. The mute
+survives saving and loading. It follows the original orders as the cluster
+shrinks. Completed, removed or reshaped orders lose their mute. Choose
+**Unmute tower clusters** to restore warnings for muted work in that area.
+
+Set **Accessway mode** to **OFF** to suspend monitoring and ramp generation
+for that tower while keeping its designations. Choose another mode to resume
+monitoring. **Clear** also removes the work. You can turn off alerts
 under **Mod Settings → Auto Terrain Designations → Player → Notifications → Ramp warning notifications**.
 
 ### `Max layers to excavate`

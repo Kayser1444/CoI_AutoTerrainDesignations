@@ -1,5 +1,16 @@
 v0.15.8 [unreleased]
 
+- Full regression run `20261226-075314-145` passed on 0.8.9 build 640 with AutoHelpers `1dd1e88`. All 20 terrain cases, 14 embedded fixture groups and nine live scenarios passed with unchanged expectations. All six pinned save hashes matched. The access fixture restored all 207 mutes after a process restart and unmuting restored one alert.
+- Earlier attempts encountered a competing game session and a Windows process shutdown race. Switched both access transitions to the controller's Restart action. The isolated access test and subsequent full run passed.
+- Removability review since 0.15.7 found no new world signatures. Mutes use numeric coordinates and heights in the existing settings blob. Watches and inspector controls are transient. The Debug scanner found no ATD world references in the new test save.
+
+- Fixed false access warnings in active pits. Each excavator type can start from its assigned machines as well as the tower. Unproven work must show no progress for at least one simulated minute before it raises a warning.
+- Accessway OFF suspends that tower's review and clears its report. Click a warning and use the gear menu to mute a cluster or restore warnings in the tower area. Mutes follow matching orders through save and reload.
+- Added the Geonik 207-square access case to the full gameplay suite, including inspector pointer clicks, a separate disk save, process restart, restored suppression and unmute.
+- Adapted mining goal expansion and assigned vehicle filtering for game API changes. The inspector still tracks vehicle identities when counts stay constant.
+
+- Debug builds scan completed saves and autosaves on a background thread. The scanner skips mod metadata and configuration, logs possible ATD world dependencies as errors and warns if it cannot complete a scan. Verified against the original nine-ID failure, two clean copies and a live manual save on b640.
+
 v0.15.7 [released]
 
 - Packaged from ATD `f9eac85` with AutoHelpers `1dd1e88`. Verified all 21 archive entries and ten 344-key bundles. ZIP SHA-256 `D98928DE3BD5B0F9043E219F7361FF0B51BFF51A5B46F00840D61BE6B17ABB9B`.

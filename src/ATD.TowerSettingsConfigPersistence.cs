@@ -248,6 +248,7 @@ namespace AutoTerrainDesignations
             sb.Append(']');
             AppendPendingFarmPlacementBatchesJson(sb);
             s_propRemovalManager?.AppendPendingRequestsJson(sb);
+            AppendAccessMutes(sb);
             AppendDefaultMineState(sb);
             sb.Append('}');
             return sb.ToString();
@@ -346,6 +347,7 @@ namespace AutoTerrainDesignations
             s_excavatorPriorityByTowerEntityId.Clear();
             s_terrainPanelCollapsedByEntityId.Clear();
             s_orePanelCollapsedByEntityId.Clear();
+            RestoreAccessMutes(root);
             s_generatedDesignationOriginsByTowerEntityId.Clear();
             s_generatedAccesswayOriginsByTowerEntityId.Clear();
             s_generatedHarvestTreePositionsByTowerEntityId.Clear();

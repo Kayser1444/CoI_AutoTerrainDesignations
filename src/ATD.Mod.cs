@@ -825,6 +825,7 @@ public static string Tt(string text) => text;
             AutoDepthDesignation.ConfigureOreSorterExports(vehicleBuffersRegistry);
             AutoDepthDesignation.ConfigureDefaultMine(resolver);
             m_towerSettingsStateStore = ModStateJsonStores.CreateDefault(JsonConfig, AutoDepthDesignation.TowerSettingsConfigKey);
+            AutoDepthDesignation.AccessStep = () => m_simLoopEvents!.CurrentStep;
             AutoDepthDesignation.LoadTowerSettingsFromJsonStore(m_towerSettingsStateStore);
             AutoDepthDesignation.PropRemovalManager?.ResumeLoadedRequests();
             m_preAllocationsStateStore = ModStateJsonStores.CreateDefault(JsonConfig, "atdPendingVehicleAllocations");
@@ -945,6 +946,10 @@ public static string Tt(string text) => text;
 
     private void onSaveDone(SaveResult result)
     {
+#if DEBUG
+        if (result.Error == null && !result.Exception.HasValue && result.FilePath.HasValue)
+            DebugSaveScanner.Queue(result.FilePath.Value);
+#endif
         AutoDepthDesignation.ResumeFarmlandIntentAfterSave();
         AutoDepthDesignation.ResumeActiveDumpingAfterSave();
         AutoDepthDesignation.ResumeAccesswayManagerAfterSave();

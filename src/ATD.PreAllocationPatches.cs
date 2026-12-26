@@ -257,8 +257,7 @@ namespace AutoTerrainDesignations
                 minusBtn.OnClick(() =>
                 {
                     var entity = entityProvider();
-                    var assignedVehicles = entity.AllVehiclesWithProto(proto);
-                    if (assignedVehicles.Count > 0)
+                    if (FindAssignedVehicles(entity, proto))
                     {
                         originalOnMinusClick?.Invoke();
                     }
@@ -288,7 +287,13 @@ namespace AutoTerrainDesignations
                     // Observe from the inspector parent, as vanilla does. Observing from the
                     // assigner row creates a visibility cycle: once the row is hidden, its
                     // observer may no longer run to make the row visible again.
-                    parent.ObserveIndexable(() => entityProvider().AllVehiclesWithProto(proto))
+                    // Keep observing identities so vanilla redraws after a same-count swap also refresh queued orders.
+                    var matches = new Lyst<Vehicle>();
+                    parent.ObserveIndexable(() =>
+                    {
+                        FindAssignedVehicles(entityProvider(), proto, matches);
+                        return matches;
+                    })
                         .Observe(() => context.VehiclesManager.GetStats(proto, GetAssignmentZoneMask(entityProvider())))
                         .Observe(() => entityProvider().CanVehicleBeAssigned(proto))
                         .Observe(() => context.UnlockedProtosDbForUi.IsUnlocked(proto))
@@ -387,6 +392,18 @@ namespace AutoTerrainDesignations
         /// Matches the vanilla assigner's Alt override: while Left Alt is held, vehicles are
         /// assigned from the default logistics zone instead of the inspected entity's zone.
         /// </summary>
+        private static bool FindAssignedVehicles(IEntityAssignedWithVehicles entity, DrivingEntityProto proto, Lyst<Vehicle>? matches = null)
+        {
+            matches?.Clear();
+            foreach (var vehicle in entity.AllVehicles)
+            {
+                if (vehicle.Prototype != proto) continue;
+                if (matches == null) return true;
+                matches.Add(vehicle);
+            }
+            return matches != null && matches.Count > 0;
+        }
+
         private static ulong GetAssignmentZoneMask(IEntityAssignedWithVehicles entity)
             => Input.GetKey(KeyCode.LeftAlt) ? LogisticsZone.DEFAULT_ZONE_MASK : entity.ZoneMask;
 

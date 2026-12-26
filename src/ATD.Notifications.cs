@@ -198,6 +198,9 @@ namespace AutoTerrainDesignations
                 .Replace("{0}", boxedParameter?.ToString() ?? string.Empty);
         }
 
+#if DEBUG
+        internal static IEnumerable<string> NotificationIds => s_protoIds;
+#endif
         internal static void ApplySaveFilter(Harmony harmony)
         {
             var getter = AccessTools.PropertyGetter(typeof(UnlockedProtosDb), "UnlockedProtosForSerialization")

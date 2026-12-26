@@ -1,5 +1,23 @@
 # ATD gameplay regression checks
 
+## Removability review for new additions
+
+Before checking the candidate, compare it with the last public ATD tag.
+Include uncommitted additions and changes to embedded AutoHelpers code.
+If nothing new was added, skip this review. No extra game session is required.
+
+1. For each new feature or registration, trace what vanilla can serialize,
+   including indirect references in unlock lists, managers, queues and events.
+   Check what remains when ATD is absent. Fix any dependency before packaging.
+2. Cover every new unsafe identifier in `src/ATD.DebugSaveScanner.cs`.
+   Notification IDs in `AtdNotifications.s_protoIds` and types under
+   `AutoTerrainDesignations.` are already covered. Register other distinctive
+   world-data signatures in `WorldSignatures()`. Keep legitimate mod metadata
+   and configuration out of scope. For a new encoding, extend the matcher.
+3. If coverage changes, check the new signature against a sample containing it
+   and a clean control. Summarize findings and coverage in the release handoff.
+   For additions with no saved footprint, explain why no signature is needed.
+
 ## Standard ATD release checks
 
 Before the release-preparation commit, check the candidate once. Reuse a
@@ -23,11 +41,16 @@ For another game installation, set `CAPTAIN_INDUSTRY_MANAGED_PATH` to its
 
 The command builds the Debug Replay Lab, runs every terrain case and the
 embedded fixture groups, then uses that same assembly in a new managed game.
-It loads eight scenarios from five pinned saves. These cover four live mine
+It loads nine scenarios from six pinned saves. These cover four live mine
 routes, both dumping priority tests, sorter routes, the overlapping towers,
 the saved plot, new ramp placement and **both** deep completion sequences.
-The controller closes its own game without saving test changes. The script
-restores the prior DLLs and rechecks all five save hashes. It refuses to use
+The final [access test](access-warning-geonik.md) starts a separate process
+on the pinned ATD-Access-Lab/Baseline copy. It checks active excavators,
+the stall delay, progress, OFF and reactivation, then clicks the inspector
+controls. It writes a uniquely named Muted-cluster save in that lab world,
+checks the scanner result and restarts to verify suppression and unmute.
+The report records both logs and the output path and hash. The controller
+discards the final unmute, restores the prior DLLs and rechecks all six save hashes. It refuses to use
 an existing game. Keep other builds and game sessions closed during the run.
 
 Review `artifacts/regression/release/latest.json`. Its `run` directory holds
@@ -669,6 +692,7 @@ $live = './tools/AccessV2FixtureRunner/test-live.ps1'
 | ys | Low-grade copper generates access. Test active demand again. Check a product-only sorter route, duplicate rejection, product exclusion, a generic route to the same tower, and removal. |
 | plot | Adopt a saved ramp. Set tower 2001 to Help Dumping. Within 2,500 ticks, an idle truck must take at least one dumping job for that tower, four cells must finish, rim work must clear and the original dump rules must return. |
 | plot -Ramp | Clear the old intent and paint a deeper 16-cell plot at height −3. Require a new valid access plan. At the early check, the ramp must be under excavation with the 16 plot cells still waiting and ordinary dump rules active. |
+| access | Reproduce 207 blocked squares on tower 1034 with the legacy start. Verify excavator starts, OFF, stall detection, mute, a clean save scan, reload and unmute. |
 | farm | Two overlapping towers finish 88 covered cells within the 11,000-tick window. All 39 uncovered cells stay outside coverage. Require rim placement, no remaining rim or shoulder work, and both towers' ordinary dump rules. |
 
 The windows use elapsed simulation ticks, with some overshoot between API
@@ -690,14 +714,17 @@ dotnet build AutoTerrainDesignations.sln -c Debug
 
 ## Private inputs
 
-The five original save names, playthrough IDs and hashes are in
+The six input save names, playthrough IDs and hashes are in
 [worlds.csv](../../tools/AccessV2FixtureRunner/worlds.csv). The local archive
-`artifacts/regression/ATD-fixtures-20261216.zip` contains those saves,
+`artifacts/regression/ATD-fixtures-20261216.zip` contains the first five saves,
 `terrain/` with the 20 accepted snapshots and the three CSV files. Keep this
 archive and the game log local. Game data and user saves stay out of Git and
 the mod package. Use the extracted `terrain/` directory with `-Inputs` or
 put its files directly under `artifacts/regression`. Restore missing saves
 under their recorded world names without overwriting newer saves.
+For the sixth input, copy the private `Geonik/annoying warning.save` to
+`ATD-Access-Lab/Baseline.save` under Saves. Keep the original unchanged.
+The access scenario verifies the baseline hash and never overwrites it.
 
 To expand the corpus, use `atd_regression survey <map-id>` on a paused
 disposable world. The CSV in `artifacts/regression` samples non-ocean

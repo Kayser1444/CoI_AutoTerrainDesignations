@@ -157,7 +157,7 @@
   ],
   [
     "AutoTerrainDesignations.AccesswayModeOffTip",
-    "Отключить создание подъездных путей и рамп."
+    "Отключить создание подъездных путей и рамп, а также предупреждения о доступе для этой вышки."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeAutoTip",
@@ -1374,5 +1374,13 @@
   [
     "AutoTerrainDesignations.GlobalAccessFailed",
     "[ATD] {entity} не удалось проложить маршрут к выбранной цели"
+  ],
+  [
+    "AutoTerrainDesignations.MuteAccess",
+    "Скрыть предупреждения выбранной группы"
+  ],
+  [
+    "AutoTerrainDesignations.RestoreAccess",
+    "Вернуть предупреждения групп вышки"
   ]
 ]

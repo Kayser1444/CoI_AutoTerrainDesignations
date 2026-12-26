@@ -3,7 +3,7 @@
 # unsaved test changes. The terrain reads and the logistics tests require pause.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('nh','dt','ys','farm','plot')][string]$Fixture,
+    [Parameter(Mandatory)][ValidateSet('nh','dt','ys','farm','plot','access')][string]$Fixture,
     [switch]$Load,
     [switch]$Capture,
     [switch]$Ramp,
@@ -21,7 +21,7 @@ if ($ExpandDuringFill) { $FinishRamp = $true }
 if ($PrepareRamp -and $FinishRamp) { throw 'Choose either a paused inspection or a completion check.' }
 if ($FinishRamp -or $PrepareRamp) { $Ramp = $true }
 if ($Ramp -and $Fixture -ne 'plot') { throw '-Ramp requires -Fixture plot.' }
-if ($Capture -and $Fixture -in 'farm','plot') { throw 'No terrain capture for a simulation fixture.' }
+if ($Capture -and $Fixture -in 'farm','plot','access') { throw 'No terrain capture for a simulation fixture.' }
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $target = (Import-Csv "$PSScriptRoot/worlds.csv" | Where-Object id -eq $Fixture)
 $save = Join-Path "$env:APPDATA/Captain of Industry/Saves" $target.world "$($target.save).save"
@@ -57,12 +57,26 @@ function Wait-Log([long]$offset, $pattern, [int]$seconds=55) {
     } while ([datetime]::UtcNow -lt $until)
     throw "Timeout waiting for $pattern. See $log"
 }
+function Restart-AccessGame([string]$name) {
+    # Restart waits for the old PID to disappear from Windows process listings.
+    # Only the last JSON response describes the newly loaded game.
+    $started = & $Controller -Action Restart @session -LoadSave "$($target.world)/$name" -ReadyTimeoutSeconds 360 |
+        Select-Object -Last 1 | ConvertFrom-Json
+    if (!$started.ready) { throw "Access fixture did not load: $name" }
+    return $started
+}
 $before = Read-Game
 $segment = ((Read-LogFrom 0) -split 'Loading save file')[-1]
 if ($segment -notmatch 'Game was initialized in' -or !$segment.Contains("Session ID: $($before.sessionId)")) {
     throw 'Wait for full initialization.'
 }
-if ($Load) {
+if ($Load -and $Fixture -eq 'access') {
+    # This fixture has a different mod set. Start it in its own process.
+    $started = Restart-AccessGame $target.save
+    $log = $started.log
+    $base = $started.api
+    $segment = Wait-Log 0 'Game was initialized in' 360
+} elseif ($Load) {
     $mark = (Get-Item $log).Length
     Send-Console ('ah_load_game "{0}.save" "{1}"' -f $target.save,$target.world)
     $segment = Wait-Log $mark 'Game was initialized in' 360
@@ -132,7 +146,9 @@ function Read-Farm {
         ForEach-Object Value | Sort-Object -Unique
     [pscustomobject]@{text=$statusText; ready=@($cells).Count; outside=@($outside).Count}
 }
-if ($Fixture -in 'farm','plot') {
+if ($Fixture -eq 'access') {
+    . "$PSScriptRoot/test-access-warning.ps1"
+} elseif ($Fixture -in 'farm','plot') {
     $initial = Read-Farm
     $small = $Fixture -eq 'plot'
     $covered = if ($small) { 4 } else { 88 }

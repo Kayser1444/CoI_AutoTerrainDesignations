@@ -157,7 +157,7 @@
   ],
   [
     "AutoTerrainDesignations.AccesswayModeOffTip",
-    "禁用生成的通道和坡道。"
+    "停用此控制塔的自动通道和坡道生成及通行警报。"
   ],
   [
     "AutoTerrainDesignations.AccesswayModeAutoTip",
@@ -1374,5 +1374,13 @@
   [
     "AutoTerrainDesignations.GlobalAccessFailed",
     "[ATD] {entity} 无法规划通往所选目的地的路线"
+  ],
+  [
+    "AutoTerrainDesignations.MuteAccess",
+    "忽略所选指定区组的警报"
+  ],
+  [
+    "AutoTerrainDesignations.RestoreAccess",
+    "恢复此塔各组的警报"
   ]
 ]

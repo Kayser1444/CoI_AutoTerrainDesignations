@@ -283,7 +283,7 @@ namespace AutoTerrainDesignations
         public static LocStr AccesswayModeLegacy5 =
             Loc.Str("AutoTerrainDesignations.AccesswayModeLegacy5", "Legacy 5", "Accessway mode option for a legacy straight ramp five designation cells wide.");
         public static LocStr AccesswayModeOffTip =
-            Loc.Str("AutoTerrainDesignations.AccesswayModeOffTip", "Disable generated accessways and ramps.", "Tooltip for the OFF accessway mode.");
+            Loc.Str("AutoTerrainDesignations.AccesswayModeOffTip", "Disable generated accessways, ramps and access warnings for this tower.", "Tooltip for the OFF accessway mode.");
         public static LocStr AccesswayModeAutoTip =
             Loc.Str("AutoTerrainDesignations.AccesswayModeAutoTip", "Use the largest excavator assigned or pre-assigned to this tower, then the largest excavator present on the map. With no excavators, AUTO behaves as OFF.", "Tooltip for the AUTO accessway mode.");
         public static LocStr AccesswayModeT1Tip =
@@ -800,6 +800,10 @@ namespace AutoTerrainDesignations
         // ------------------------------------------------------------------ //
         // Notifications
         // ------------------------------------------------------------------ //
+        public static readonly LocStr MuteAccess =
+            Loc.Str("AutoTerrainDesignations.MuteAccess", "Mute focused cluster", "Silence the access alert for the cluster selected by clicking the notification.");
+        public static readonly LocStr RestoreAccess =
+            Loc.Str("AutoTerrainDesignations.RestoreAccess", "Unmute tower clusters", "Restore access warnings for muted work in this tower area.");
         public static readonly LocStr BlockedCluster =
             Loc.Str("AutoTerrainDesignations.BlockedCluster", "[ATD] 1 designation cluster lacks access", "Click the alert to locate the blocked cluster.");
         public static readonly LocStr BlockedClusters =

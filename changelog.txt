@@ -1,3 +1,10 @@
+v0.15.8 | 2026-12-26
+
+* Fixed: Mines could trigger an access warning while assigned excavators were already digging inside them
+* Access warnings now wait for at least one simulated minute without progress when ATD cannot find a route
+* Setting **Accessway mode** to **OFF** also stops access warnings for that tower
+* Click a warning and open **Tower settings** to mute the focused group. The mute survives saving and loading. Use **Unmute tower clusters** to restore warnings in the tower area
+
 v0.15.7 | 2026-12-25
 
 * Fixed a problem that could prevent a save from loading after removing ATD. **Before removing ATD**, load affected saves with this update enabled and save again under a new name

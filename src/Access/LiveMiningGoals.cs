@@ -11,6 +11,11 @@ namespace AutoTerrainDesignations.Access;
 // previously clipped by the shovel is now the target in its own right.
 internal sealed class LiveMiningGoals
 {
+    // 0.8.8 uses a lowercase initial. Bind once and keep the native goal calculation.
+    private delegate bool ExpandGoals(Tile2i start, Lyst<Tile2i> points, RelTile1i radius, Set<Tile2i> goals);
+    private static readonly ExpandGoals Expand = (ExpandGoals)Delegate.CreateDelegate(
+        typeof(ExpandGoals), typeof(TerrainDesignationVehicleGoal), "ExpandGoalTilesByRadius", ignoreCase: true);
+
     private readonly Func<Tile2i, (int FirstRadius, bool InOcean)> m_approach;
     private readonly Func<Tile2i, float> m_vehicleSurface;
     private readonly Func<Tile2i, bool> m_pathable;
@@ -51,7 +56,7 @@ internal sealed class LiveMiningGoals
             // Generate every destination for a new job. No particular
             // excavator is assumed to be standing within range already.
             m_candidates.Clear();
-            TerrainDesignationVehicleGoal.ExpandGoalTilesByRadius(origin.AddX(-radius - 1),
+            Expand(origin.AddX(-radius - 1),
                 m_points, new RelTile1i(radius), m_candidates);
             foreach (var stand in m_candidates)
             {

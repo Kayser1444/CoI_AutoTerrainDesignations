@@ -157,7 +157,7 @@
   ],
   [
     "AutoTerrainDesignations.AccesswayModeOffTip",
-    "Disable generated accessways and ramps."
+    "Disable generated accessways, ramps and access warnings for this tower."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeAutoTip",
@@ -1374,5 +1374,13 @@
   [
     "AutoTerrainDesignations.GlobalAccessFailed",
     "[ATD] {entity} could not plan access to the selected destination"
+  ],
+  [
+    "AutoTerrainDesignations.MuteAccess",
+    "Mute focused cluster"
+  ],
+  [
+    "AutoTerrainDesignations.RestoreAccess",
+    "Unmute tower clusters"
   ]
 ]

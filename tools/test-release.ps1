@@ -42,6 +42,7 @@ $scenarios = [ordered]@{
     ramp = @{Fixture='plot'; Ramp=$true}
     deep = @{Fixture='plot'; FinishRamp=$true}
     expansion = @{Fixture='plot'; ExpandDuringFill=$true}
+    access = @{Fixture='access'}
 }
 
 function Get-CandidateHash {

@@ -157,7 +157,7 @@
   ],
   [
     "AutoTerrainDesignations.AccesswayModeOffTip",
-    "Desative os acessos e rampas gerados."
+    "Desativar a geração de acessos e rampas e os avisos de acesso desta torre."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeAutoTip",
@@ -1374,5 +1374,13 @@
   [
     "AutoTerrainDesignations.GlobalAccessFailed",
     "[ATD] {entity} não conseguiu planejar uma rota até o destino selecionado"
+  ],
+  [
+    "AutoTerrainDesignations.MuteAccess",
+    "Silenciar grupo selecionado"
+  ],
+  [
+    "AutoTerrainDesignations.RestoreAccess",
+    "Reativar avisos dos grupos da torre"
   ]
 ]

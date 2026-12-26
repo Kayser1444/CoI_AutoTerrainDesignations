@@ -157,7 +157,7 @@
   ],
   [
     "AutoTerrainDesignations.AccesswayModeOffTip",
-    "Inaktivera genererade tillfarter och ramper."
+    "Stäng av automatiska tillfarter, ramper och tillfartsvarningar för det här tornet."
   ],
   [
     "AutoTerrainDesignations.AccesswayModeAutoTip",
@@ -1374,5 +1374,13 @@
   [
     "AutoTerrainDesignations.GlobalAccessFailed",
     "[ATD] {entity} kunde inte planera en väg till det valda målet"
+  ],
+  [
+    "AutoTerrainDesignations.MuteAccess",
+    "Tysta vald grupp"
+  ],
+  [
+    "AutoTerrainDesignations.RestoreAccess",
+    "Återaktivera varningar för tornets grupper"
   ]
 ]

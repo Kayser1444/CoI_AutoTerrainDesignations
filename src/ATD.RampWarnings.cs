@@ -28,6 +28,8 @@ namespace AutoTerrainDesignations
             internal AccessVehicleClearanceMode Clearance;
             internal readonly HashSet<(VehiclePathFindingParams Vehicle, int MinReach, int Reach)> Assigned = new();
             internal int Revision = 1, Reviewed;
+            internal readonly Dictionary<Tile2i, (AccessHeightProfile Target, float Remaining, SimStep Since)> Stalls = new();
+            internal int Uncertain;
             internal float LastReview = float.NegativeInfinity;
             internal List<List<Tile2i>> Blocked = new();
             internal HashSet<Tile2i> Accessible = new();
@@ -35,9 +37,117 @@ namespace AutoTerrainDesignations
 
         private static readonly ConcurrentDictionary<EntityId, AccessWatch> s_accessWatches = new();
         private static readonly List<List<Tile2i>> s_blockedClusters = new();
+        internal static Func<SimStep>? AccessStep;
+        private static MineTower? s_reviewOwner;
         private static IEnumerator? s_review;
         private static Tile2i? s_lastFocusedCluster;
         private static bool s_refreshAccessWarning;
+
+#if DEBUG
+        private static void ExerciseAccessControls(MineTower tower, AccessWatch probe,
+            Dictionary<Tile2i, AccessHeightProfile> profiles)
+        {
+            if (probe.Blocked.Count != 1 || !s_mutedAccess.IsEmpty || s_blockedClusters.Count != 0)
+                throw new InvalidOperationException("Requires one unproven test cluster and no existing alerts or mutes.");
+            var group = probe.Blocked.Single();
+            var now = AccessStep!();
+            ClassifyStalls(probe, profiles, now);
+            bool uncertain = probe.Uncertain == 1 && probe.Blocked.Count == 0;
+            probe.Blocked.Add(group);
+            ClassifyStalls(probe, profiles, now + AccessStallDelay);
+            bool stalled = probe.Blocked.Count == 1;
+            var original = s_accessWatches[tower.Id];
+            try
+            {
+                s_accessWatches[tower.Id] = probe;
+                PublishBlockedClusters();
+                s_lastFocusedCluster = group[0];
+                ChangeAccessMute(tower, true);
+                bool hidden = s_blockedClusters.Count == 0 && s_mutedAccess.Count == group.Count;
+                string json = BuildTowerSettingsStateJsonForConfig();
+                s_mutedAccess.Clear();
+                RestoreAccessMutes((Mafi.Collections.Dict<string, object>)new Mafi.Serialization.JsonParser()
+                    .Parse(new System.IO.StringReader(json)));
+                PublishBlockedClusters();
+                bool restored = s_mutedAccess.Count == group.Count && s_blockedClusters.Count == 0;
+                ChangeAccessMute(tower, false);
+                bool visible = s_blockedClusters.Count == 1 && s_mutedAccess.IsEmpty;
+                var tile = group[0];
+                var last = probe.Stalls[tile];
+                probe.Stalls[tile] = (last.Target, last.Remaining + 1, last.Since);
+                ClassifyStalls(probe, profiles, now + AccessStallDelay);
+                bool progress = probe.Blocked.Count == 0;
+                s_log.Info($"Access probe checks uncertain={uncertain} stalled={stalled} mute={hidden} reload={restored} unmute={visible} progress={progress}");
+            }
+            finally
+            {
+                s_mutedAccess.Clear();
+                s_accessWatches[tower.Id] = original;
+                s_lastFocusedCluster = null;
+                PublishBlockedClusters();
+            }
+        }
+
+        internal static string AccessReviewDebug(int id, string action)
+        {
+            var key = new EntityId(id);
+            if (!s_accessWatches.TryGetValue(key, out var watch) ||
+                !s_entitiesManager!.TryGetEntity<MineTower>(key, out var tower)) return "No watched tower";
+#if ATD_REPLAY_LAB
+            if (action.StartsWith("ui-", StringComparison.Ordinal))
+            {
+                if (!s_regressionPaused || s_selectionLabResolver is not { } resolver) return "Pause first";
+                var saves = resolver.Resolve<Mafi.Core.SaveGame.SaveManager>();
+                if (!saves.GameName.StartsWith("ATD-Access-Lab", StringComparison.Ordinal) || saves.IsSavePending)
+                    return "Use a separate ATD-Access-Lab world and wait for saves. World=" + saves.GameName;
+                if (action == "ui-save" || action.StartsWith("ui-save-", StringComparison.Ordinal))
+                {
+                    string name = "Muted-cluster";
+                    if (action != "ui-save")
+                    {
+                        if (!Guid.TryParseExact(action.Substring(8), "N", out var run)) return "Invalid run identifier";
+                        name += "-" + run.ToString("N");
+                    }
+                    foreach (var group in resolver.Resolve<Mafi.Unity.IMain>().FileSystemHelper.GetAllSavesGroupedAndSorted())
+                        foreach (var save in group.Saves)
+                            if (save.GameName == saves.GameName && save.NameNoExtension == name) return "Already exists";
+                    if (s_mutedAccess.IsEmpty) return "No mute to save";
+                    saves.RequestGameSave(name);
+                    return "Requested " + name;
+                }
+                if (action == "ui-inspect")
+                {
+                    resolver.Resolve<Mafi.Unity.Ui.InspectorsManager>().TryActivateFor(tower);
+                    return "Inspector requested";
+                }
+                if (action != "ui-replay") return DesignationPanel.TestAccessControl(tower, action.Substring(3));
+                if (watch.Reviewed == 0 || s_review != null) return "Wait for enabled review";
+                action = "trace";
+                var replay = new AccessWatch { Min = watch.Min, Max = watch.Max };
+                replay.Assigned.UnionWith(watch.Assigned);
+                var runReplay = ReviewTowerAccess(tower, replay, action);
+                while (runReplay.MoveNext()) { }
+                watch.Blocked = replay.Blocked;
+                watch.Accessible.Clear();
+                PublishBlockedClusters();
+                if (s_blockedClusters.Count != 0) FocusNextBlockedCluster();
+                action = "status";
+            }
+#endif
+            if (action == "on" || action == "off")
+                SetTowerVehicleClearance(tower, action == "on" ? AccessVehicleClearanceMode.Auto : AccessVehicleClearanceMode.Off);
+            if (action == "trace" || action == "seed" || action == "wide" || action == "exercise")
+            {
+                if (GetTowerVehicleClearance(tower) == AccessVehicleClearanceMode.Off) return "Enable access first";
+                var probe = new AccessWatch { Min = tower.Area.BoundingBoxMin, Max = tower.Area.BoundingBoxMax };
+                foreach (var e in tower.AllAssignedExcavators)
+                    if (!e.IsDestroyed) probe.Assigned.Add((e.PathFindingParams, e.Prototype.MinMiningDistance.Value, e.Prototype.MaxMiningDistance.Value));
+                var run = ReviewTowerAccess(tower, probe, action);
+                while (run.MoveNext()) { }
+            }
+            return $"Access {id} mode={GetTowerVehicleClearance(tower)} reviewed={watch.Reviewed} blocked={watch.Blocked.Sum(c => c.Count)} uncertain={watch.Uncertain} alerts={s_blockedClusters.Count} muted={s_mutedAccess.Count}";
+        }
+#endif
 
         private static void WatchTowerAccess(EntityId id)
         {
@@ -56,11 +166,14 @@ namespace AutoTerrainDesignations
             if (s_desigManager != null)
             {
                 s_desigManager.DesignationAdded.RemoveNonSaveable(s_accessWatches, OnRampWorkChanged);
-                s_desigManager.DesignationUpdated.RemoveNonSaveable(s_accessWatches, OnRampWorkChanged);
-                s_desigManager.DesignationRemoved.RemoveNonSaveable(s_accessWatches, OnRampWorkChanged);
+                s_desigManager.DesignationUpdated.RemoveNonSaveable(s_accessWatches, CheckMutedOrder);
+                s_desigManager.DesignationRemoved.RemoveNonSaveable(s_accessWatches, ForgetMutedOrder);
                 s_desigManager.DesignationManagedTowersChanged.RemoveNonSaveable(s_accessWatches, OnRampWorkChanged);
-                s_desigManager.DesignationFulfilledChanged.RemoveNonSaveable(s_accessWatches, OnRampWorkChanged);
+                s_desigManager.DesignationFulfilledChanged.RemoveNonSaveable(s_accessWatches, CheckMutedOrder);
             }
+            s_reviewOwner = null;
+            AccessStep = null;
+            s_mutedAccess.Clear();
             s_accessWatches.Clear();
             s_blockedClusters.Clear();
             s_review = null;
@@ -69,10 +182,10 @@ namespace AutoTerrainDesignations
             ClearAccessHighlight();
             if (manager == null) return;
             manager.DesignationAdded.AddNonSaveable(s_accessWatches, OnRampWorkChanged);
-            manager.DesignationUpdated.AddNonSaveable(s_accessWatches, OnRampWorkChanged);
-            manager.DesignationRemoved.AddNonSaveable(s_accessWatches, OnRampWorkChanged);
+            manager.DesignationUpdated.AddNonSaveable(s_accessWatches, CheckMutedOrder);
+            manager.DesignationRemoved.AddNonSaveable(s_accessWatches, ForgetMutedOrder);
             manager.DesignationManagedTowersChanged.AddNonSaveable(s_accessWatches, OnRampWorkChanged);
-            manager.DesignationFulfilledChanged.AddNonSaveable(s_accessWatches, OnRampWorkChanged);
+            manager.DesignationFulfilledChanged.AddNonSaveable(s_accessWatches, CheckMutedOrder);
         }
 
         private static void OnRampWorkChanged(TerrainDesignation designation)
@@ -92,6 +205,13 @@ namespace AutoTerrainDesignations
         // vehicle and obstruction changes that don't edit a designation.
         internal static void ReviewRampWarnings(bool paused, bool poll)
         {
+            if (s_reviewOwner != null && (s_reviewOwner.IsDestroyed ||
+                GetTowerVehicleClearance(s_reviewOwner) == AccessVehicleClearanceMode.Off))
+            {
+                s_review = null;
+                s_reviewOwner = null;
+                poll = true;
+            }
             if (s_review == null && !poll) return;
             if (s_farmlandSaveSuspended || s_accesswayManagerSuspendedForSave || s_entitiesManager == null
                 || s_desigManager == null || s_vehiclePathFindingManager == null || s_vehicleSurfaceProvider == null) return;
@@ -126,6 +246,21 @@ namespace AutoTerrainDesignations
                     var watch = pair.Value;
                     var area = tower.Area;
                     var clearance = GetTowerVehicleClearance(tower);
+                    if (clearance == AccessVehicleClearanceMode.Off)
+                    {
+                        if (watch.Clearance != clearance || watch.Blocked.Count != 0 || watch.Accessible.Count != 0)
+                        {
+                            watch.Clearance = clearance;
+                            watch.Blocked.Clear();
+                            watch.Accessible.Clear();
+                            watch.Stalls.Clear();
+                            watch.Uncertain = 0;
+                            watch.LastReview = float.NegativeInfinity;
+                            Interlocked.Increment(ref watch.Revision);
+                            s_refreshAccessWarning = true;
+                        }
+                        continue;
+                    }
                     assigned.Clear();
                     foreach (var excavator in tower.AllAssignedExcavators)
                         if (excavator != null && !excavator.IsDestroyed)
@@ -148,8 +283,10 @@ namespace AutoTerrainDesignations
                     next = watch;
                     owner = tower;
                 }
+                if (s_refreshAccessWarning) PublishBlockedClusters();
                 if (next != null)
                 {
+                    s_reviewOwner = owner;
                     next.LastReview = now;
                     s_review = ReviewTowerAccess(owner!, next);
                 }
@@ -158,7 +295,7 @@ namespace AutoTerrainDesignations
             if (s_review == null) return;
             try
             {
-                if (!s_review.MoveNext()) s_review = null;
+                if (!s_review.MoveNext()) { s_review = null; s_reviewOwner = null; }
             }
             catch (Exception ex)
             {
@@ -177,7 +314,7 @@ namespace AutoTerrainDesignations
             return planningVehicle.HasValue ? new[] { planningVehicle.Value } : Array.Empty<(VehiclePathFindingParams, int, int)>();
         }
 
-        private static IEnumerator ReviewTowerAccess(MineTower tower, AccessWatch watch)
+        private static IEnumerator ReviewTowerAccess(MineTower tower, AccessWatch watch, string? probe = null)
         {
             int revision = Volatile.Read(ref watch.Revision);
             var min = watch.Min;
@@ -233,15 +370,30 @@ namespace AutoTerrainDesignations
                 var position = GetTowerPosition(tower, min, max);
                 foreach (var (vehicle, minReach, reach) in vehicles)
                 {
-                    if (!TryFindMineGroundStart(provider, vehicle, position, out var start)) continue;
+                    bool hasStart = TryFindMineGroundStart(provider, vehicle, position, out var start);
                     var visited = new HashSet<Tile2i>();
                     int x0 = Math.Min(min.X, position.X) - RAMP_ACCESS_SEARCH_MARGIN_TILES;
                     int y0 = Math.Min(min.Y, position.Y) - RAMP_ACCESS_SEARCH_MARGIN_TILES;
                     int x1 = Math.Max(max.X, position.X) + RAMP_ACCESS_SEARCH_MARGIN_TILES;
                     int y1 = Math.Max(max.Y, position.Y) + RAMP_ACCESS_SEARCH_MARGIN_TILES;
                     var queue = new Queue<Tile2i>();
-                    queue.Enqueue(start);
-                    visited.Add(start);
+                    if (hasStart) VisitGround(start);
+                    // An excavator already in a pit can work even if its route from
+                    // the tower leaves the search window or has since disappeared.
+                    if (probe == null || probe == "seed")
+                        foreach (var e in tower.AllAssignedExcavators)
+                        {
+                            if (e.IsDestroyed || !e.PathFindingParams.Equals(vehicle) ||
+                                e.Prototype.MinMiningDistance.Value != minReach ||
+                                e.Prototype.MaxMiningDistance.Value != reach) continue;
+                            var tile = e.GroundPositionTile2i;
+                            if (tile.X >= x0 && tile.X <= x1 && tile.Y >= y0 && tile.Y <= y1 &&
+                                provider.IsPathable(tile, vehicle.PathabilityQueryMask)) VisitGround(tile);
+                        }
+#if DEBUG
+                    if (probe == "wide") { x0 -= 256; y0 -= 256; x1 += 256; y1 += 256; }
+#endif
+                    if (queue.Count == 0) continue;
                     var timer = System.Diagnostics.Stopwatch.StartNew();
                     int steps = 0;
                     int width = GetVehicleClearance(vehicle);
@@ -332,6 +484,19 @@ namespace AutoTerrainDesignations
                             timer.Restart();
                         }
                     }
+#if DEBUG
+                    if (probe != null)
+                    {
+                        s_log.Info($"Access probe {probe} tower={tower.Id} start={start} bounds={x0},{y0}..{x1},{y1} width={width} reach={reach} ground={visited.Count} profiles={profiles.Count} ready={ready.Count} pending={pending.Count} floor={review.Accessible.Count} digs={digs.Count}");
+                        foreach (var e in tower.AllAssignedExcavators)
+                        {
+                            var at = e.GroundPositionTile2i;
+                            s_log.Info($"Access probe vehicle={e.Id} at={at} ground={visited.Contains(at)} pathable={provider.IsPathable(at, full)}");
+                        }
+                        foreach (var d in mining.Values.Where(d => d.NumberOfJobsAssigned > 0))
+                            s_log.Info($"Access probe job={d.OriginTileCoord} ready={ready.Contains(d.OriginTileCoord)} floor={review.Accessible.Contains(d.OriginTileCoord)}");
+                    }
+#endif
                     var columns = new DisturbanceColumns();
                     var retaining = RetainingVertices(terrain);
                     var bank = new MiningBankAccess(width, Surface,
@@ -356,8 +521,19 @@ namespace AutoTerrainDesignations
             if (revision != Volatile.Read(ref watch.Revision)) yield break;
             watch.Reviewed = revision;
             watch.Blocked = FindBlockedClusters(pending, profiles, accessible);
+#if DEBUG
+            if (probe != null)
+            {
+                foreach (var c in watch.Blocked)
+                    s_log.Info($"Access probe blocked={c.Count} ready={c.Count(ready.Contains)} mining={c.Count(mining.ContainsKey)} assigned={c.Count(t => mining.TryGetValue(t, out var d) && d.NumberOfJobsAssigned > 0)} bounds={c.Min(t => t.X)},{c.Min(t => t.Y)}..{c.Max(t => t.X)},{c.Max(t => t.Y)}");
+                s_log.Info($"Access probe complete reachable={accessible.Count} groups={watch.Blocked.Count}");
+                if (probe == "exercise") ExerciseAccessControls(tower, watch, profiles);
+                yield break;
+            }
+#endif
             foreach (var cluster in watch.Blocked) pending.ExceptWith(cluster);
             watch.Accessible = pending;
+            ClassifyStalls(watch, profiles, AccessStep?.Invoke() ?? SimStep.Zero);
             PublishBlockedClusters();
         }
 
@@ -644,7 +820,11 @@ namespace AutoTerrainDesignations
             s_refreshAccessWarning = false;
             s_blockedClusters.Clear();
             var watches = s_accessWatches.OrderBy(p => p.Key.Value).Select(p => p.Value).ToList();
-            s_blockedClusters.AddRange(MergeBlockedClusters(watches));
+            foreach (var group in MergeBlockedClusters(watches))
+            {
+                group.RemoveAll(s_mutedAccess.ContainsKey);
+                if (group.Count > 0) s_blockedClusters.Add(group);
+            }
             if (s_lastFocusedCluster is Tile2i focus && !s_blockedClusters.Any(c => c.Contains(focus)))
             {
                 s_lastFocusedCluster = null;

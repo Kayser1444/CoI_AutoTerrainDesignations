@@ -34,6 +34,29 @@ namespace AutoTerrainDesignations
     /// </summary>
     internal static class DesignationPanel
     {
+#if ATD_REPLAY_LAB
+        internal static string TestAccessControl(IAreaManagingTower tower, string action) =>
+            s_bindings.Values.FirstOrDefault(b => b.GetTower() == tower)?.AccessControl?.Invoke(action)
+            ?? "Inspector not attached";
+
+        private static string ClickAccessButton(Button button)
+        {
+            var element = button.ButtonElement;
+            var center = element.worldBound.center;
+            if (!button.IsVisible() || element.panel == null || !element.enabledInHierarchy
+                || element.worldBound.width <= 0 || element.worldBound.height <= 0)
+                return "Button unavailable " + element.worldBound;
+            var hit = element.panel.Pick(center);
+            if (hit == null || (hit != element && !element.Contains(hit)))
+                return $"Button obscured at {center} by {hit}";
+            Touch EventAt(TouchPhase phase) => new() { fingerId = 0, position = center, phase = phase };
+            using var down = UnityEngine.UIElements.PointerDownEvent.GetPooled(EventAt(TouchPhase.Began), EventModifiers.None);
+            hit.SendEvent(down);
+            using var up = UnityEngine.UIElements.PointerUpEvent.GetPooled(EventAt(TouchPhase.Ended), EventModifiers.None);
+            hit.SendEvent(up);
+            return $"Pointer click at {center}";
+        }
+#endif
         private static ProtosDb? s_protosDb;
         private static readonly string s_debrisIconPath = Mafi.Unity.Assets.Unity.UserInterface.Toolbar.Sweep_svg;
 
@@ -48,6 +71,9 @@ namespace AutoTerrainDesignations
             public Mafi.Unity.Ui.Library.Display MinElevDisplay { get; }
             public SliderWithIncrements OrePuritySlider { get; }
             public ButtonIcon ClearBtn { get; }
+#if ATD_REPLAY_LAB
+            internal Func<string, string>? AccessControl;
+#endif
 
             public Bindings(
                 Func<IAreaManagingTower?> getTower,
@@ -451,6 +477,25 @@ namespace AutoTerrainDesignations
                 }));
 
             settings.BodyAdd(depthRow);
+            var mute = new ButtonText(Button.General, AtdLocalization.MuteAccess.AsFormatted, () =>
+            {
+                if (getTower() is { } tower) AutoDepthDesignation.ChangeAccessMute(tower, true);
+                popup.Close();
+            });
+            var restore = new ButtonText(Button.General, AtdLocalization.RestoreAccess.AsFormatted, () =>
+            {
+                if (getTower() is { } tower) AutoDepthDesignation.ChangeAccessMute(tower, false);
+                popup.Close();
+            });
+            void RefreshAccessActions()
+            {
+                var tower = getTower();
+                mute.Visible(tower != null && AutoDepthDesignation.CanMuteAccess(tower));
+                restore.Visible(tower != null && AutoDepthDesignation.HasMutedAccess(tower));
+            }
+            settings.BodyAdd(mute);
+            settings.BodyAdd(restore);
+            popup.OnOpen += _ => RefreshAccessActions();
 
             // --- Ore quality ---
             int initPurity = initialTower != null
@@ -553,6 +598,16 @@ namespace AutoTerrainDesignations
             s_bindings[key] = new Bindings(getTower, panel, popup, accesswayModeDropdown,
                 dumpingPriorityDropdown,
                 maxLayersDisplay, minElevDisplay, orePuritySlider, clearBtn);
+#if ATD_REPLAY_LAB
+            s_bindings[key].AccessControl = action =>
+            {
+                if (action == "expand") panel.Collapsed(false);
+                if (action == "gear") return ClickAccessButton(settingsButton);
+                if (action == "mute") return ClickAccessButton(mute);
+                if (action == "unmute") return ClickAccessButton(restore);
+                return $"open={popup.IsOpen} collapsed={panel.IsCollapsed} mute={mute.IsVisible()} restore={restore.IsVisible()}";
+            };
+#endif
             return panel;
         }
 

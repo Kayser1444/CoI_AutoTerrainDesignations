@@ -42,6 +42,11 @@ the user can access it before announcing the handoff.
 
 ### ATD release preparation
 
+Before running or reusing the release suite, follow the
+[removability review for new additions](docs/test/gameplay-regression.md#removability-review-for-new-additions).
+Review only additions since the last public release and update Debug save
+scanner coverage for any new dependency signatures.
+
 Follow `coi-release-flow` and require one passing
 [full gameplay regression suite](docs/test/gameplay-regression.md) per
 ATD release candidate before the preparation commit. Reuse the pass if

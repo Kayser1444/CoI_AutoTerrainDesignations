@@ -28,6 +28,9 @@ public sealed class AtdConsoleCommands
     private string atdTerrainRefresh(string action = "status") => AutoDepthDesignation.SetTerrainRefresh(action);
 
 #if DEBUG
+    [ConsoleCommand(true, true, "Inspect tower access or exercise warning controls.", "atd_access_review")]
+    private string AccessReview(int id, string action = "status") => AutoDepthDesignation.AccessReviewDebug(id, action);
+
     [ConsoleCommand(true, true, "Inspect ATD settings tabs in the shared settings window.", "atd_inspect_settings")]
     private string InspectSettings(bool open = true) =>
         CoI.AutoHelpers.Settings.ModSettings.DebugInspect(open, "auto-terrain-designations");
